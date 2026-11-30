@@ -7,6 +7,28 @@ import { view, canvas, ctx, ui, FAST, TS, resetTransform } from '../core/view.js
 import { el, layer, button, sleep, toast, guardLayer, navHandler } from '../ui/dom.js';
 import { pushHandler } from '../core/input.js';
 import { openSaveMenu } from '../ui/menu.js';
+import { autoSpend, nextNodes } from '../data/carillon.js';
+
+const chimesAffordable = () => (G.party || []).some(id => G.chars[id] && nextNodes(G, id).some(n => n && n.cost <= (G.chars[id].chimes || 0)));
+
+// Before a boss: unspent Chimes that could buy something? Offer to let the bells choose (primary) or go as you are.
+function preBossChimes() {
+  return new Promise(resolve => {
+    const lay = layer('gameover modal chime-prebattle', 70);
+    const box = el('div', 'panel gameover-box');
+    box.innerHTML = '<div class="go-title">Unrung bells</div><p class="go-sub">You have Chimes to spend on the Carillon before this fight. Let the bells choose for you?</p>';
+    const row = el('div', 'go-row');
+    const done = v => { pop(); lay.remove(); resolve(v); };
+    row.append(
+      button('Let the bells choose', 'primary', () => { const n = autoSpend(G); if (n) toast(`The bells chose ${n} node${n === 1 ? '' : 's'} for the company.`, 2200, 'gold'); done(true); }),
+      button('Go as we are', '', () => done(false)),
+    );
+    box.append(row); lay.append(box);
+    const ready = guardLayer(lay), nav = navHandler(box, ready);
+    const pop = pushHandler(a => nav(a) || 'block');
+    requestAnimationFrame(() => row.querySelector('button')?.focus({ preventScroll: true }));
+  });
+}
 
 let viewMod = null, viewTried = false;
 async function getView() {
@@ -59,8 +81,9 @@ function gameOverMenu(encId, failed = false, losses = 0) {
     const done = v => { pop(); lay.remove(); S.gameover = false; S.battleError = false; resolve(v); };
     if (!failed && losses >= 2) box.querySelector('.go-sub').textContent = 'This one is hard. The bells can lend you their favour for the next try — more strength, lighter blows. No cost, no mark against you.';
     row.append(
-      ...(!failed && losses >= 2 ? [button('Retry with the bells\' favour', 'primary', () => done('favour'))] : []),
-      button('Retry the battle', !failed && losses >= 2 ? '' : 'primary', () => done('retry')),
+      ...(!failed && chimesAffordable() ? [button('Let the bells choose, then retry', 'primary', () => done('spend'))] : []),
+      ...(!failed && losses >= 2 ? [button('Retry with the bells\' favour', chimesAffordable() ? '' : 'primary', () => done('favour'))] : []),
+      button('Retry the battle', !failed && (losses >= 2 || chimesAffordable()) ? '' : 'primary', () => done('retry')),
       button('Load a save', '', async () => { const slot = await openSaveMenu('load', { pickOnly: true }); if (slot) done({ load: slot }); }),
       button('Return to title', '', () => done('title')),
     );
@@ -73,9 +96,10 @@ function gameOverMenu(encId, failed = false, losses = 0) {
 
 export async function runBattle(encId, opts = {}) {
   await loadData();
-  const snap = snapshot();
+  let snap = snapshot();
   const prev = { mode: S.mode, draw: S.draw };
   let losses = 0, favour = false, attempt = 0;
+  if ((opts.boss || /^boss_/.test(encId)) && !FAST && chimesAffordable()) { await preBossChimes(); snap = snapshot(); }
   for (;;) {
     S.mode = 'battle';
     S.battleSummary = { enc: encId, active: true, result: null };

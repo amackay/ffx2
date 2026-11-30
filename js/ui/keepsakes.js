@@ -55,7 +55,7 @@ export function openKeepsakes() {
 
     function show(id) {
       for (const k in tabBtns) tabBtns[k].classList.toggle('on', k === id);
-      body.innerHTML = ''; body.dataset.tab = id;
+      body.innerHTML = ''; body.dataset.tab = id; body.scrollTop = 0;
       if (id === 'art') renderArt(); else if (id === 'music') renderMusic(); else renderEndings();
       cue();
     }
@@ -79,18 +79,42 @@ export function openKeepsakes() {
       }
       body.append(grid);
     }
+    // full-stage viewer: follows the stage size (rotation), ‹ › / swipe / arrow keys step through unlocked
+    // illustrations, a tap on the picture or Esc closes
+    let vStep = null;
     function openViewer(id) {
+      const ids = (Array.isArray(cg.CG_IDS) ? cg.CG_IDS : []).filter(i => meta.cgs.includes(i));
+      let idx = Math.max(0, ids.indexOf(id));
       viewer = layer('cg-viewer', 70);
-      const c = el('canvas'); viewer.append(c, html('div', 'cg-caption', escapeHtml(CG_TITLES[id] || pretty(id))));
-      const k = view.k || 1; c.width = view.W * k; c.height = view.H * k; c.style.width = view.W + 'px'; c.style.height = view.H + 'px';
+      const c = el('canvas'), cap = html('div', 'cg-caption', '');
+      const prev = button('‹', 'cg-nav prev', () => step(-1)), next = button('›', 'cg-nav next', () => step(1));
+      prev.setAttribute('aria-label', 'Previous illustration'); next.setAttribute('aria-label', 'Next illustration');
+      if (ids.length < 2) { prev.hidden = true; next.hidden = true; }
+      viewer.append(c, cap, prev, next);
       const x = c.getContext('2d');
-      const t0 = performance.now();
-      const loop = now => { x.setTransform(k, 0, 0, k, 0, 0); try { cg.drawCG(x, id, view.W, view.H, (now - t0) / 1000); } catch (e) { /* */ } raf = requestAnimationFrame(loop); };
+      let t0 = performance.now(), size = '';
+      const fit = () => {
+        const k = view.k || 1, key = `${view.W}x${view.H}x${k}`;
+        if (key === size) return; size = key;
+        c.width = Math.round(view.W * k); c.height = Math.round(view.H * k); c.style.width = view.W + 'px'; c.style.height = view.H + 'px';
+      };
+      const show1 = () => { cap.textContent = CG_TITLES[ids[idx]] || pretty(ids[idx]); t0 = performance.now(); };
+      const step = d => { if (ids.length < 2) return; idx = (idx + d + ids.length) % ids.length; show1(); };
+      vStep = step;
+      show1();
+      const loop = now => { fit(); const k = view.k || 1; x.setTransform(k, 0, 0, k, 0, 0); try { cg.drawCG(x, ids[idx], view.W, view.H, (now - t0) / 1000); } catch (e) { /* */ } raf = requestAnimationFrame(loop); };
       raf = requestAnimationFrame(loop);
       const ready2 = guardLayer(viewer, 250);
-      viewer.addEventListener('click', () => { if (ready2()) closeViewer(); });
+      let sx = null, sy = 0;
+      c.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+      c.addEventListener('pointerup', e => {
+        if (sx == null) return;
+        const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+        else if (ready2()) closeViewer();
+      });
     }
-    function closeViewer() { cancelAnimationFrame(raf); if (viewer) viewer.remove(); viewer = null; }
+    function closeViewer() { cancelAnimationFrame(raf); if (viewer) viewer.remove(); viewer = null; vStep = null; }
     function renderMusic() {
       const ids = Object.keys(TRACK_TITLES);
       const heard = ids.filter(i => meta.tracks.includes(i));
@@ -104,7 +128,8 @@ export function openKeepsakes() {
           const b = button(playing === id ? 'Stop' : 'Play', 'mini' + (playing === id ? ' primary' : ''), () => {
             audio.init();
             if (playing === id) { playing = null; audio.music(null); } else { playing = id; audio.music(id); }
-            show('music');
+            // update the buttons in place (no rebuild, no scroll jump)
+            body.querySelectorAll('[data-track]').forEach(x => { const on = x.dataset.track === playing; x.textContent = on ? 'Stop' : 'Play'; x.classList.toggle('primary', on); });
           });
           b.dataset.track = id;
           row.append(b);
@@ -131,7 +156,12 @@ export function openKeepsakes() {
     }
     lay.addEventListener('click', e => { if (e.target === lay) close(); });
     const pop = pushHandler(a => {
-      if (viewer) { if (a === 'cancel' || a === 'menu' || a === 'confirm') closeViewer(); return true; }
+      if (viewer) {
+        if (a === 'left' || a === 'up') { vStep && vStep(-1); return true; }
+        if (a === 'right' || a === 'down') { vStep && vStep(1); return true; }
+        if (a === 'cancel' || a === 'menu' || a === 'confirm') closeViewer();
+        return true;
+      }
       if (a === 'cancel' || a === 'menu') { close(); return true; }
       return nav(a) || 'block';
     });

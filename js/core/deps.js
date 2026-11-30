@@ -53,15 +53,23 @@ export const D = {};
 const DATA_FILES = ['chars', 'skills', 'items', 'carillon', 'enemies', 'encounters'];
 const loaded = {};
 
-async function tryImport(path) {
-  try { return await import(path); } catch (e) { return null; }
+// Dynamic import with retries. A failed module fetch is memoised by URL, so each retry adds a
+// cache-busting query; backoff 250 ms, 500 ms, 1 s, 2 s.
+export const failed = new Set();
+async function tryImport(path, tries = 5) {
+  for (let i = 0; i < tries; i++) {
+    try { return await import(i ? `${path}?retry=${i}-${Date.now()}` : path); }
+    catch (e) { if (i < tries - 1) await new Promise(r => setTimeout(r, 250 * 2 ** i)); }
+  }
+  failed.add(path);
+  return null;
 }
 
 export async function loadArt() {
   const files = ['portraits', 'figures', 'backdrops', 'fx'];
   await Promise.all(files.map(async f => {
     const m = await tryImport(`../art/${f}.js`);
-    if (!m) { console.warn(`[deps] art/${f}.js unavailable, using fallback`); return; }
+    if (!m) { console.warn(`[deps] art/${f}.js unavailable`); return; }
     for (const [k, v] of Object.entries(m)) if (v != null) A[k] = v;
   }));
 }

@@ -5,7 +5,7 @@ import { TAU, rng, hashStr, mix, shade, rgba, makeCanvas, glow, glowSprite, elli
 export const BACKDROP_IDS = ['title', 'caldmere', 'caldmere_square', 'foundry', 'fens', 'fens_shrine', 'lanthorn', 'archive',
   'stair', 'highchoir', 'hushed', 'hushed_shrine', 'mouth', 'lastbell', 'camp', 'night_sky', 'epilogue_dawn',
   'camp_fens', 'camp_lanthorn', 'camp_stair', 'camp_hushed', 'camp_mouth',
-  'farmhouse', 'threshold', 'reading_room', 'choir_office', 'brandt_kitchen', 'barge_deck', 'foundry_home'];
+  'farmhouse', 'threshold', 'reading_room', 'choir_office', 'brandt_kitchen', 'barge_deck', 'foundry_home', 'camp_dawn'];
 export const GROUND_Y = h => h * 0.78;
 
 const TW = 1600;          // tile width of every parallax layer (logical px)
@@ -1984,3 +1984,36 @@ SCENES.foundry_home = {
     { live: liveParticles({ n: 18, vx: -4, vy: -18, col: '#ffa048', r: 1, p: 0, sway: 10, a: 0.8, glow: 1, fade: 1, yMin: 0.3, yMax: 0.78 }) },
   ]
 };
+
+// CAMP DAWN — the Hushed Lands camp at grey first light: same layout as camp_hushed, no stars, cold ashes
+SCENES.camp_dawn = {
+  sky(c, env) {
+    skyGrad(c, env, [[0, '#5a5a5e'], [0.55, '#8a8a8c'], [0.86, '#b4b0aa'], [0.96, '#d0c4b4'], [1, '#d8c8b0']]);
+    c.fillStyle = rad(c, env.w * 0.66, env.gy * 0.98, 0, env.w * 0.6, [[0, 'rgba(232,206,170,.35)'], [1, 'rgba(232,206,170,0)']]); c.fillRect(0, 0, env.w, env.h);
+  },
+  layers: env => {
+    const H = SCENES.camp_hushed.layers(env);
+    // keep the ruin, trees, ground and foreground; drop the firelight and the falling ash
+    // camp_hushed ends [... ground, firelight, foreground, falling ash]: drop the firelight and the ash
+    const keep = H.filter((L, i) => i !== H.length - 3 && i !== H.length - 1);
+    keep.push({ live: liveDawnAshes() });
+    keep.push({ live: liveParticles({ n: 18, vx: 1, vy: 4, col: '#e8e6e2', r: 1.1, p: 0.8, sway: 6, swayF: 0.3, a: 0.35 }) });
+    return keep;
+  }
+};
+function liveDawnAshes() {
+  // a ring of stones round grey ash at the camp's centre, one ember, a thread of smoke
+  return (ctx, camX, env, t) => {
+    const x = env.w / 2, y = env.gy + 6;
+    ctx.fillStyle = '#5a5a5e'; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; ellipse(ctx, x + Math.cos(a) * 22, y + Math.sin(a) * 5 - 2, 6, 4); ctx.fill(); }
+    ctx.fillStyle = '#8a8884'; ellipse(ctx, x, y - 3, 16, 4); ctx.fill();
+    ctx.strokeStyle = '#2e2a28'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 14, y - 3); ctx.lineTo(x + 10, y - 8); ctx.stroke();
+    const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, x + 2, y - 5, 6, '#ff7a3a', 0.35 + 0.15 * Math.sin(t * 3)); ctx.globalCompositeOperation = pc;
+    for (let i = 0; i < 9; i++) {
+      const k = (t * 0.08 + i / 9) % 1;
+      ctx.fillStyle = `rgba(200,198,194,${0.28 * (1 - k) * Math.min(1, k * 5)})`;
+      circle(ctx, x + Math.sin(k * 6 + i) * 4 + k * 26, y - 8 - k * 150, 3 + k * 14); ctx.fill();
+    }
+  };
+}

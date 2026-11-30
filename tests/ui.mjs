@@ -323,6 +323,26 @@ async function skipRead(browser, base) {
   await ctx.close();
 }
 
+async function flakyLoad(browser, base) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const hits = {};
+  // drop the first request for two art modules and a data module, as a flaky connection would
+  await page.route(/\/js\/(art\/figures|art\/portraits|data\/items)\.js(\?.*)?$/, r => {
+    const k = new URL(r.request().url()).pathname; hits[k] = (hits[k] || 0) + 1;
+    if (hits[k] === 1) r.abort(); else r.continue();
+  });
+  try {
+    await page.goto(base + '?fast=1');
+    await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title after flaky load');
+    const real = await page.evaluate(async () => { const d = await import('/js/core/deps.js'); return { fig: typeof d.A.FIGURE_LOOKS === 'function', port: (d.A.PORTRAIT_IDS || []).length > 5, items: !!(d.D.ITEMS && d.D.ITEMS.tonic) }; });
+    ok('flaky connection: retried modules load real art and data', real.fig && real.port && real.items && !errors.length, JSON.stringify(real) + ' hits ' + JSON.stringify(hits) + (errors[0] ? ' · ' + errors[0] : ''));
+  } catch (e) { ok('flaky connection', false, e.message.split('\n')[0]); }
+  await ctx.close();
+}
+
 const { chromium } = await loadPlaywright();
 const srv = await serve();
 const base = `http://127.0.0.1:${srv.address().port}/`;
@@ -334,6 +354,7 @@ await Promise.all([
   saveRoundtrip(browser, base),
   keepsakes(browser, base),
   skipRead(browser, base),
+  flakyLoad(browser, base),
 ]);
 await browser.close(); srv.close();
 const failed = results.filter(r => !r.pass);

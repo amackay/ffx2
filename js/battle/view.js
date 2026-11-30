@@ -108,7 +108,7 @@ export async function runBattle(encId, ctx = {}) {
     if (portrait) {
       // banner strip (eased so figures glide rather than jump) + the foe bar
       const bs = bannerEl.classList.contains('on') ? (bannerEl.offsetHeight || 0) + 6 : 0;
-      stripEase += (bs - stripEase) * (FAST ? 1 : 0.18); if (Math.abs(bs - stripEase) < 0.5) stripEase = bs;
+      stripEase = bs; // the foe bar sits straight under the banner (no overlap while it animates)
       bannerEl.style.top = topH + 'px';
       foebarEl.style.top = (topH + stripEase) + 'px';
       topH += stripEase + (foebarEl.offsetHeight || 0) + 4;
@@ -117,7 +117,7 @@ export async function runBattle(encId, ctx = {}) {
     const avail = Math.max(90, feetY - topH - (portrait ? 14 : 46));
     const s = Math.max(0.5, Math.min(portrait ? (W < 500 ? 0.98 : 1.1) : 1.05, avail / 175));
     const heroes = b.activeHeroes().sort((a, c) => a.slot - c.slot);
-    const hs = portrait ? [[0.37, 14], [0.22, 0], [0.075, 26]] : [[0.30, 26], [0.19, 0], [0.10, 52]];
+    const hs = portrait ? [[0.40, 14], [0.255, 0], [0.11, 26]] : [[0.30, 26], [0.19, 0], [0.10, 52]];
     const depthK = portrait ? Math.min(1, avail / 300) : 1;
     heroes.forEach((u, i) => { const v = vis[u.uid]; const [fx, dy0] = hs[i] || hs[0]; const dy = dy0 * depthK; v.x = W * fx; v.y = feetY - dy * s; v.scale = s * (1 - Math.min(dy, 120) / 600); });
     const foes = b.foes().filter(f => f.hp > 0 || vis[f.uid].alpha > 0.02);
@@ -297,7 +297,7 @@ export async function runBattle(encId, ctx = {}) {
     foebarEl.hidden = false;
     const foes = b.foes().filter(f => f.hp > 0); const tgw = telegraphs();
     const html = foes.map(u => `<button class="bt-fchip ${tgw[u.uid] ? 'warn' : ''} ${u.boss ? 'boss' : ''} ${targetSel && targetSel.valid.includes(u.uid) ? 'targetable' : ''} ${targetSel && targetSel.cursor === u.uid ? 'tcur' : ''}" data-uid="${u.uid}">
-      <span class="bt-fname">${esc(u.name)}</span><span class="bt-pbar"><i style="width:${100 * u.hp / u.mhp}%"></i></span><span class="bt-ftags">${tagChips(u, true)}</span>${tgw[u.uid] ? `<span class="bt-warnline">${esc(warnText(tgw[u.uid]))}</span>` : ''}</button>`).join('');
+      <span class="bt-fname">${esc(u.name)}</span><span class="bt-pbar"><i style="width:${100 * u.hp / u.mhp}%"></i></span><span class="bt-ftags">${tagChips(u, true)}</span>${tgw[u.uid] ? `<span class="bt-warnline short" title="${esc(warnText(tgw[u.uid]))}">${esc(warnShort(tgw[u.uid]))}</span>` : ''}</button>`).join('');
     if (foebarEl.dataset.h !== html) {
       foebarEl.innerHTML = html; foebarEl.dataset.h = html;
       foebarEl.style.setProperty('--n', Math.max(1, foes.length));
@@ -310,12 +310,26 @@ export async function runBattle(encId, ctx = {}) {
     for (const f of b.livingFoes()) {
       if (!b.has(f, 'windup')) continue;
       const i = q.findIndex(x => x.uid === f.uid);
-      const heroTurns = i < 0 ? null : q.slice(0, i).filter(x => x.side === 'hero').length;
-      out[f.uid] = { name: f.mem.windName || SKILLS[f.mem.windNext]?.name || 'a heavy blow', heroTurns, qi: i };
+      const before = i < 0 ? null : q.slice(0, i).filter(x => x.side === 'hero').map(x => b.unit(x.uid).name);
+      out[f.uid] = { name: f.mem.windName || SKILLS[f.mem.windNext]?.name || 'a heavy blow', heroTurns: before ? before.length : null, before, qi: i, nowHero: q[0] && q[0].side === 'hero' ? b.unit(q[0].uid).name : null };
     }
     return out;
   }
-  function warnText(w) { return `⚠ ${w.name} — ${w.heroTurns == null ? 'soon' : w.heroTurns === 0 ? 'lands next!' : `lands in ${w.heroTurns} turn${w.heroTurns === 1 ? '' : 's'}`}`; }
+  // Plain words: who still acts before the blow lands.
+  function warnText(w) {
+    if (w.before == null) return `⚠ ${w.name} is coming`;
+    if (w.before.length === 0) return `⚠ ${w.name} lands now`;
+    if (w.before.length === 1) return w.nowHero === w.before[0] ? `⚠ ${w.name} lands after ${w.before[0]} acts — guard now` : `⚠ ${w.name} lands after ${w.before[0]} acts`;
+    if (w.before.length === 2) return `⚠ ${w.name} lands after ${w.before[0]} and ${w.before[1]} act`;
+    return `⚠ ${w.name} lands after ${w.before.length} more of your turns`;
+  }
+  function warnShort(w) {
+    const nm = w.name.replace(/^The /, '');
+    if (w.before == null) return `⚠ ${nm}`;
+    if (w.before.length === 0) return `⚠ ${nm} · now`;
+    if (w.before.length === 1) return `⚠ ${nm} · after ${w.before[0]}${w.nowHero === w.before[0] ? ' — guard!' : ''}`;
+    return `⚠ ${nm} · after ${w.before.length} turns`;
+  }
   function refreshPlates() {
     refreshFoebar();
     const tgMap = telegraphs();
@@ -462,6 +476,8 @@ export async function runBattle(encId, ctx = {}) {
   }
 
   // ---------- event playback ----------
+  // numbers float above the head (beside it if that would leave the field), never over a face
+  function numPos(u) { const bx = unitBox(u); const y = bx.y - 8; return y > (layout.topH || 60) + 20 ? { x: bx.x + bx.w / 2, y } : { x: u.side === 'foe' ? bx.x - 10 : bx.x + bx.w + 10, y: bx.y + bx.h * 0.25 }; }
   function center(u) { const bx = unitBox(u); return { x: bx.x + bx.w / 2, y: bx.y + bx.h * 0.45 }; }
   async function play(events) {
     for (const e of events) {
@@ -494,9 +510,9 @@ export async function runBattle(encId, ctx = {}) {
           const src = b.unit(e.src);
           try {
             if (src && SKILLS && e.notes.indexOf('rust') < 0) A.spawnFx(src.side === 'hero' && !e.elem ? (src.id === 'jas' || src.id === 'lucan' ? 'slash' : 'hit') : (ELEM_FX[e.elem] || 'hit'), p.x, p.y, {});
-            A.spawnFx('number', p.x, p.y - 20, { text: String(e.amount) + (e.crit ? '!' : ''), color: u.side === 'hero' ? '#ff9b8a' : e.weak ? '#ffe07a' : '#ffffff', big: e.crit || e.weak });
+            const top = numPos(u); A.spawnFx('number', top.x, top.y, { text: String(e.amount) + (e.crit ? '!' : ''), color: u.side === 'hero' ? '#ff9b8a' : e.weak ? '#ffe07a' : '#ffffff', big: e.crit || e.weak });
             const note = e.notes.filter(n => n !== 'exposed').map(n => NOTE_TEXT[n]).filter(Boolean)[0] || (e.notes.includes('exposed') ? NOTE_TEXT.exposed : null);
-            if (note && src && src.side === 'hero') A.spawnFx('number', p.x, p.y - 52, { text: note, color: /!/.test(note) ? '#ffd27a' : '#b9c3d6', small: true });
+            if (note && src && src.side === 'hero') A.spawnFx('number', top.x, top.y - 30, { text: note, color: /!/.test(note) ? '#ffd27a' : '#b9c3d6', small: true });
           } catch (er) { /* */ }
           v.pose = 'hurt'; v.poseT = 0.35; v.shake = 1;
           if (e.crit) { shakeT = 0.25; sfx('crit'); } else sfx('hit');
@@ -773,7 +789,7 @@ export async function runBattle(encId, ctx = {}) {
       pending = { unit: u, resolve, autoNow: () => finish(chooseAutoAction(b, u)) };
       refreshAll(true);
       menuStack = [{ kind: 'main' }]; focusIdx = 0; panelT = performance.now(); renderMenu();
-      if (!duetAnnounced && b.legalActions(u).duet?.usable) { duetAnnounced = true; banner(b.route === 'none' ? 'Duet ready — All Together' : `Duet ready — Orrin & ${CHARS[b.route]?.name || ''}`, 'res', 1800); }
+      if (!duetAnnounced && b.legalActions(u).duet?.usable) { duetAnnounced = true; hint('duetready', b.route === 'none' ? '<b>All Together</b> is ready — Orrin and the two beside him can ring as one. Press <b>Duet ♥</b>.' : `<b>A Duet is ready</b> — Orrin and ${esc(CHARS[b.route]?.name || '')} together. Press <b>Duet ♥</b>.`); banner(b.route === 'none' ? 'Duet ready — All Together' : `Duet ready — Orrin & ${CHARS[b.route]?.name || ''}`, 'res', 1800); }
       if (b.route && b.route !== 'none' && (u.id === 'orrin')) { const p = b.reserves().find(r => r.id === b.route && r.hp > 0); if (p && u.resonance >= 50 && p.resonance >= 50) hint('duetbench', `<b>A Duet is ready</b> — but ${esc(p.name)} is in reserve. <b>Swap</b> him onto the line, then use <b>Resonance ♥</b>.`); }
       if (b.route === 'none' && u.id === 'orrin' && b.legalActions(u).duet?.usable) hint('duetall', '<b>All Together</b> is ready — Orrin and the two beside him can ring as one. Find it under <b>Resonance ♥</b>.');
       if (b.reserves().length && b.turn > 1) hint('swap', `<b>Swapping is free.</b> Use <b>Swap</b> to bring a reserve in — if you swap out the man whose turn it is, the newcomer acts at once. Match the man to the foe.`);
@@ -860,6 +876,8 @@ export async function runBattle(encId, ctx = {}) {
       if (out.ups.length) sfx('levelup');
       const done = () => { resultsKey = null; box.remove(); resolve(); };
       box.querySelector('.bt-rgo').onclick = done;
+      const shownAt = performance.now();
+      box.addEventListener('click', e => { if (e.target.closest('.bt-rspend')) return; if (performance.now() - shownAt > 800 && resultsKey === done) done(); });
       const sp = box.querySelector('.bt-rspend');
       if (sp) sp.onclick = e => { e.stopPropagation(); const n = autoSpend(G); sfx(n ? 'bell' : 'cancel'); sp.disabled = true; sp.textContent = n ? `${n} bell${n === 1 ? '' : 's'} rung` : 'Nothing to ring yet'; const note = box.querySelector('.bt-rnote.chimes'); if (note && !canSpend()) note.remove(); };
       resultsKey = done;

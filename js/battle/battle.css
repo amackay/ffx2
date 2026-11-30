@@ -281,3 +281,5 @@
 .bt-root:not(.portrait):not(.mini) .bt-hintbar .bt-x { align-self: center; }
 .bt-tag { white-space: nowrap; }
 .bt-rbreak { font: 600 max(11px, var(--mf, 0px)) system-ui, sans-serif; opacity: 0.75; }
+.bt-fchip .bt-warnline.short { animation: none; padding: 0 5px; border-radius: 6px; font-size: max(12px, var(--mf, 0px)); white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.bt-results { cursor: pointer; }

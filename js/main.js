@@ -2,7 +2,7 @@
 import { layout, view, ctx, ui, resetTransform, FAST, TOUCH } from './core/view.js';
 import { S, Jump } from './core/game.js';
 import { G, settings, newGame, load, setAreaNamer, saveSettings, autosave } from './core/state.js';
-import { loadArt, loadAudio, loadData, audio, A } from './core/deps.js';
+import { loadArt, loadAudio, loadData, audio, A, failed } from './core/deps.js';
 import { onFirstGesture, onEveryGesture, clearHandlers } from './core/input.js';
 import { ready as scriptsReady, loadedFiles } from './data/script/index.js';
 import { runScene } from './core/script.js';
@@ -76,8 +76,21 @@ async function session(start) {
   }
 }
 
+// Couldn't load a module even after retries: say so plainly instead of playing on placeholder art.
+function loadFailedScreen(list) {
+  const splash = document.getElementById('splash');
+  if (splash) splash.remove();
+  const box = document.createElement('div');
+  box.id = 'load-failed';
+  box.innerHTML = `<div class="lf-t">Couldn't load the game</div><p>The connection dropped while the bells were being hung.</p><button type="button">Tap to retry</button><small>${list.map(p => p.replace(/^\.\.\//, '')).join(', ')}</small>`;
+  box.querySelector('button').addEventListener('click', () => location.reload());
+  document.body.append(box);
+  window.__t && (window.__t.loadFailed = list);
+}
+
 async function main() {
   await Promise.all([loadArt(), loadAudio(), loadData(), scriptsReady]);
+  if (failed.size) { loadFailedScreen([...failed]); return; }
   setAreaNamer(areaName);
   audio.setVolumes({ music: settings.music, sfx: settings.sfx });
   onFirstGesture(() => { audio.init(); audio.setVolumes({ music: settings.music, sfx: settings.sfx }); });
