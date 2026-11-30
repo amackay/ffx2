@@ -13,10 +13,10 @@ const LOOK = {
     shirt: '#4a566e', coat: '#8c9cb4', coat2: '#6c7c94', armor: 1, cloak: '#2c3a58', cloak2: '#1e2840', coatLen: 0.4, pants: '#3a4256', boots: '#5a6680', belt: '#3a2a20', weapon: 'warhammer', accent: '#c8a24a', rim: '#a8c4ff' },
   jas: { skin: '#bd7d55', sk2: '#8d5536', hair: '#21161a', hair2: '#0e0809', hairStyle: 'curls', eye: '#1a1010', build: 0.92,
     shirt: '#ece2cc', coat: '#34283a', coat2: '#241c2a', vest: 1, coatLen: 0.12, sash: '#c4362c', pants: '#2c2630', boots: '#3a2620', belt: '#c4362c', weapon: 'knives', accent: '#f0c050', earring: 1, rim: '#ffb08a' },
-  ilyas: { skin: '#c78d64', sk2: '#9a6244', hair: '#171a24', hair2: '#07080d', hairStyle: 'tail', eye: '#1a1010', glasses: 1, build: 0.95, tall: 1.02,
-    shirt: '#e4dccb', coat: '#3c3c8c', coat2: '#2a2a66', robe: 1, coatLen: 0.98, pants: '#2a2a50', boots: '#2a2030', belt: '#c8a050', weapon: 'book', accent: '#c8a050', rim: '#b0a8ff' },
-  lucan: { skin: '#f7ddca', sk2: '#d9a896', hair: '#eed58e', hair2: '#b98f4c', hairStyle: 'long', eye: '#1a2030', build: 0.98, tall: 1.04,
-    shirt: '#f4efe4', coat: '#f4efe4', coat2: '#d6cfc2', trim: '#d8a840', coatLen: 0.75, pants: '#e8e2d4', boots: '#8a6a40', belt: '#d8a840', weapon: 'bow', quiver: 1, accent: '#d8a840', rim: '#ffe6a0' },
+  ilyas: { skin: '#c78d64', sk2: '#9a6244', hair: '#171a24', hair2: '#07080d', hairStyle: 'tail', beard: 1, eye: '#1a1010', glasses: 1, build: 1.03, tall: 1.02,
+    shirt: '#e4dccb', coat: '#3c3c8c', coat2: '#2a2a66', coatLen: 0.7, trim: '#c8a050', pants: '#2a2a50', boots: '#2a2030', belt: '#c8a050', weapon: 'book', accent: '#c8a050', rim: '#b0a8ff' },
+  lucan: { skin: '#f7ddca', sk2: '#d9a896', hair: '#eed58e', hair2: '#b98f4c', hairStyle: 'quiff', eye: '#1a2030', build: 1.07, tall: 1.04,
+    shirt: '#f4efe4', coat: '#f4efe4', coat2: '#d6cfc2', trim: '#d8a840', coatLen: 0.55, pants: '#e8e2d4', boots: '#8a6a40', belt: '#d8a840', weapon: 'bow', quiver: 1, accent: '#d8a840', rim: '#ffe6a0' },
   tam: { skin: '#c98d66', sk2: '#9a6248', hair: '#e8e4dc', hair2: '#aaa49a', hairStyle: 'bald', beard: 2, eye: '#1a1410', build: 1.25, tall: 0.96,
     shirt: '#6a5a4a', coat: '#5a3a24', coat2: '#3a2416', apron: 1, coatLen: 0.55, pants: '#3a3430', boots: '#2a2018', belt: '#2a1c14', bareArms: 1, rim: '#ffb070' },
   ossian: { skin: '#ecc8ac', sk2: '#c49a84', hair: '#eeebe4', hair2: '#b8b4ac', hairStyle: 'swept', eye: '#1a1a22', tall: 1.02,
@@ -136,8 +136,8 @@ function body(c, L, P, t, pose) {
   const torsoH = 42 * tall;
   const lean = P.lean + (L.stoop ? 0.18 : 0);
   const shX = hipX + S(lean) * torsoH, shY = hipY - Co(lean) * torsoH + P.bob * 0.3;
-  const headR = 13.2;
-  const hdX = shX + S(lean + P.head) * 19, hdY = shY - Co(lean + P.head) * 19;
+  const headR = 14.6;
+  const hdX = shX + S(lean + P.head) * 20, hdY = shY - Co(lean + P.head) * 20;
   const sw = 16.5 * bw, hw = 12 * bw;
   const col = { skin: L.skin, pants: L.pants, boots: L.boots };
   const legW = 6.8 * Math.min(1.3, bw), armW = 5.6 * Math.min(1.35, bw);
@@ -362,6 +362,11 @@ function hairFront(c, L, r, t) {
     case 'long':
       shape(c, [T(-r * 1.1, r * 1.0, 1), T(-r * 1.2, -r * 0.4), T(-r * 0.5, -r * 1.2), T(r * 0.5, -r * 1.15), T(r * 1.12, -r * 0.45), T(r * 1.05, r * 0.4, 1), T(r * 0.8, -r * 0.2), T(r * 0.2, -r * 0.65), T(-r * 0.4, -r * 0.2), T(-r * 0.5, r * 0.9)]); c.fill();
       c.strokeStyle = rgba('#fff4cc', 0.8); c.lineWidth = 1.2; c.beginPath(); c.arc(0, -r * 0.1, r * 0.9, 3.6, 4.6); c.stroke();
+      break;
+    case 'quiff':
+      c.fillStyle = H2; shape(c, [T(-r * 0.98, r * 0.15, 1), T(-r * 1.0, -r * 0.45), T(-r * 0.6, -r * 0.55), T(-r * 0.55, 0)]); c.fill();
+      c.fillStyle = H; shape(c, [T(-r * 0.95, -r * 0.4, 1), T(-r * 0.85, -r * 1.05), T(-r * 0.1, -r * 1.42), T(r * 0.7, -r * 1.28), T(r * 1.12, -r * 0.7, 1), T(r * 0.5, -r * 0.62), T(-r * 0.2, -r * 0.6)]); c.fill();
+      c.strokeStyle = rgba('#fff4cc', 0.8); c.lineWidth = 1.1; c.beginPath(); c.moveTo(-r * 0.6, -r * 0.8); c.quadraticCurveTo(0, -r * 1.3, r * 0.7, -r * 1.05); c.stroke();
       break;
     case 'swept':
       shape(c, [T(-r * 1.0, r * 0.3, 1), T(-r * 1.08, -r * 0.5), T(-r * 0.5, -r * 1.05), T(r * 0.2, -r * 1.0), T(r * 0.1, -r * 0.8), T(-r * 0.4, -r * 0.55), T(-r * 0.6, 0)]); c.fill();

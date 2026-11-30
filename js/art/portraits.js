@@ -277,7 +277,7 @@ function cheeks(c, ch, cx, k) {
   // smiles reach the eyes: cheeks lift, nasolabial folds deepen
   for (const s of [-1, 1]) {
     c.fillStyle = rgba(ch.hiSkin, 0.28 * k); ellipse(c, cx + s * (ch.es + 2), ch.ey + 13 - k, 8, 3.6); c.fill();
-    c.strokeStyle = rgba(ch.sk3, 0.38 * Math.min(1, k)); c.lineWidth = 1;
+    c.strokeStyle = rgba(ch.sk3, (ch.age ? 0.38 : 0.22) * Math.min(1, k)); c.lineWidth = 1;
     c.beginPath(); c.moveTo(cx + s * 9, ch.ny + 1); c.quadraticCurveTo(cx + s * 15, ch.my - 4, cx + s * (ch.mw * 0.55 + 4), ch.my + 3); c.stroke();
   }
 }
@@ -312,11 +312,11 @@ function beard(c, ch, cx) {
   const hx = 100, b = ch.beard, my = ch.my;
   if (b === 'moustache') return;
   if (b === 'goatee') { c.fillStyle = ch.hair; shape(c, [T(cx - 8, my + 6), T(cx + 8, my + 6), T(cx + 6, ch.cy + 2), T(cx, ch.cy + 9, 1), T(cx - 6, ch.cy + 2)]); c.fill(); return; }
-  const ext = b === 'full' ? 12 : b === 'long' ? 34 : b === 'trim' ? 2 : 5;
+  const ext = b === 'full' ? 12 : b === 'long' ? 34 : b === 'trim' ? -1 : 5;
   const top = b === 'trim' ? 20 : 0;
   // soft halo of stubble into the cheek, then the mass with a tufted upper edge
   c.save(); facePath(ch)(c); c.clip();
-  c.fillStyle = lin2(c, ch.ey + 6 + top, ch.ey + 26 + top, rgba(ch.hair, 0), rgba(ch.hair, 0.35));
+  c.fillStyle = lin2(c, ch.ey + 6 + top, ch.ey + 26 + top, rgba(ch.hair, 0), rgba(ch.hair, b === 'trim' ? 0.22 : 0.35));
   c.fillRect(hx - 50, ch.ey + 6 + top, 100, 60);
   c.restore();
   const P = [];
@@ -328,7 +328,7 @@ function beard(c, ch, cx) {
   const fx0 = cx + 14, fy0 = my - 1, fx1 = hx + ch.fw * 0.96, fy1 = ch.ey + 6 + top;
   for (let i = 1; i < n; i++) { const u = i / n; P.push(T(fx0 + (fx1 - fx0) * u + (i % 2 ? -1.5 : 1), fy0 + (fy1 - fy0) * u + (i % 2 ? 2.5 : -1.5), i % 2 === 0)); }
   P.push(T(fx1, fy1), T(hx + ch.jw * 0.96, ch.jy), T(cx + ch.cw + 4, ch.cy + ext * 0.6), T(cx, ch.cy + ext, b === 'long' ? 1 : 0), T(cx - ch.cw - 4, ch.cy + ext * 0.6), T(hx - ch.jw * 1.07, ch.jy));
-  c.fillStyle = b === 'trim' ? rgba(ch.hair, 0.86) : ch.hair;
+  c.fillStyle = b === 'trim' ? rgba(ch.hair, 0.78) : ch.hair;
   shape(c, P); c.fill();
   c.save(); shape(c, P); c.clip();
   c.fillStyle = rgba(ch.hair3 || ch.hair2, 0.9); c.beginPath(); c.moveTo(hx + 8, ch.jy - 8); c.quadraticCurveTo(hx + ch.jw, ch.jy + 4, cx + 4, ch.cy + ext + 4); c.lineTo(210, 210); c.lineTo(210, 90); c.fill();
@@ -621,18 +621,18 @@ function hairIlyas(c, ch) {
       lights: [[100, 30, 86, 32, 72, 46], [110, 30, 124, 34, 134, 44]] });
 }
 function ilyasTail(c, ch, t) {
-  // the tied tail falls from the nape over the near shoulder
-  const sw = Math.sin(t * 1.2) * 1.2;
-  c.fillStyle = ch.hair;
-  shape(c, [T(66, 116), T(60, 136), T(54 + sw, 160), T(52 + sw, 186), T(58 + sw, 214, 1), T(68 + sw, 190), T(70 + sw, 160), T(74, 134), T(78, 116)]); c.fill();
-  c.strokeStyle = rgba(ch.hairHi, 0.6); c.lineWidth = 1.6; c.beginPath(); c.moveTo(68, 132); c.quadraticCurveTo(58 + sw, 160, 60 + sw, 196); c.stroke();
-  c.fillStyle = '#6a4aa8'; c.fillRect(64, 118, 15, 5); c.fillStyle = '#c8a050'; c.fillRect(64, 118, 15, 1.4);
+  // tied at the nape; the tail shows behind the far side of the neck and drops down the back
+  const sw = Math.sin(t * 1.2) * 1;
+  c.fillStyle = ch.hair2;
+  shape(c, [T(126, 122), T(132, 132), T(137 + sw, 150), T(139 + sw, 174, 1), T(131 + sw, 154), T(124, 134)]); c.fill();
+  c.strokeStyle = rgba(ch.hairHi, 0.5); c.lineWidth = 1.2; c.beginPath(); c.moveTo(129, 130); c.quadraticCurveTo(136 + sw, 140, 138 + sw, 164); c.stroke();
+  c.fillStyle = '#6a4aa8'; c.fillRect(125, 124, 8, 3.5); c.fillStyle = '#d4a850'; c.fillRect(125, 124, 8, 1.1);
 }
 function hairLucan(c, ch) {
   // fair: longer on top, side-parted and swept back in soft waves; close-cropped at the sides
-  c.fillStyle = rgba(ch.hair2, 0.9);
-  shape(c, [T(62, 98, 1), T(58, 78), T(61, 58), T(72, 54), T(68, 76), T(65, 96)]); c.fill();
-  shape(c, [T(143, 98, 1), T(147, 78), T(144, 58), T(135, 54), T(138, 76), T(140, 96)]); c.fill();
+  c.fillStyle = rgba(mix(ch.hair2, ch.skin, 0.25), 0.7);
+  shape(c, [T(63, 94, 1), T(60, 78), T(62, 60), T(71, 56), T(67, 76), T(65, 92)]); c.fill();
+  shape(c, [T(142, 94, 1), T(145, 78), T(143, 60), T(136, 56), T(138, 76), T(140, 92)]); c.fill();
   c.fillStyle = rgba(ch.hair, 0.35); for (let i = 0; i < 18; i++) { c.fillRect(60 + (i % 3) * 3, 62 + i * 2, 1, 2); c.fillRect(138 + (i % 3) * 3, 62 + i * 2, 1, 2); }
   hairPaint(c, ch, [T(62, 66, 1), T(60, 50), T(68, 34), T(84, 22), T(104, 17), T(124, 18), T(140, 26), T(150, 40), T(150, 54), T(145, 64, 1), T(139, 56), T(130, 48), T(118, 44), T(106, 43, 1), T(98, 46), T(86, 48), T(74, 56)],
     { under: 54, shX: 134, sx: 104, sy: 60, sr: 38, sheenW: 4.5, strands: [[106, 43, 96, 30, 80, 30], [106, 43, 118, 28, 140, 32], [98, 46, 86, 36, 70, 42], [118, 44, 134, 36, 148, 46]],
