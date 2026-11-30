@@ -98,7 +98,7 @@ export function installDriver(route) {
         if (r.near && r.near.i === tgt.i) {
           if (tgt.type === 'exit') { const k = r.area + tgt.i; D.exitTries[k] = (D.exitTries[k] || 0) + 1; if (D.exitTries[k] > 4) return { status: 'fail', msg: `exit in ${r.area} did not lead anywhere` }; }
           D.visited.add(r.area + tgt.i); T.interact(tgt.i);
-        } else T.walkTo(tgt.x);
+        } else T.walkTo(tgt.type === 'npc' ? tgt.x - 56 : tgt.x);   // stand beside people, not on them
         return null;
       }
       if (s.mode === 'puzzle' && s.puzzle) {

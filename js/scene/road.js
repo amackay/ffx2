@@ -121,7 +121,7 @@ export function runRoad(areaId, startX) {
       // tapped an object? walk to it and interact on arrival
       let best = null, bd = 60;
       for (const o of objs) if (isInteractive(o) && Math.abs(o.x - wx) < bd) { bd = Math.abs(o.x - wx); best = o; }
-      target = { x: clamp(best ? best.x - 40 * Math.sign(best.x - P.x || 1) : wx, 40, len - 40), obj: best, run: Math.abs(wx - P.x) > view.W * 0.45 };
+      target = { x: clamp(best ? best.x - (best.type === 'npc' ? 58 : 40) * Math.sign(best.x - P.x || 1) : wx, 40, len - 40), obj: best, run: Math.abs(wx - P.x) > view.W * 0.45 };
     };
     canvas.addEventListener('pointerdown', onTap);
 

@@ -2,7 +2,7 @@
 // broken chapter never stops the game from booting. Placeholder scenes below keep the game
 // playable end-to-end; any scene a writer file defines overrides its placeholder.
 // Only list files that exist (a missing file would still be survived, but logs a 404).
-export const SCRIPT_FILES = ['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'camps',
+export const SCRIPT_FILES = ['ch0', 'ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'camps', 'side',
   'routes_hal', 'routes_jas', 'routes_ilyas', 'routes_lucan', 'routes_none'];
 
 const campScene = (n) => [

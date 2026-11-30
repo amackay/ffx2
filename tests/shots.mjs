@@ -86,7 +86,8 @@ function installMoments(route) {
     // bell scenes (bosses) play at normal speed so they can be photographed; road foes stay fast
     if (s.mode === 'scene' || s.mode === 'road') T.setBattleFast(!(s.mode === 'scene' && /_bell$|^mouth_gate$/.test(s.scene || '')));
     // the tutorial is fought by hand until its command menu has been photographed
-    if (!taken.has('tut1_command') && s.area === 'caldmere' && s.mode !== 'battle') T.setAuto(false);
+    if (!taken.has('tut1_command') && s.area === 'caldmere' && s.mode !== 'battle' && T.settings.auto) T.setAuto(false);
+    if (s.mode === 'battle' && !T.settings.auto && (taken.has('tut1_command') || bat().enc !== 'tut_1')) { T.setAuto(true); document.querySelector('.bt-auto')?.click(); }
     for (const [label, cond] of M) {
       if (taken.has(label)) continue;
       let hit = false; try { hit = cond(s); } catch (e) { /* */ }

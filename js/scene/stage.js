@@ -60,7 +60,7 @@ export function drawStage(c, bg, w, h, t) {
   const now = performance.now();
   // positions: Orrin left, others right (speaker nearest the middle)
   const lx = portrait ? 0.24 : (n <= 1 ? 0.33 : 0.27);
-  const rx = portrait ? [0.74, 0.92] : n <= 1 ? [0.67] : n === 2 ? [0.62, 0.8] : [0.6, 0.75, 0.9];
+  const rx = portrait ? [0.74, 0.9] : n <= 1 ? [0.66] : n === 2 ? [0.6, 0.75] : [0.57, 0.69, 0.81];   // clear of the portrait card
   const fireX = w * (portrait ? 0.49 : (n <= 1 ? 0.5 : 0.44));
   const people = [];
   people.push({ look: 'orrin', x: w * lx, facing: 1, speaking: speakerKey === 'orrin', born: 0 });

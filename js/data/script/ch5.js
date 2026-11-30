@@ -278,6 +278,7 @@ export default {
     { say: 'hal', e: 'soft', t: 'Give me Edric. I\'ll carry him. He\'s mine.' },
     { nar: 'Ossian looks at the hand for a long time. Then he puts his own in it.' },
     { say: 'ossian', e: 'soft', t: 'Yes. Yes, he is.' },
+    { call: 'names_roll' },
     { nar: 'The note goes on, and on, and doesn\'t end. It only softens, the way night does, until it is the quiet of an ordinary morning.' },
     { bg: 'epilogue_dawn' },
     { nar: 'You let go of the rope. Your hands hurt. You are still here.' },
