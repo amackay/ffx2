@@ -14,7 +14,9 @@ import { openShop } from '../ui/shop.js';
 
 const SPEED = 290;          // logical px / s (walking); running is RUN x this
 const RUN = 1.8;
-const SPACING = 78;         // between party members
+const SPACING_MAX = 78;     // between party members
+// portrait phones: the whole line must fit on screen, so the spacing tightens with party size
+const spacingFor = n => view.portrait ? Math.min(SPACING_MAX, Math.max(52, (view.W * 0.6) / Math.max(1, n - 1))) : SPACING_MAX;
 const NEAR = 78;            // interaction radius
 const PROMPT = { trace: 'Something by the road', heart: 'A quiet word', npc: 'Talk', echo: 'Fight the echo', chest: 'Open', camp: 'Rest', save: 'Ring the save-bell', shop: 'Browse', exit: 'Go' };
 
@@ -28,6 +30,7 @@ export function runRoad(areaId, startX) {
     if (area.chapter != null && area.chapter > (G.chapter || 0)) G.chapter = area.chapter;
     const objs = area.objects.map((o, i) => ({ ...o, i, gone: false }));
     const party = () => G.party.slice();
+    let SPACING = spacingFor(G.party.length);
     // start far enough in that the whole line of followers is on screen
     const P = { x: clamp(Math.max(startX ?? 100, 46 + SPACING * (party().length - 1)), 40, len - 40), facing: 1, walking: false, t: 0 };
     G.x = P.x;
@@ -302,6 +305,7 @@ export function runRoad(areaId, startX) {
       }
       // followers (rebuilt when someone joins or leaves mid-road) walk the leader's trail
       syncFollowers();
+      SPACING = spacingFor(G.party.length);
       if (Math.abs(P.x - trail[0]) >= 2) {
         trail.unshift(P.x);
         let acc = 0;
@@ -323,7 +327,9 @@ export function runRoad(areaId, startX) {
     S.draw = (c, w, h, t, dt) => {
       const gy = A.GROUND_Y(h);
       const fs = clamp(h / 610, 0.82, 1.08);
-      const want = clamp(P.x - w * 0.42 + P.facing * w * 0.06, 0, Math.max(0, len - w));
+      // portrait: the leader stays well ahead of centre so the line behind him fits on screen
+      const lead = view.portrait ? (P.facing > 0 ? 0.74 : 0.26) : 0.42 - P.facing * 0.06;
+      const want = clamp(P.x - w * lead, 0, Math.max(0, len - w));
       if (!hoverPrompt) camX += (want - camX) * Math.min(1, dt * 4 * Math.min(TS, 5));
       // lets the main loop paint at half rate on phones while nothing on the road is moving
       S.roadIdle = !busy && !P.walking && !fol.some(f => f.walking) && Math.abs(want - camX) < 0.5;

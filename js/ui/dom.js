@@ -74,7 +74,10 @@ export function fadeInstant(on) { const f = getFader(); f.style.transitionDurati
 // Toasts
 let toastBox = null;
 export function toast(text, ms = 2200, cls = '') {
+  // never over the area title card: wait until it has faded
+  if (document.querySelector('.area-banner.in')) { setTimeout(() => toast(text, ms, cls), 500); return; }
   if (!toastBox || !toastBox.isConnected) { toastBox = el('div', 'toasts'); ui.append(toastBox); }
+  while (toastBox.children.length >= 3) toastBox.firstChild.remove();
   const t = html('div', 'toast ' + cls, markup(text));
   toastBox.append(t);
   requestAnimationFrame(() => t.classList.add('in'));

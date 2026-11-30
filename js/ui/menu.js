@@ -138,7 +138,7 @@ const RENDER = {
     const chimes = c.chimes || 0;
     const chRow = html('div', 'chimes', `<span>${bellIcon(true)} <b>${chimes}</b> chime${chimes === 1 ? '' : 's'} to spend <span class="muted">· earned on level-up</span></span>`);
     if (D.autoSpend && anyBuyable()) chRow.append(button('Let the bells choose', 'mini auto-spend', () => {
-      const n = autoSpendAll();
+      const n = autoSpendAll(true);   // the Carillon page itself shows what was rung
       audio.sfx(n ? 'bell' : 'cancel');
       ctx.rerender();
     }));
@@ -277,7 +277,8 @@ export function autoSpendAll(quiet = false) {
       const all = (D.CARILLON?.[id]?.strands || []).flatMap(st => st.nodes);
       parts.push(`${nm(id)}: ${nodes.map(x => (all.find(z => z.id === x) || {}).name || x).join(', ')}`);
     }
-    if (parts.length) toast('The bells chose — ' + parts.join(' · '), 4200, 'gold');
+    const msg = 'The bells chose — ' + parts.join(' · ');
+    if (parts.length) toast(parts.length > 2 || msg.length > 90 ? `The bells chose ${n} bell${n === 1 ? '' : 's'} — see the Carillon` : msg, 3200, 'gold');
     else toast('Nothing to ring yet: no strand has a bell you can afford.', 2600);
   }
   return n;

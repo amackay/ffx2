@@ -642,3 +642,10 @@ body.portrait .choices { margin-top: 70px; }
 .dlg-layer.choosing .dlg-wrap { opacity: 0; pointer-events: none; }
 .choice-layer.has-lead { align-items: flex-end; }
 .choice-layer.has-lead .choices { margin-bottom: 26px; }
+
+/* toasts: low-centre (clear of menu headers, the area title and the dialogue toolbar), two lines at most,
+   never catch a tap */
+.toasts { top: auto !important; bottom: 30%; max-width: min(560px, 86%); }
+.toasts, .toasts * { pointer-events: none !important; }
+.toast { border-radius: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+body[data-mode="menu"] .toasts { bottom: 8%; }
