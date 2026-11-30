@@ -112,3 +112,6 @@ export const SFX = {
   coin: (c, d, w, t) => { bell(c, w, t, 83, 0, 0.4, { decay: 0.6, ratio: 3.5 }); bell(c, w, t + 0.07, 88, 0, 0.45, { decay: 1, ratio: 3.5 }); },
   page: (c, d, w, t) => { sweep(c, d, t, 0.2, 'bandpass', 2500, 5000, 0.8, 0.22, 0.06); },
 };
+
+// loudness trim per sfx (linear), set from measurement so sfx sit consistently above the music
+export const SFX_GAIN = {bell: 0.87, bigbell: 0.78, step: 14.21, confirm: 1.52, cancel: 1.74, cursor: 5.14, hit: 2.86, slash: 2.89, crit: 1.14, miss: 3.81, flame: 1.76, frost: 0.95, storm: 1.41, tone: 0.83, heal: 0.69, buff: 1.01, debuff: 1.34, down: 1.31, levelup: 0.83, chest: 0.82, save: 0.87, swap: 2.49, resonance: 0.85, peal: 0.78, hush: 2.04, door: 1.38, coin: 1.33, page: 2.17};

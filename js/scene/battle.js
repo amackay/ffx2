@@ -115,7 +115,7 @@ export async function runBattle(encId, opts = {}) {
     }
     if (result === 'lose' && !opts.lose) {
       const r = await gameOverMenu(encId);
-      if (r === 'retry') { restore(snap); continue; }
+      if (r === 'retry') { restore(snap); try { if (S.retryHook) S.retryHook(G, encId); } catch (e) { /* review-tool hook */ } continue; }
       if (r === 'title') throw new Jump({ title: true });
       if (r && r.load) throw new Jump({ load: r.load });
     }

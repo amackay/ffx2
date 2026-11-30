@@ -30,7 +30,7 @@
 <script type="module">
 import { audio, audioDev } from '../js/audio/audio.js';
 import { createMixer, Player, compile } from '../js/audio/engine.js';
-import { SFX } from '../js/audio/sfx.js';
+import { SFX, SFX_GAIN } from '../js/audio/sfx.js';
 import { stats } from '../js/audio/voices.js';
 
 const $ = (id) => document.getElementById(id);
@@ -85,7 +85,9 @@ async function renderTrack(id, secs = 20, startBeat = 0, solo = -1, sr = 44100) 
 async function renderSfx(id, secs = 3) {
   const ctx = new OfflineAudioContext(2, Math.floor(44100 * secs), 44100);
   const mix = createMixer(ctx);
-  SFX[id](ctx, [mix.sfxIn], [mix.sfxIn, mix.sfxRevIn], 0.02);
+  const k = SFX_GAIN[id] ?? 1, dry = ctx.createGain(), wet = ctx.createGain();
+  dry.gain.value = k; wet.gain.value = k; dry.connect(mix.sfxIn); wet.connect(mix.sfxRevIn);
+  SFX[id](ctx, [dry], [dry, wet], 0.02);
   const buf = await ctx.startRendering();
   window.__buf = buf;
   return { id, ...analyze(buf) };

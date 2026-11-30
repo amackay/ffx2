@@ -33,6 +33,24 @@ function clipCurve() {
   return c;
 }
 
+// The Hush eats sound: the music bus low-pass sweeps 20 kHz -> 220 Hz and the level drops by up to
+// 12 dB. The cutoff moves on an exponential ramp (constant octaves per second, so no sudden "opening"
+// at the bottom) and the gain on a linear ramp, both over 1.2 s, re-anchored from the analytically
+// known current value so interrupting a transition never jumps.
+const HUSH_T = 1.2;
+export function setHush(ctx, mix, a) {
+  a = Math.max(0, Math.min(1, +a || 0));
+  const t = ctx.currentTime, h = mix._hush || (mix._hush = { t0: 0, f0: 20000, f1: 20000, g0: 1, g1: 1 });
+  const k = Math.max(0, Math.min(1, (t - h.t0) / HUSH_T));
+  const fNow = h.f0 * Math.pow(h.f1 / h.f0, k), gNow = h.g0 + (h.g1 - h.g0) * k;
+  const f1 = 20000 * Math.pow(220 / 20000, a), g1 = 1 - 0.75 * a;
+  const F = mix.hushLP.frequency, G = mix.hushG.gain;
+  F.cancelScheduledValues(t); G.cancelScheduledValues(t);
+  F.setValueAtTime(fNow, t); G.setValueAtTime(gNow, t);
+  F.exponentialRampToValueAtTime(f1, t + HUSH_T); G.linearRampToValueAtTime(g1, t + HUSH_T);
+  mix._hush = { t0: t, f0: fNow, f1, g0: gNow, g1 };
+}
+
 export const MUSIC_BASE = 0.42, SFX_BASE = 0.85;
 
 export function createMixer(ctx) {
@@ -45,27 +63,28 @@ export function createMixer(ctx) {
   m.master = g(1);
   m.comp.connect(m.clip); m.clip.connect(m.master); m.master.connect(ctx.destination);
 
-  // music: tracks -> musicIn (dry) / musicRevIn / musicDlyIn -> musicPost -> hush LP -> hushG -> musicVol -> comp
-  m.musicIn = g(1); m.musicRevIn = g(1); m.musicDlyIn = g(1); m.musicPost = g(1);
+  // music: tracks -> musicIn (dry) / musicRevIn / own delay -> musicPost -> hush LP -> hushG -> musicVol -> comp
+  m.musicIn = g(1); m.musicRevIn = g(1); m.musicPost = g(1);
   m.rev = ctx.createConvolver(); m.rev.normalize = true; m.rev.buffer = impulse(ctx, 3.4, 2.6, 0.9);
   m.revOut = g(0.9);
   m.musicRevIn.connect(m.rev); m.rev.connect(m.revOut); m.revOut.connect(m.musicPost);
-  m.dly = ctx.createDelay(2.5); m.dly.delayTime.value = 0.45;
-  m.dlyLP = ctx.createBiquadFilter(); m.dlyLP.type = 'lowpass'; m.dlyLP.frequency.value = 2600;
-  m.dlyFb = g(0.38); m.dlyOut = g(0.7); m.dlyToRev = g(0.35);
-  m.musicDlyIn.connect(m.dly); m.dly.connect(m.dlyLP); m.dlyLP.connect(m.dlyFb); m.dlyFb.connect(m.dly);
-  m.dlyLP.connect(m.dlyOut); m.dlyOut.connect(m.musicPost); m.dlyLP.connect(m.dlyToRev); m.dlyToRev.connect(m.rev);
+  // (each Player owns its echo line — see Player — so a track change never re-times old echoes)
   m.musicIn.connect(m.musicPost);
+  // tone: remove rumble/DC below ~40 Hz and take a little weight off the low end
+  m.musicHP = ctx.createBiquadFilter(); m.musicHP.type = 'highpass'; m.musicHP.frequency.value = 40; m.musicHP.Q.value = 0.7;
+  m.musicShelf = ctx.createBiquadFilter(); m.musicShelf.type = 'lowshelf'; m.musicShelf.frequency.value = 140; m.musicShelf.gain.value = -3;
   m.hushLP = ctx.createBiquadFilter(); m.hushLP.type = 'lowpass'; m.hushLP.frequency.value = 20000; m.hushLP.Q.value = 0.5;
   m.hushG = g(1); m.musicVol = g(MUSIC_BASE);
-  m.musicPost.connect(m.hushLP); m.hushLP.connect(m.hushG); m.hushG.connect(m.musicVol); m.musicVol.connect(m.comp);
+  m.musicPost.connect(m.musicHP); m.musicHP.connect(m.musicShelf); m.musicShelf.connect(m.hushLP);
+  m.hushLP.connect(m.hushG); m.hushG.connect(m.musicVol); m.musicVol.connect(m.comp);
 
   // sfx: sfxIn / sfxRevIn (short room) -> sfxVol -> comp
   m.sfxIn = g(1); m.sfxRevIn = g(1); m.sfxVol = g(SFX_BASE);
   m.sfxRev = ctx.createConvolver(); m.sfxRev.normalize = true; m.sfxRev.buffer = impulse(ctx, 1.8, 3, 0.7);
   m.sfxRevOut = g(0.8);
   m.sfxRevIn.connect(m.sfxRev); m.sfxRev.connect(m.sfxRevOut); m.sfxRevOut.connect(m.sfxVol);
-  m.sfxIn.connect(m.sfxVol); m.sfxVol.connect(m.comp);
+  m.sfxHP = ctx.createBiquadFilter(); m.sfxHP.type = 'highpass'; m.sfxHP.frequency.value = 35; m.sfxHP.Q.value = 0.7;
+  m.sfxIn.connect(m.sfxVol); m.sfxVol.connect(m.sfxHP); m.sfxHP.connect(m.comp);
   return m;
 }
 
@@ -98,7 +117,14 @@ export class Player {
     this.ctx = ctx; this.mix = mix; this.c = compile(def); this.t0 = t0;
     const g = (v) => { const n = ctx.createGain(); n.gain.value = v; return n; };
     this.fader = [g(0), g(0), g(0)];
-    this.fader[0].connect(mix.musicIn); this.fader[1].connect(mix.musicRevIn); this.fader[2].connect(mix.musicDlyIn);
+    this.fader[0].connect(mix.musicIn); this.fader[1].connect(mix.musicRevIn);
+    // private feedback delay, timed to this track's tempo and never changed afterwards
+    const dt = Math.min(2.4, Math.max(0.05, this.c.delay * this.c.spb));
+    this.dl = ctx.createDelay(2.5); this.dl.delayTime.value = dt;
+    this.dlLP = ctx.createBiquadFilter(); this.dlLP.type = 'lowpass'; this.dlLP.frequency.value = 2600;
+    this.dlFb = g(0.38); this.dlOut = g(0.7); this.dlRev = g(0.35);
+    this.fader[2].connect(this.dl); this.dl.connect(this.dlLP); this.dlLP.connect(this.dlFb); this.dlFb.connect(this.dl);
+    this.dlLP.connect(this.dlOut); this.dlOut.connect(mix.musicPost); this.dlLP.connect(this.dlRev); this.dlRev.connect(mix.rev);
     for (const f of this.fader) {
       const ts = Math.max(0, t0, ctx.currentTime);
       f.gain.setValueAtTime(fade > 0 ? 0 : 1, ts);
@@ -114,7 +140,6 @@ export class Player {
     });
     this.sec = this.c.intro ? this.c.intro : this.c.loop;
     this.idx = 0; this.base = 0; this.loops = 0; this.stopped = false;
-    if (mix.dly) mix.dly.delayTime.setTargetAtTime(Math.min(2.4, this.c.delay * this.c.spb), Math.max(0, t0, ctx.currentTime), 0.05);
   }
   // schedule every event starting before `until` (seconds); events already in the past are skipped
   pump(until) {
@@ -150,11 +175,11 @@ export class Player {
   stop(at, fade) {
     this.stopped = true;
     for (const f of this.fader) {
-      f.gain.cancelScheduledValues(at);
-      f.gain.setValueAtTime(f.gain.value, at);
+      if (f.gain.cancelAndHoldAtTime) f.gain.cancelAndHoldAtTime(at);
+      else { f.gain.cancelScheduledValues(at); f.gain.setValueAtTime(f.gain.value, at); }
       f.gain.linearRampToValueAtTime(0, at + Math.max(0.02, fade));
     }
-    const kill = () => { for (const f of this.fader) { try { f.disconnect(); } catch (e) { /* */ } } };
+    const kill = () => { for (const n of [...this.fader, this.dl, this.dlLP, this.dlFb, this.dlOut, this.dlRev]) { try { n.disconnect(); } catch (e) { /* */ } } };
     if (typeof setTimeout === 'function' && this.ctx.constructor.name !== 'OfflineAudioContext') setTimeout(kill, (fade + 8) * 1000);
   }
   // position in beats of the next unscheduled event (for diagnostics)

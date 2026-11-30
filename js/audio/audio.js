@@ -1,8 +1,8 @@
 // Seven Bells North — public audio API (contract: docs/architecture.md "Audio interface").
 // audio.init() on first user gesture; every method is a safe no-op before init or without WebAudio.
-import { createMixer, Player, MUSIC_BASE, SFX_BASE } from './engine.js';
+import { createMixer, Player, setHush, MUSIC_BASE, SFX_BASE } from './engine.js';
 import { TRACKS } from './score.js';
-import { SFX } from './sfx.js';
+import { SFX, SFX_GAIN } from './sfx.js';
 import { VOICES, stats } from './voices.js';
 import { BELLS } from './theory.js';
 
@@ -13,6 +13,7 @@ let pending = undefined;               // music request made before init: { id, 
 let vols = { music: 1, sfx: 1 };
 let hushAmt = 0;
 const lastSfx = {};
+function resume() { try { const r = ctx && ctx.resume && ctx.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* */ } }
 
 const LOOK_VISIBLE = 0.3, LOOK_HIDDEN = 1.6, TICK = 40;
 const lookahead = () => (typeof document !== 'undefined' && document.hidden ? LOOK_HIDDEN : LOOK_VISIBLE);
@@ -51,17 +52,23 @@ export const audio = {
       if (!ctx) {
         const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
         if (!AC) { failed = true; return; }
-        ctx = new AC({ latencyHint: 'interactive' });
+        try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+        // iOS/Safari unlock: start a silent one-sample buffer inside the user gesture
+        try { const b = ctx.createBuffer(1, 1, ctx.sampleRate), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch (e) { /* */ }
         mix = createMixer(ctx);
         applyVolumes();
         if (hushAmt) audio.hush(hushAmt);
         timer = setInterval(tick, TICK);
         if (typeof document !== 'undefined') {
-          document.addEventListener('visibilitychange', () => { if (!document.hidden) { try { ctx.resume(); } catch (e) { /* */ } } tick(); });
+          const wake = () => { if (!document.hidden && ctx && ctx.state !== 'running') { resume(); } tick(); };
+          document.addEventListener('visibilitychange', wake);
+          window.addEventListener('pageshow', wake);
+          window.addEventListener('focus', wake);
+          ctx.onstatechange = () => { if (ctx.state === 'interrupted' && !document.hidden) setTimeout(wake, 300); };
         }
         if (pending !== undefined) { const p = pending; pending = undefined; startMusic(p.id, p.fade); }
       }
-      if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      if (ctx.state !== 'running') resume();
     } catch (e) { failed = true; ctx = null; mix = null; }
   },
   music(id, opts) {
@@ -80,7 +87,13 @@ export const audio = {
       const t = ctx.currentTime + 0.005;
       if (lastSfx[id] && t - lastSfx[id] < 0.03) return; // de-dupe accidental double fires
       lastSfx[id] = t;
-      SFX[id](ctx, [mix.sfxIn], [mix.sfxIn, mix.sfxRevIn], t);
+      const k = SFX_GAIN[id] ?? 1;
+      if (k === 1) { SFX[id](ctx, [mix.sfxIn], [mix.sfxIn, mix.sfxRevIn], t); return; }
+      const dry = ctx.createGain(), wet = ctx.createGain();
+      dry.gain.value = k; wet.gain.value = k;
+      dry.connect(mix.sfxIn); wet.connect(mix.sfxRevIn);
+      SFX[id](ctx, [dry], [dry, wet], t);
+      setTimeout(() => { try { dry.disconnect(); wet.disconnect(); } catch (e) { /* */ } }, 9000);
     } catch (e) { /* */ }
   },
   setVolumes(v = {}) {
@@ -102,10 +115,7 @@ export const audio = {
   hush(a) {
     try {
       hushAmt = Math.max(0, Math.min(1, +a || 0));
-      if (!mix) return;
-      const t = ctx.currentTime;
-      mix.hushLP.frequency.setTargetAtTime(20000 * Math.pow(220 / 20000, hushAmt), t, 0.4);
-      mix.hushG.gain.setTargetAtTime(1 - 0.75 * hushAmt, t, 0.4);
+      if (mix) setHush(ctx, mix, hushAmt);
     } catch (e) { /* */ }
   },
 };

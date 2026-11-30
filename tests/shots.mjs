@@ -71,27 +71,49 @@ function installMoments(route) {
     ['eve_' + route, s => (s.inner === 'eve_' + route || (s.scene === 'camp5' && s.inner && s.inner !== 'camp5')) && (lines[s.inner] || 0) >= 6 && s.dialogue && !s.dialogue.typing],
     ['mouth_gate', s => s.scene === 'mouth_gate' && s.dialogue && !s.dialogue.typing && (lines.mouth_gate || 0) >= 3],
     ['boss_ossian', s => s.mode === 'battle' && bat().enc === 'boss_ossian' && (bat().turn || 0) >= 4],
-    ['boss_firstringer_p2', s => s.mode === 'battle' && bat().enc === 'boss_firstringer' && (bat().turn || 0) >= 14],
+    ['boss_firstringer_p2', s => s.mode === 'battle' && bat().enc === 'boss_firstringer' && (bat().turn || 0) >= 10],
     ['anchor_' + route, s => s.inner && s.inner.startsWith('anchor_') && (lines[s.inner] || 0) >= 4 && s.dialogue && !s.dialogue.typing],
     ['epi_a', s => s.inner && s.inner.startsWith('epi_') && (lines[s.inner] || 0) >= 2 && s.dialogue && !s.dialogue.typing],
     ['epi_b', s => s.inner && s.inner.startsWith('epi_') && (lines[s.inner] || 0) >= 10 && s.dialogue && !s.dialogue.typing],
     ['credits', s => s.mode === 'credits' && creditsAt && performance.now() - creditsAt > 7000],
   ];
   const taken = new Set();
+  Promise.all([import('/js/data/chars.js'), import('/js/data/carillon.js')]).then(([chars, car]) => { D.mods = { chars, car }; });
   D.pre = (s) => {
     // per-scene line counters (innermost called scene)
     const text = s.dialogue && s.dialogue.text;
     if (text && text !== lastText) { lastText = text; const k = s.inner || s.scene; lines[k] = (lines[k] || 0) + 1; }
     if (s.mode === 'credits' && !creditsAt) creditsAt = performance.now();
+    if (s.mode === 'road' && D.retries) { D.retries = 0; T.S.retryHook = null; }
     // bell scenes (bosses) play at normal speed so they can be photographed; road foes stay fast
-    if (s.mode === 'scene' || s.mode === 'road') T.setBattleFast(!(s.mode === 'scene' && /_bell$|^mouth_gate$/.test(s.scene || '')));
+    // Battles run in the battle module's fast mode except the hand-played tutorial (its menu and
+    // results are photographed). Note: at normal speed the auto party loses boss_fenwarden at lv 4,
+    // while fast mode wins — reported to the battle owner.
+    if (s.mode === 'scene' || s.mode === 'road') T.setBattleFast(!(s.area === 'caldmere'));
     // the tutorial is fought by hand until its command menu has been photographed
     if (!taken.has('tut1_command') && s.area === 'caldmere' && s.mode !== 'battle' && T.settings.auto) T.setAuto(false);
     if (s.mode === 'battle' && !T.settings.auto && (taken.has('tut1_command') || bat().enc !== 'tut_1')) { T.setAuto(true); document.querySelector('.bt-auto')?.click(); }
+    // a lost fight is retried through the real game-over menu (we are here to look, not to test balance)
+    if (s.gameover) {
+      D.retries = (D.retries || 0) + 1;
+      if (D.retries > 5) return { status: 'fail', msg: 'lost the same fight 5 times: ' + bat().enc };
+      const b = [...document.querySelectorAll('.gameover button')].find(x => /Retry/.test(x.textContent));
+      if (b) {
+        b.click();
+        // from the second loss on, give the party some xp so the camera can keep rolling (review tool only)
+        if (D.retries >= 2) T.S.retryHook = (G) => { D.mods.chars.grantXp(G, 600); D.mods.car.autoSpend(G); };
+        D.assisted = (D.assisted || []).concat(bat().enc);
+      }
+      return { status: 'running' };
+    }
     for (const [label, cond] of M) {
       if (taken.has(label)) continue;
       let hit = false; try { hit = cond(s); } catch (e) { /* */ }
-      if (hit) { taken.add(label); return { status: 'shot', msg: label }; }
+      if (hit) {
+        taken.add(label);
+        if (s.mode === 'road' && s.road) T.walkTo(s.road.x);   // stand still for the photo
+        return { status: 'shot', msg: label };
+      }
     }
     return null;
   };
@@ -163,7 +185,7 @@ async function main() {
         for (let i = 0; i < 6 && await page.evaluate(() => __t.state().mode) === 'menu'; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
         continue;
       }
-      await page.waitForTimeout(label.startsWith('boss') ? 900 : 600);
+      if (!label.startsWith('boss')) await page.waitForTimeout(600);   // fast battles move on quickly: shoot at once
       await shot(label);
       if (label === 'tut1_command') { await page.evaluate(() => __t.setAuto(true)); await page.locator('.bt-auto').click().catch(() => {}); }
       continue;
@@ -173,6 +195,8 @@ async function main() {
   }
   const missing = await page.evaluate(() => window.__drv.missing ? window.__drv.missing() : []).catch(() => []);
   if (missing.length) console.log('not captured: ' + missing.join(', '));
+  const assisted = await page.evaluate(() => window.__drv.assisted || []).catch(() => []);
+  if (assisted.length) console.log('lost and retried (xp assist from the 2nd loss): ' + assisted.join(', '));
   if (errors.length) console.log('page errors:\n  ' + [...new Set(errors)].slice(0, 10).join('\n  '));
   const files = fs.readdirSync(OUT).filter(f => /^\d\d_.*\.png$/.test(f)).sort();
   const made = await sheets(browser, files, PHONE ? 5 : 3);

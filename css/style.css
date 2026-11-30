@@ -483,3 +483,6 @@ body[data-mode="scene"] .road-hud * { pointer-events: none !important; }
 /* the dialogue box and portraits stay fully opaque and contrasty on pale (Hushed) backdrops */
 .dlg.panel { background: linear-gradient(180deg, #1b1d3c, #10122a); }
 .dlg-portrait canvas { opacity: 1 !important; filter: none !important; }
+
+body.portrait .btn.node .nb { display: none; }
+body.portrait .btn.node { padding: 6px 8px; }

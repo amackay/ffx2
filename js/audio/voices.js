@@ -144,8 +144,8 @@ export function bass(ctx, dests, t, m, dur, vel, o = {}) {
   const bG = gain(ctx, o.edge ?? 0.45);
   a.connect(lp); b.connect(bG); bG.connect(lp); lp.connect(out);
   let end;
-  if (o.pluck) { pluckEnv(out, t, vel * 0.26, 0.008, o.pluck); end = t + o.pluck + 0.05; }
-  else end = susEnv(out, t, dur * 0.95, vel * 0.17, 0.015, 0.12);
+  if (o.pluck) { pluckEnv(out, t, vel * 0.21, 0.008, o.pluck); end = t + o.pluck + 0.05; }
+  else end = susEnv(out, t, dur * 0.95, vel * 0.14, 0.015, 0.12);
   connectAll(out, dests);
   a.start(t); b.start(t); a.stop(end); b.stop(end);
   track(a, [out, lp, a, b, bG]);

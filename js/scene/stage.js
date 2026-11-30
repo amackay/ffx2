@@ -52,7 +52,8 @@ export function drawStage(c, bg, w, h, t) {
   const portrait = view.portrait;
   const gy = A.GROUND_Y(h);
   // feet stand on the ground line, but never under the dialogue box
-  const feet = Math.min(gy + 6, measureBox(h) - 8);
+  // (in portrait the speaker's portrait card stands ~95px above the box: keep people clear of it too)
+  const feet = Math.min(gy + 6, measureBox(h) - (portrait ? 100 : 8));
   const avail = feet - h * (portrait ? 0.2 : 0.1);
   const sc = Math.max(0.7, Math.min(portrait ? 1.35 : 1.45, avail / 180));
   const others = cast.slice(0, portrait ? 2 : 3);
@@ -60,7 +61,7 @@ export function drawStage(c, bg, w, h, t) {
   const now = performance.now();
   // positions: Orrin left, others right (speaker nearest the middle)
   const lx = portrait ? 0.24 : (n <= 1 ? 0.33 : 0.27);
-  const rx = portrait ? [0.74, 0.9] : n <= 1 ? [0.66] : n === 2 ? [0.6, 0.75] : [0.57, 0.69, 0.81];   // clear of the portrait card
+  const rx = portrait ? [0.7, 0.88] : n <= 1 ? [0.66] : n === 2 ? [0.6, 0.75] : [0.57, 0.69, 0.81];   // clear of the portrait card
   const fireX = w * (portrait ? 0.49 : (n <= 1 ? 0.5 : 0.44));
   const people = [];
   people.push({ look: 'orrin', x: w * lx, facing: 1, speaking: speakerKey === 'orrin', born: 0 });
