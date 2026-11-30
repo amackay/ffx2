@@ -86,7 +86,7 @@ export default {
     { say: 'ilyas', e: 'surprised', t: "That's my ink." },
     { say: 'ilyas', e: 'closed', t: "That is. It's Lanthorn ink. A common brand. Anyone could have it." },
     { say: 'jas', e: 'grin', t: "On his jaw. In a field. A hundred miles from Lanthorn." },
-    { nar: "Jas goes away to tell Hal. Ilyas turns the card over on his knee and adds a second line, in very small letters, with his arm curled round it like a boy at his lessons." },
+    { nar: "Jas goes away to tell Hal. Ilyas turns the card over on his knee and adds a second line, in very small letters, with his arm curled round it, as if somebody might copy." },
     { say: 'orrin', e: 'neutral', t: "What did you put?" },
     { say: 'ilyas', e: 'soft', t: "Further research required." },
     { cg: null },

@@ -67,7 +67,7 @@ export default {
     { nar: 'Hal has cooked, enormously. Lucan sang grace, short and plain, and it was the best thing anyone has heard in a month. Ilyas has eaten two bowls without being asked, and everyone is pretending not to notice.' },
     { nar: 'Then Jas stands up and clears his throat, like a man about to read a will.' },
     { say: 'jas', e: 'neutral', t: 'Final prices. It\'s the last night, so I\'m settling accounts.' },
-    { say: 'jas', e: 'grin', t: 'Guiding, six weeks: waived. Company: waived, out of pity. My knives: not for sale. Don\'t ask again, Lucan.' },
+    { say: 'jas', e: 'grin', t: 'Guiding, near a month: waived. Company: waived, out of pity. My knives: not for sale. Don\'t ask again, Lucan.' },
     { say: 'lucan', e: 'wry', t: 'I asked once.' },
     { say: 'jas', e: 'wry', t: 'You asked with your eyes. Constantly.' },
     { say: 'jas', e: 'neutral', t: 'Hal. Carried my pack up the whole Stair while I complained. I owe you one pack, and the complaining.' },

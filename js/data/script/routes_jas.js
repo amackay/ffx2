@@ -70,7 +70,7 @@ export default {
     { nar: 'You wake because someone is breathing in your ear. In the Hushed Lands it\'s the only way anyone can wake you.' },
     { say: 'jas', e: 'soft', t: 'Morning. Don\'t panic. It\'s me. I\'m in your ear on purpose.' },
     { cg: 'morning_jas' },
-    { nar: 'He\'s lying on his front with the ledger open under his chin and the pencil where it fell last night. There\'s ash in his curls. His face hasn\'t been arranged yet.' },
+    { nar: 'He\'s lying on his front with the ledger open under his chin and the pencil where it fell last night. There\'s ash in his curls and a crease from the ledger on his cheek.' },
     { say: 'orrin', e: 'neutral', t: 'Read me today\'s.' },
     { say: 'jas', e: 'wry', t: 'It\'s barely today. I\'ve only got the one line.' },
     { say: 'jas', e: 'closed', t: '“Day twenty-three. Woke up. He was still there.”' },

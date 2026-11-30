@@ -96,7 +96,7 @@ export default {
     { nar: 'Jas goes away happy. You lift the cloak off your shoulders to give it back.' },
     { say: 'orrin', e: 'neutral', t: 'You\'re cold.' },
     { say: 'hal', e: 'soft', t: 'Yes. I\'d rather.' },
-    { nar: 'He puts it back round you and settles it there, the way he settles it over a chair at home, so it won\'t be empty.' },
+    { nar: 'He puts it back round you and settles it there.' },
     { say: 'hal', e: 'neutral', t: 'Eat your bread. Then the bell.' },
     { cg: null },
   ],

@@ -81,7 +81,7 @@ export default {
     { nar: "He puts in a hand of salt. It's his hand. There is a great deal of it." },
     { say: 'ilyas', e: 'surprised', t: "Whose hand does your mother mean?" },
     { say: 'hal', e: 'closed', t: "…Hers." },
-    { nar: "While everyone is looking at the salt, Ilyas checks his ratio again, and the pot catches. The smell is the loudest thing in the Hushed Lands." },
+    { nar: "While everyone is looking at the salt, Ilyas checks his ratio again, and the pot catches. The smell carries where nothing else does." },
     { nar: "You take the spoon and scrape the bottom. The black crust comes up in one curl, like slag off a pour." },
     { say: 'orrin', e: 'wry', t: "The bottom's the best part. It's where it got hottest." },
     { say: 'jas', e: 'grin', t: "That's founder for “you've burned it, and I love you all.”" },
