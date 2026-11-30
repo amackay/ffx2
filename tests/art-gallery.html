@@ -37,6 +37,7 @@ const ONLY = Q.get('id') ? Q.get('id').split(',') : null;
 const dpr = Math.min(2, window.devicePixelRatio || 1);
 const main = document.getElementById('main');
 const drawers = [];
+const io = window.IntersectionObserver ? new IntersectionObserver(es => es.forEach(e => { e.target._vis = e.isIntersecting; }), { rootMargin: '200px' }) : null;
 
 function section(title) { const h = document.createElement('h2'); h.textContent = title; main.appendChild(h); const g = document.createElement('div'); g.className = 'grid'; main.appendChild(g); return g; }
 function cell(grid, label, lw, lh, dispW, draw) {
@@ -47,7 +48,9 @@ function cell(grid, label, lw, lh, dispW, draw) {
   c.style.width = Math.round(lw * k) + 'px'; c.style.height = Math.round(lh * k) + 'px';
   d.appendChild(c); const l = document.createElement('div'); l.textContent = label; d.appendChild(l); grid.appendChild(d);
   const ctx = c.getContext('2d');
-  drawers.push(t => { ctx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0); ctx.clearRect(0, 0, lw, lh); try { draw(ctx, t, lw, lh); } catch (e) { console.error(label, e); ctx.fillStyle = 'red'; ctx.fillText(String(e), 4, 14); } });
+  c._vis = true;
+  if (window.IntersectionObserver) { c._vis = false; io.observe(c); }
+  drawers.push(t => { if (!c._vis) return; ctx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0); ctx.clearRect(0, 0, lw, lh); try { draw(ctx, t, lw, lh); } catch (e) { console.error(label, e); ctx.fillStyle = 'red'; ctx.fillText(String(e), 4, 14); } });
 }
 const show = s => SEC === 'all' || SEC === s;
 const PT = ['neutral', 'smile', 'soft', 'grin', 'sad', 'angry', 'surprised', 'wry', 'hurt', 'shy', 'determined', 'closed'];
@@ -115,7 +118,7 @@ function frame(now) {
   const t = FIXED_T != null ? FIXED_T : (now - t0) / 1000;
   updateFx(Math.min(0.05, (now - t0) / 1000 - lastT)); lastT = (now - t0) / 1000;
   for (const d of drawers) d(t);
-  if (FIXED_T == null || SEC === 'fx') requestAnimationFrame(frame);
+  if (FIXED_T == null || SEC === 'fx' || now - t0 < 1500) requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 window.__ready = true;

@@ -118,7 +118,7 @@ export function runRoad(areaId, startX) {
       catch (e) { if (!ended) { ended = true; cleanup(); reject(e); } return; }
       finally {
         busy = false;
-        if (!ended) { hud.classList.remove('dim'); S.mode = 'road'; refreshHud(); }
+        if (!ended) { hud.classList.remove('dim'); S.mode = 'road'; refreshHud(); audio.music(area.music || null); audio.hush(area.hush ? 1 : 0); }
       }
     }
     async function sceneFrom(id) {
@@ -147,7 +147,6 @@ export function runRoad(areaId, startX) {
             await fade('out', 500);
             const r = await runScene(o.scene, { noAutosave: true });
             await fade('in', 500);
-            audio.music(area.music || null);
             autosave();
             return r;
           }
@@ -158,7 +157,7 @@ export function runRoad(areaId, startX) {
         case 'exit': return guard(async () => {
           if (o.need && !flag(o.need)) { toast('The way isn\'t open yet.'); return; }
           if (o.to) { audio.sfx('door'); await fade('out', 450); return { kind: 'area', area: o.to, x: o.atX ?? 100 }; }
-          if (o.scene) { const r = await runScene(o.scene); if (r.kind === 'end') audio.music(area.music || null); return r; }
+          if (o.scene) return runScene(o.scene);
         });
       }
     }
@@ -172,8 +171,6 @@ export function runRoad(areaId, startX) {
       } else if (r === 'fled') {
         P.x = clamp(P.x - 140, 40, len - 40); fol.forEach((f, i) => f.x = P.x - (i + 1) * SPACING);
       }
-      audio.music(area.music || null);
-      audio.hush(area.hush ? 1 : 0);
       return { kind: 'end' };
     }
 
@@ -255,7 +252,10 @@ export function runRoad(areaId, startX) {
         if (sx < -220 || sx > w + 220) continue;
         try {
           switch (o.type) {
-            case 'npc': shadow(sx, 26 * fs); A.drawFigure(c, o.look, sx, gy, fs, { pose: 'idle', t: t + o.i, facing: o.x > P.x ? -1 : 1 }); break;
+            case 'npc': shadow(sx, 26 * fs);
+              if (o.enemy) A.drawEnemy(c, o.look, sx, gy, fs * 0.85, { pose: 'idle', t: t + o.i, facing: o.x > P.x ? -1 : 1 });
+              else A.drawFigure(c, o.look, sx, gy, fs, { pose: 'idle', t: t + o.i, facing: o.x > P.x ? -1 : 1 });
+              break;
             case 'foe': if (foeLive(o)) { const es = A.enemySize(o.look) || { w: 120 }; shadow(sx, es.w * 0.36 * fs); A.drawEnemy(c, o.look, sx, gy, fs * 0.85, { pose: 'idle', t: t + o.i, facing: -1 }); } break;
             case 'echo': if (!o.gone) { c.save(); c.globalAlpha = 0.65 + 0.25 * Math.sin(t * 2 + o.i); A.drawEnemy(c, o.look || 'wisp', sx, gy - 10 + Math.sin(t * 1.7) * 6, fs * 0.75, { pose: 'idle', t, facing: -1 }); c.restore(); } break;
             case 'chest': A.drawProp(c, G.opened[o.id] ? 'chest_open' : 'chest', sx, gy, fs, t); break;
