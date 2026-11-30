@@ -1,2 +1,44 @@
-# ffx2
-Can Claude Code clone FF10? Let's find out!
+# Seven Bells North
+
+**Play it: https://amackay.github.io/ffx2/**
+
+An original browser JRPG, made in a day as a gift. The brief was one line: *"Final Fantasy X, but better and gayer."*
+So: a doomed pilgrimage with a lie at its heart, turn-queue battles, and a road walked by five men, four of whom you can fall in love with. Everything here is original: world, story, characters, art, music.
+
+## The story
+Every thirty years the Hush comes down the Bell Road: a grey quiet that eats sound, then memory, then people. The Order of Bells answers by sending one man north to ring the seven great bells. He does not come home. This year it is Orrin Vael, a bell-founder's apprentice with nobody to miss him. He does not walk alone for long.
+
+- **Hal**, the Warden sworn to deliver him. Huge, devout, cannot lie.
+- **Jas**, a barge-folk smuggler who flirts as armour.
+- **Ilyas**, a defrocked archivist who forgets to eat.
+- **Lucan**, the chorister who trained his whole life to be chosen, and wasn't.
+
+## How to play
+- **Keyboard:** ←/→ or A/D to walk, Enter/Space/↑ to talk and advance, Esc for the menu. In battle: arrows + Enter, Esc to go back.
+- **Mouse / touch:** click or tap anywhere on the road to walk there; tap prompts, buttons and enemies. Hold the on-screen arrows to walk.
+- **Scenes:** tap to advance. *Fast* fast-forwards, *Skip scene* jumps to the next choice, *Log* shows what was said.
+- **Battles:** the strip at the top is the turn order, and it previews how each action changes it. Swap men in and out freely. Match the man to the foe: Hal breaks **armored**, Jas pins **swift**, Ilyas cracks **warded**, Lucan drops **airborne**, and only Orrin's tones bite **hollow** things. *Auto* and speed toggles are top right.
+- **The Carillon** (in the menu) is where you spend Chimes from level-ups. Spend them, or press *Let the bells choose*.
+- **Camps** are where you choose who to sit with. A choice marked with a heart builds a bond. The fourth camp decides the route, and says so.
+- The game autosaves; there are three manual slots in the menu. Saves live in your browser's localStorage.
+
+## What is in the game
+- A complete story in a prologue and five chapters, title to credits: about two to three hours.
+- Five endings: a romance route for each of Hal, Jas, Ilyas and Lucan, and a Companions route that is its own full ending.
+- A conditional-turn battle system with a visible, previewable turn queue, free swaps, enemy tags, Resonance moves and route Duets; 22 enemy kinds, six bosses.
+- No random encounters: foes stand on the road where you can see them. Optional echoes if you want to train.
+- A short, skippable bell-ringing puzzle at each shrine.
+- All art drawn in code (Canvas 2D); all music and sound synthesised live (WebAudio): 16 tracks built on one seven-note bell motif.
+- No dependencies, no build step, no backend.
+
+## Development
+```
+python3 -m http.server 8080     # then open http://localhost:8080/
+npm test                        # script lint, engine unit tests, and a headless-browser playthrough of all five routes
+```
+`npm test` needs Playwright available to Node (dev only). Deployment: `.github/workflows/deploy.yml` publishes to GitHub Pages on every push to `main`.
+See `docs/` for the design bible, architecture, outline, research memo; `decisions.md` for the big calls; `credits.md` for credits.
+
+## Known issues
+_(kept current; see status.md)_
+- Tested in headless Chromium only. Safari/Firefox should work but are unverified.
