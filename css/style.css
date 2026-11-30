@@ -226,11 +226,11 @@ body.portrait .ab-name { font-size: 40px; white-space: normal; }
 
 /* ---------- menu ---------- */
 .menu-shell { position: relative; width: min(calc(100% - 28px), 1040px); height: min(calc(100% - 28px), 600px); display: grid; grid-template-columns: 200px 1fr; overflow: hidden; animation: rise .25s ease; }
-.menu-nav { display: flex; flex-direction: column; gap: 4px; padding: 20px 12px; border-right: 1px solid var(--line-soft); background: rgba(8, 10, 24, .35); }
+.menu-nav { display: flex; flex-direction: column; gap: 2px; padding: 14px 12px; overflow-y: auto; border-right: 1px solid var(--line-soft); background: rgba(8, 10, 24, .35); }
 .btn.nav-btn { justify-content: flex-start; background: transparent; border-color: transparent; box-shadow: none; font-variant: small-caps; letter-spacing: .1em; font-size: 19px; padding: 6px 16px; }
 .btn.nav-btn:hover { background: rgba(216,168,91,.08); border-color: transparent; }
 .btn.nav-btn.on { color: var(--gold-hi); background: rgba(216,168,91,.14); border-color: var(--line); }
-.menu-foot { margin-top: auto; padding: 10px 14px 0; font-size: 14px; border-top: 1px solid var(--line-soft); }
+.menu-foot { margin-top: auto; padding: 8px 10px 0; font-size: 13.5px; border-top: 1px solid var(--line-soft); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .mf-line { display: flex; align-items: center; padding: 2px 0; }
 .menu-body { overflow-y: auto; padding: 22px 28px 26px; }
 .btn.menu-close { position: absolute; top: 12px; right: 12px; border-radius: 50%; padding: 0; width: var(--tap); background: rgba(10,12,28,.6); z-index: 2; font-size: 18px; }
