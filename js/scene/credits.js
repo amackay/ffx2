@@ -33,6 +33,13 @@ export const CREDITS = [
   ['n', 'Every name comes home.'],
 ];
 
+// the ending just seen, named on the last card (same titles as the held card after each epilogue)
+export const ENDING_TITLES = {
+  hal: 'Hal\'s ending — The Bench at Gannet Hill', jas: 'Jas\'s ending — Written in Ink',
+  ilyas: 'Ilyas\'s ending — The Margin, Kept', lucan: 'Lucan\'s ending — The Voice That Chose',
+  none: 'The Companions\' ending — Seven at the Table',
+};
+
 export function runCredits() {
   return new Promise(resolve => {
     S.mode = 'credits'; S.update = null;
@@ -74,7 +81,8 @@ export function runCredits() {
     function finalCard() {
       const found = ENDINGS.filter(e => meta.routes.includes(e[0])).length;
       const fl = layer('card-layer final-card in', 92);
-      fl.innerHTML = `<div class="card"><div class="card-rule"></div><div class="card-b">The road is still there.</div>
+      const title = ENDING_TITLES[G.route || 'none'] || '';
+      fl.innerHTML = `<div class="card"><div class="card-rule"></div>${title ? `<div class="card-a">${escapeHtml(title)}</div>` : ''}<div class="card-b">The road is still there.</div>
         <div class="card-a">${found} of 5 endings found</div><div class="end-pips big">${ENDINGS.map(e => `<i class="${meta.routes.includes(e[0]) ? 'on' : ''}"></i>`).join('')}</div><div class="card-rule"></div></div>`;
       const b = button('Return to the title', 'primary final-go', () => close());
       fl.querySelector('.card').append(b);

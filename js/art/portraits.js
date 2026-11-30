@@ -122,9 +122,9 @@ def('edric_whole', { skin: '#d2a282', sk2: '#a87660', hair: '#4a3c34', hair2: '#
   beard: 'short', beardGrey: 1, hairF: hairEdricWhole, body: bodyEdricWhole });
 
 // Maren Brandt — Hal's father: a big old goatherd gone lean, Hal's blue eyes, a grey plait pinned up with a nail
-def('maren', { skin: '#d4a284', sk2: '#a87460', hair: '#b8b4ac', hair2: '#7e7a74', hairHi: '#e8e4dc', eye: '#5b7fa8', browCol: '#a8a49c', browTh: 5.2, browArch: 0.2,
+def('maren', { skin: '#d4a284', sk2: '#a87460', hair: '#a8a49c', hair2: '#6e6a64', hairHi: '#e8e4dc', eye: '#5b7fa8', browCol: '#a8a49c', browTh: 5.2, browArch: 0.2,
   fw: 38, jw: 35, jy: 128, cw: 15, cy: 154, ey: 93, es: 18.5, ew: 18.5, my: 134, ny: 119, mw: 19, nw: 24, sw: 108, sq: 1, tilt: 0.8, brow: 1.4, age: 3, gaunt: 1, broken: 1,
-  stubble: 0.35, hairF: hairMaren, hairB: hairMarenBack, body: bodyMaren });
+  beard: 'short', beardGrey: 1, hairF: hairMaren, hairB: hairMarenBack, body: bodyMaren });
 // The First Ringer — a tall grey robed shape with a cracked bell where its head should be (all expressions share one drawing)
 def('firstringer', { skin: '#5a5c64', hair: '#3a3c44', hair2: '#2a2c34', hairHi: '#6a6c74', eye: '#9ab0ff', custom: firstRingerPortrait });
 
@@ -1061,19 +1061,18 @@ function bodyEdricWhole(c, ch) {
 
 function hairMarenBack(c, ch) {
   // the plait, coiled at the back of the head and pinned through with a nail
-  c.fillStyle = ch.hair2; ellipse(c, 148, 70, 16, 20, 0.3); c.fill();
-  c.fillStyle = ch.hair; for (let k = 0; k < 4; k++) { ellipse(c, 146 + (k % 2) * 4, 56 + k * 9, 8, 6, 0.6 * (k % 2 ? 1 : -1)); c.fill(); }
+  c.fillStyle = ch.hair2; ellipse(c, 150, 92, 9, 12, 0.3); c.fill();
 }
 function hairMaren(c, ch) {
   // grey hair combed straight back off a high forehead, ending in the coiled plait
   hairPaint(c, ch, [T(60, 96, 1), T(57, 72), T(64, 50), T(84, 36), T(108, 32), T(130, 38), T(146, 54), T(150, 76), T(146, 96, 1), T(140, 74), T(132, 58), T(116, 52), T(96, 52), T(80, 58), T(68, 72), T(64, 88)],
     { under: 70, sx: 100, sy: 74, sr: 38, sheenW: 3, strands: [[88, 40, 110, 36, 146, 56], [80, 50, 104, 40, 148, 66], [72, 64, 100, 48, 150, 80]] });
-  c.fillStyle = ch.hair; for (let k = 0; k < 4; k++) { ellipse(c, 150 + (k % 2) * 4, 58 + k * 9, 8, 6, 0.6 * (k % 2 ? 1 : -1)); c.fill(); }
-  c.strokeStyle = rgba(ch.hair2, 0.8); c.lineWidth = 1; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(150 + (k % 2) * 4, 58 + k * 9, 5, 0.5, 2.6); c.stroke(); }
-  // the nail
-  c.strokeStyle = '#4a4a50'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(140, 62); c.lineTo(164, 76); c.stroke();
-  c.fillStyle = '#6a6a70'; circle(c, 140, 62, 2.6); c.fill();
-  c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(142, 62); c.lineTo(160, 73); c.stroke();
+  // a thin plait looped up behind the ear and pinned with a nail
+  c.fillStyle = ch.hair; for (let k = 0; k < 4; k++) { ellipse(c, 147 + (k % 2) * 3, 78 + k * 6, 5, 4, 0.6 * (k % 2 ? 1 : -1)); c.fill(); }
+  c.strokeStyle = rgba(ch.hair2, 0.9); c.lineWidth = 0.9; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(147 + (k % 2) * 3, 78 + k * 6, 3.4, 0.5, 2.6); c.stroke(); }
+  c.strokeStyle = '#3e3e44'; c.lineWidth = 2.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(140, 80); c.lineTo(160, 90); c.stroke();
+  c.fillStyle = '#5a5a60'; circle(c, 140, 80, 2.4); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(142, 80); c.lineTo(157, 87); c.stroke();
 }
 function bodyMaren(c, ch) {
   const hx = 100;

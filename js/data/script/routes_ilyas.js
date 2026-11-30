@@ -152,7 +152,7 @@ export default {
 
   anchor_ilyas: [
     { bg: 'lastbell' },
-    { music: null },
+    { music: 'theme_ilyas' },   // under the slipping name; love comes in when it catches
     { sfx: 'hush' },
     { nar: "The note goes on, and you go out with it, like heat out of an open door." },
     { nar: "Ilyas has a fist in your sleeve. He looks down at his hand as though it belongs to a stranger. Then up at you, as though you do." },

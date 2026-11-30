@@ -196,7 +196,7 @@ async function execInner(id) {
     if (c.shake) { if (!skipping) shake(c.shake); continue; }
     if (c.call) {
       if (/^(night|eve|anchor|epi)_|^camp\d+_/.test(c.call)) resetCast();
-      const two = /^(night|eve)_|^camp\d+_/.test(c.call);   // two-handers: both men sit close by the fire
+      const two = /^(night|eve)_(hal|jas|ilyas|lucan)$|^camp\d+_/.test(c.call);   // two-handers: both men sit close by the fire
       if (two) enterIntimate();
       let r; try { r = await exec(c.call); } finally { if (two) leaveIntimate(); } if (r.kind !== 'end') return r; continue; }
     if (c.battle) {

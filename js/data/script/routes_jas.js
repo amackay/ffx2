@@ -160,7 +160,7 @@ export default {
   ],
 
   anchor_jas: [
-    { music: null },
+    { music: 'theme_jas' },   // under the slipping name; love comes in when it catches
     { nar: 'Jas has the ledger out. His hands are shaking so badly he drops the pencil, and doesn\'t notice.' },
     { if: (G) => !G.flags.ledger_orrin, go: 'fens' },
     { nar: 'He finds his father\'s page, soft as cloth. Under the first name, in his own plain letters, is the second.' },

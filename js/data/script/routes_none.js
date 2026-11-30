@@ -111,10 +111,11 @@ export default {
   ],
 
   eve_none: [
-    { bg: 'night_sky' },
+    { bg: 'camp' },
     { music: 'camp' },
     { nar: "The fire is built high tonight. Nobody suggests letting it go down." },
     { nar: "Nobody goes to bed. Jas takes the ledger from inside his coat, opens it to a clean page, and puts it on the rock in the middle of the five of you." },
+    { cg: 'eve_none' },
     { say: 'jas', e: 'neutral', t: "Barge rule. Night before a long crossing, everybody writes everybody. So the page remembers if the river doesn't." },
     { say: 'ilyas', e: 'wry', t: "Is that a real rule, or did you invent it on the walk up?" },
     { say: 'jas', e: 'neutral', t: "It's real now. Pencil. Go." },
@@ -129,6 +130,7 @@ export default {
     { nar: "Then, without being asked, he adds two more at the edge of the net. *Edric Brandt. Tam Corrow.*" },
     { say: 'ilyas', e: 'neutral', t: "Absent members of the set. They count. I've decided, and I'm the only one here with a methodology." },
     { nar: "Hal looks at his brother's name on the page for a long time. It stays put. Ink is good at that." },
+    { cg: null },
     { if: (G) => G.flags.ledger_orrin, go: 'already' },
     { nar: "Jas writes yours last, slowly, with no flourish at all. *Orrin Vael. Two Rs.*" },
     { goto: 'mine' },
@@ -163,7 +165,7 @@ export default {
 
   anchor_none: [
     { bg: 'lastbell' },
-    { music: null },
+    { music: 'sorrow' },   // under the slipping name; love comes in when it catches
     { sfx: 'hush' },
     { nar: "The note goes on, and pulls, and you feel the road behind you letting go of your name, town by town." },
     { say: 'lucan', e: 'surprised', t: "Who's on the… there's a man on the rope. Who is…" },
@@ -181,6 +183,7 @@ export default {
     { nar: "Lucan sings it, into the office, into the two beats where no name has ever been. Badly, on purpose. Like a gate on one hinge. Your voice, from the Stair." },
     { label: 'held' },
     { nar: "Four men. Four voices on one rope. It holds you, nearly. The Hush pulls harder, and you are such a long way from home." },
+    { bg: 'foundry_home' },
     { nar: "A hundred leagues south, in a foundry gone cold for the night, an old man gets up from his bench without knowing why." },
     { nar: "He crosses the kitchen and stands over the empty chair by the window, and puts his ruined hand on the back of it." },
     { say: 'tam', e: 'determined', t: "Orrin." },
@@ -191,13 +194,15 @@ export default {
     { say: 'tam', e: 'angry', t: "Orrin Vael. Tam Corrow's boy. You promised. You've never once kept a promise about supper. Keep this one." },
     { label: 'home' },
     { music: 'love' },
+    { bg: 'lastbell' },
+    { pose: { hal: 'idle', jas: 'idle', ilyas: 'idle', lucan: 'idle' } },
     { nar: "It reaches you faint across all that distance, a voice you would know anywhere, telling you who you are. And you are. Orrin Vael." },
     { nar: "The note stops pulling. It waits, like a bell between strokes, to be told what it's for." },
   ],
 
   epi_none: [
     { bg: 'epilogue_dawn' },
-    { music: 'ending' },
+    { music: 'camp' },
     { card: ['Autumn', 'Caldmere'] },
     { nar: "Caldmere, in the autumn. The foundry chimney is going for the first time in weeks, and the whole street smells of hot bronze and Tam's onions." },
     { nar: "The Order let you have the Last Bell. Nobody else wanted it. It came south in pieces on four carts, and Hal walked beside every mile of it." },

@@ -101,7 +101,7 @@ function figureId(look) {
   return look;
 }
 // looks that are enemies (the First Ringer…) rather than people: drawn with drawEnemy, scaled to fit
-const isEnemyLook = id => !known(id) && ['firstringer', 'nameless', 'hollow', 'stillbell', 'hollowhound'].includes(id);
+const isEnemyLook = id => ['firstringer', 'nameless', 'hollow', 'stillbell', 'hollowhound'].includes(id);
 export function onNar() { speakerKey = null; }
 
 let boxTop = 0, boxCheck = 0;

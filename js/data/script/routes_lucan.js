@@ -121,6 +121,7 @@ export default {
     { say: 'orrin', e: 'wry', t: "Is it working?" },
     { say: 'lucan', e: 'grin', t: "Not even slightly." },
     { nar: "He does the bottom twenty himself, fast, and shrugs the coat off his shoulders, and stands there in his shirt with the stars behind him, beautiful and shivering and furious about the shivering." },
+    { costume: { lucan: 'shirt' } },
     { nar: "You put your hand flat on his back. Under the linen every muscle is drawn tight. A lifetime of standing straight, holding." },
     { say: 'lucan', e: 'closed', t: "Do you know what that does to a spine?" },
     { say: 'orrin', e: 'soft', t: "Tell me." },
@@ -159,7 +160,7 @@ export default {
 
   anchor_lucan: [
     { bg: 'lastbell' },
-    { music: null },
+    { music: 'theme_lucan' },   // under the slipping name; love comes in when it catches
     { sfx: 'hush' },
     { nar: "The note goes on. You feel yourself thinning under it, like the end of a long breath." },
     { nar: "Lucan is standing where the office ran out on him, mid-phrase, staring at you." },

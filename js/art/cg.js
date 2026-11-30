@@ -8,7 +8,7 @@ import { shape } from './portraits.js';
 export const CG_IDS = ['kiss_hal', 'kiss_jas', 'kiss_ilyas', 'kiss_lucan', 'eve_hal', 'eve_jas', 'eve_ilyas', 'eve_lucan', 'vigil', 'bell_open', 'chair',
   'epi_hal', 'epi_jas', 'epi_ilyas', 'epi_lucan', 'epi_none',
   'hands_lanthorn', 'lucan_fall', 'cloak_edric', 'morning_hal', 'morning_jas', 'morning_ilyas', 'morning_lucan', 'morning_none',
-  'heart3_ilyas', 'heart3_jas', 'kiss_ilyas_off', 'bell_open_jas', 'bell_open_ilyas', 'bell_open_lucan', 'bell_open_none'];
+  'heart3_ilyas', 'heart3_jas', 'kiss_ilyas_off', 'bell_open_jas', 'bell_open_ilyas', 'bell_open_lucan', 'bell_open_none', 'eve_none'];
 
 const T = (x, y, s) => s ? [x, y, 1] : [x, y];
 const cache = new Map();
@@ -94,6 +94,7 @@ const HAIR_P = {
   hal: [T(-1.05, 0.15), T(-1.1, -0.5), T(-0.8, -1.06), T(-0.15, -1.22), T(0.45, -1.12), T(0.78, -0.86), T(0.5, -0.84), T(-0.3, -0.66), T(-0.55, 0.15)],
   ilyas: [T(-1.02, 0.15), T(-1.07, -0.5), T(-0.78, -1.05), T(-0.12, -1.2), T(0.48, -1.07), T(0.76, -0.84), T(0.42, -0.88), T(-0.3, -0.72), T(-0.55, 0.05)],
   lucan: [T(-1.02, -0.02), T(-1.07, -0.55), T(-0.82, -1.1), T(-0.28, -1.44), T(0.34, -1.5), T(0.82, -1.28, 1), T(0.62, -1.14), T(0.92, -1.0, 1), T(0.66, -0.86), T(0.35, -0.92), T(-0.2, -0.86), T(-0.55, -0.56), T(-0.62, -0.06)],
+  lucan_loose: [T(-1.05, 0.55), T(-1.12, -0.5), T(-0.82, -1.1), T(-0.28, -1.42), T(0.34, -1.46), T(0.84, -1.2), T(1.0, -0.66), T(0.92, -0.24, 1), T(0.66, -0.5), T(0.38, -0.82), T(-0.2, -0.8), T(-0.5, -0.4), T(-0.55, 0.62), T(-0.82, 0.86)],
   edric: [T(-1.05, 0.2), T(-1.12, -0.5), T(-0.82, -1.08), T(-0.15, -1.24), T(0.46, -1.14), T(0.78, -0.86), T(0.5, -0.82), T(-0.3, -0.66), T(-0.55, 0.2)],
 };
 const JAS_CURLS = [[-1.0, 0.38], [-1.22, -0.18], [-1.14, -0.84], [-0.7, -1.3], [-0.02, -1.44], [0.56, -1.27], [0.88, -0.92], [0.74, -0.62], [0.3, -0.76], [-0.2, -0.56], [-0.5, -0.08], [-0.56, 0.32]];
@@ -276,13 +277,13 @@ function manP(c, who, x, y, f, tilt, o = {}) {
   if (M.collar === 'cloak') collar(c, nx, ny, s, f, 'cloak');
   torsoP(c, nx, ny, s, f, M.build, o.depth || 9);
   head(c, x, y, s, f, tilt, { hair: o.hair || M.hair, beard: M.beard, open: o.open });
-  if (M.collar && M.collar !== 'cloak') collar(c, nx, ny, s, f, M.collar);
+  if (M.collar && M.collar !== 'cloak' && !o.noCollar) collar(c, nx, ny, s, f, M.collar);
 }
 // glints and fine lines drawn after the silhouette
 function detailsP(c, who, x, y, f, tilt, o = {}, L) {
   const M = MEN[who], s = o.s || M.s;
   c.save(); c.translate(x, y); c.rotate(tilt * f); c.scale(s * f, s);
-  if (M.pale) { c.fillStyle = 'rgba(120,104,74,.42)'; shape(c, HAIR_P.lucan); c.fill(); c.strokeStyle = rgba('#fff2c8', 0.75); c.lineWidth = 0.05; c.beginPath(); c.moveTo(-0.6, -1.15); c.quadraticCurveTo(0.1, -1.55, 0.8, -1.26); c.stroke(); }
+  if (M.pale) { c.fillStyle = 'rgba(120,104,74,.42)'; shape(c, HAIR_P[o.hair] || HAIR_P.lucan); c.fill(); c.strokeStyle = rgba('#fff2c8', 0.75); c.lineWidth = 0.05; c.beginPath(); c.moveTo(-0.6, -1.15); c.quadraticCurveTo(0.1, -1.55, 0.8, -1.26); c.stroke(); }
   if (M.earring && !o.noEar) { c.strokeStyle = '#f0c050'; c.lineWidth = 0.05; c.beginPath(); c.arc(-0.25, 0.5, 0.09, 0, TAU); c.stroke(); glowLocal(c, -0.25, 0.58, 0.18, '#ffd070'); }
   if (M.glasses && !o.noGlasses) {
     const gx = o.glassesUp ? 0.3 : 0.62, gy = o.glassesUp ? -1.08 : -0.15;
@@ -1561,3 +1562,244 @@ DEF.morning_none = scene({
 });
 
 DEF.epi_hal.lift = 0.06; DEF.vigil.lift = 0.05; DEF.kiss_jas.lift = 0.03;
+
+// ================================================================ round 11: endings read-through
+// a separate front-facing seated man: head and shoulders, his own rim light and value
+function bustF(c, L, hs, x, y, s, b, dark, tilt = 0, beard = 0) {
+  lit(c, Object.assign({}, L, { dark }), c => {
+    headFront(c, x, y, s, tilt, hs, beard);
+    c.save(); c.translate(x, y + s * 1.9); c.scale(s, s);
+    shape(c, [T(-0.5, -0.2), T(0.5, -0.2), T(0.9 * b, 0.12), T(1.32 * b, 0.55), T(1.38 * b, 1.6), T(1.2 * b, 6, 1), T(-1.2 * b, 6, 1), T(-1.38 * b, 1.6), T(-1.32 * b, 0.55), T(-0.9 * b, 0.12)]); c.fill();
+    c.restore();
+  });
+}
+function greyStreaks(c, x, y, s) { c.strokeStyle = 'rgba(220,214,204,.75)'; c.lineWidth = 1.4; for (const [a, b2, d, e] of [[-0.8, -0.4, -0.86, 0.1], [0.8, -0.4, 0.86, 0.1], [-0.3, 0.6, -0.25, 0.95], [0.3, 0.6, 0.25, 0.95]]) { c.beginPath(); c.moveTo(x + a * s, y + b2 * s); c.lineTo(x + d * s, y + e * s); c.stroke(); } }
+
+// EPI / Hal — the Brandt kitchen: four at the table (Maren, Edric, Hal out of his plate, Orrin in the chair);
+// the grey-blue cloak hung on the peg by the door
+DEF.epi_hal.fig = c => {
+  const L = DAY_L;
+  // the cloak on its peg at the right
+  c.fillStyle = '#3a2618'; c.fillRect(820, 210, 26, 8);
+  c.fillStyle = '#4a5a7c'; shape(c, [T(826, 214), T(846, 216), T(864, 300), T(872, 420, 1), T(806, 420, 1), T(812, 300)]); c.fill();
+  c.fillStyle = '#36435c'; shape(c, [T(838, 216), T(846, 216), T(864, 300), T(872, 420, 1), T(846, 420, 1), T(848, 300)]); c.fill();
+  c.strokeStyle = 'rgba(255,226,176,.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(812, 300); c.lineTo(806, 418); c.stroke();
+  // Maren at the head of the table (an old man, grey plait pinned up), Edric greying and thin, Hal huge in his shirt, Orrin
+  bustF(c, L, 'bald', 250, 300, 44, 1.05, '#3a2a24', 0.06, 1);
+  c.fillStyle = '#7e7a74'; for (let k = 0; k < 3; k++) { circle(c, 250 + 40, 300 - 6 + k * 7, 6); c.fill(); }
+  c.strokeStyle = '#3e3e44'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(278, 290); c.lineTo(304, 304); c.stroke();
+  bustF(c, L, 'hal', 380, 286, 46, 0.95, '#2e2220', -0.05, 1); greyStreaks(c, 380, 286, 46);
+  bustF(c, L, 'hal', 512, 252, 56, 1.4, '#241a18', 0.03, 1);
+  c.fillStyle = 'rgba(232,220,196,.5)'; shape(c, [T(512 - 22, 252 + 106), T(512 + 22, 252 + 106), T(512 + 10, 252 + 150, 1), T(512 - 10, 252 + 150, 1)]); c.fill();
+  bustF(c, L, 'orrin', 640, 290, 46, 1.0, '#30241e', -0.08, 0);
+  // the table, the good plates, the bread, Edric's pewter spoon set square
+  c.fillStyle = '#8a5a34'; c.fillRect(120, 410, 640, 26); c.fillStyle = '#6a4226'; c.fillRect(120, 436, 640, 14);
+  c.fillStyle = '#f2e8d4'; for (const x of [250, 380, 512, 640]) { ellipse(c, x, 414, 22, 5); c.fill(); }
+  c.fillStyle = '#c8ccd4'; c.fillRect(404, 410, 3, 12);
+  c.fillStyle = '#d8a050'; ellipse(c, 450, 404, 34, 11); c.fill(); c.fillStyle = '#fff0c8'; ellipse(c, 444, 400, 14, 4); c.fill();
+  // their hands at the table's near edge: two large, two scarred
+  c.fillStyle = '#7a4c2c'; c.fillRect(420, 450, 300, 30);
+  skinHand(c, 560, 452, -0.1, 2.0, '#efc6a2', 1); skinHand(c, 634, 458, 3.0, 2.0, '#efc6a2', 1);
+  skinHand(c, 548, 446, 0.15, 2.7, '#d8a27c'); skinHand(c, 646, 446, 2.95, 2.7, '#d8a27c');
+};
+DEF.epi_hal.zoom = 1.3; DEF.epi_hal.zc = [480, 360]; DEF.epi_hal.minW = 700; DEF.epi_hal.lift = 0.04;
+
+// EPI / Companions — Tam's kitchen table seats four; seven men round it, Lucan on a flour barrel;
+// exactly seven little bells strung from the beam
+DEF.epi_none.bg = (c, w, h) => {
+  grad(c, w, h, [[0, '#4a2a1c'], [0.7, '#6a3a24'], [1, '#2a160e']]);
+  c.save(); toStage(c, w, h);
+  c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 1; for (let y = -100; y < 700; y += 16) for (let x = ((y / 16) % 2) * 20 - 300; x < 1300; x += 40) c.strokeRect(x, y, 40, 16);
+  c.fillStyle = rad(c, 900, 460, 0, 360, [[0, 'rgba(255,160,60,.6)'], [1, 'rgba(255,110,40,0)']]); c.fillRect(400, 100, 900, 700);
+  windowLight(c, 70, 120, 120, 150, lin(c, 0, 120, 0, 270, [[0, '#a8c4e0'], [1, '#ffe8c0']]));
+  c.fillStyle = '#3a2214'; c.fillRect(-200, 50, 1400, 24);
+  for (let i = 0; i < 7; i++) {
+    const x = 230 + i * 90, l = 34 + (i % 3) * 12;
+    c.strokeStyle = '#2a1810'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, 74); c.lineTo(x, 74 + l); c.stroke();
+    c.fillStyle = ['#d8a050', '#c08a4a', '#e8b860'][i % 3]; c.beginPath(); c.moveTo(x - 3, 74 + l); c.bezierCurveTo(x - 12, 76 + l, x - 10, 92 + l, x - 15, 100 + l); c.quadraticCurveTo(x, 104 + l, x + 15, 100 + l); c.bezierCurveTo(x + 10, 92 + l, x + 12, 76 + l, x + 3, 74 + l); c.fill();
+    c.fillStyle = 'rgba(255,240,200,.6)'; c.fillRect(x - 8, 82 + l, 2, 12);
+  }
+  c.restore();
+};
+DEF.epi_none.fig = c => {
+  const L = { dark: '#20120e', warm: '#ffb870', wo: [2.8, 0.6], cool: '#ffe0b0', co: [-2, -2] };
+  // Orrin in the bad chair by the window; Tam; Edric at Hal's elbow; Hal; Jas; Ilyas; Lucan up on his flour barrel
+  bustF(c, L, 'orrin', 178, 320, 40, 0.95, '#2c1a14', -0.06, 0);
+  bustF(c, L, 'bald', 284, 304, 46, 1.25, '#24140e', 0.04, 1);
+  bustF(c, L, 'hal', 392, 296, 42, 0.95, '#2e1c16', -0.04, 1); greyStreaks(c, 392, 296, 42);
+  bustF(c, L, 'hal', 494, 262, 52, 1.35, '#1e100c', 0.03, 1);
+  bustF(c, L, 'jas', 600, 300, 40, 0.88, '#2a1812', 0.1, 0);
+  bustF(c, L, 'ilyas', 700, 294, 42, 0.92, '#32201a', -0.06, 1);
+  c.fillStyle = '#5a3a24'; c.fillRect(772, 330, 56, 120); c.fillStyle = '#7a5434'; c.fillRect(768, 330, 64, 8); c.fillRect(768, 400, 64, 6);
+  bustF(c, L, 'lucan', 800, 218, 40, 0.95, '#2a1812', 0.12, 0);
+  // the too-small table, crowded with bowls and seven bells
+  c.fillStyle = '#7a4a2a'; c.fillRect(300, 420, 300, 18); c.fillStyle = '#5a3420'; c.fillRect(316, 438, 8, 70); c.fillRect(576, 438, 8, 70);
+  c.fillStyle = '#e8dcc4'; for (const x of [320, 362, 404, 446, 488, 530, 572]) { c.fillRect(x, 406, 16, 14); }
+  c.fillStyle = '#3a3a40'; ellipse(c, 450, 404, 14, 10); c.fill();
+};
+DEF.epi_none.zoom = 1.25; DEF.epi_none.zc = [500, 330]; DEF.epi_none.minW = 760; DEF.epi_none.lift = 0.02;
+
+// EPI / Lucan — the Highchoir at morning office: Lucan lounging in the master's stall, legs out,
+// one elbow on the arm-rest, spine like a question mark; novices in the rows behind trying not to look
+DEF.epi_lucan.bg = (c, w, h) => {
+  grad(c, w, h, [[0, '#efe6da'], [0.7, '#d8ccbc'], [1, '#7a5a40']]);
+  c.save(); toStage(c, w, h);
+  // a tall window of cloud and peaks behind the stalls
+  const x = 380, y = -60, ww = 240, wh = 360;
+  c.save(); c.beginPath(); c.moveTo(x, y + wh); c.lineTo(x, y + ww / 2); c.arc(x + ww / 2, y + ww / 2, ww / 2, Math.PI, 0); c.lineTo(x + ww, y + wh); c.closePath(); c.clip();
+  c.fillStyle = lin(c, 0, y, 0, y + wh, [[0, '#7aa0e0'], [0.6, '#f2d8c8'], [1, '#fff4e0']]); c.fillRect(x, y, ww, wh);
+  c.fillStyle = '#a8b4d8'; c.beginPath(); c.moveTo(x, y + wh * 0.7); for (let i = 0; i <= 10; i++) c.lineTo(x + i * ww / 10, y + wh * 0.62 - Math.abs(Math.sin(i * 1.1)) * 50); c.lineTo(x + ww, y + wh); c.lineTo(x, y + wh); c.fill();
+  c.fillStyle = '#ffffff'; for (let i = 0; i < 5; i++) { circle(c, x + i * ww / 4, y + wh * 0.82, 30); c.fill(); } c.fillRect(x, y + wh * 0.82, ww, wh);
+  c.restore();
+  c.strokeStyle = '#8a6a4a'; c.lineWidth = 10; c.beginPath(); c.moveTo(x, y + wh); c.lineTo(x, y + ww / 2); c.arc(x + ww / 2, y + ww / 2, ww / 2, Math.PI, 0); c.lineTo(x + ww, y + wh); c.stroke();
+  // the rows of choir stalls behind, novices' heads above the desks
+  for (const [ry, n, s] of [[330, 9, 18], [380, 8, 22]]) {
+    c.fillStyle = '#6a4a32'; c.fillRect(-100, ry, 1200, 50); c.fillStyle = '#7a5a40'; c.fillRect(-100, ry, 1200, 6);
+    c.fillStyle = 'rgba(60,44,40,.75)'; for (let i = 0; i < n; i++) { const hx = 80 + i * (840 / n) + (ry % 7) * 3; circle(c, hx, ry - s * 0.8, s * 0.6); c.fill(); c.fillRect(hx - s * 0.7, ry - s * 0.3, s * 1.4, s * 0.4); }
+  }
+  c.restore();
+};
+DEF.epi_lucan.fig = c => {
+  const L = { dark: '#2a2026', warm: '#fff4d8', wo: [0, -2.6], cool: '#ffe8c0', co: [2.4, 0] };
+  // the master's stall: a carved seat with a high back and an arm-rest
+  c.fillStyle = '#4a3020'; c.fillRect(300, 250, 30, 300); c.fillRect(300, 462, 330, 28); c.fillRect(600, 400, 26, 150); c.fillRect(560, 396, 90, 14);
+  c.fillStyle = '#6a4a30'; c.fillRect(300, 250, 30, 6); c.beginPath(); c.moveTo(296, 250); c.lineTo(315, 220); c.lineTo(334, 250); c.fill();
+  lit(c, L, c => {
+    // slumped low in the seat, shoulders down against the back, spine curved like a question mark
+    pivot(c, 380, 470, -0.42, () => manP(c, 'lucan', 372, 330, 1, 0.3, { s: 50, depth: 3.4 }));
+    // legs straight out and crossed at the ankle
+    limbS(c, 410, 470, 560, 520, 18, 15); limbS(c, 560, 520, 700, 540, 15, 12);
+    limbS(c, 410, 480, 560, 530, 17, 14); limbS(c, 560, 530, 690, 552, 14, 12);
+    shape(c, [T(692, 528), T(722, 532), T(724, 548, 1), T(692, 552, 1)]); c.fill();
+    // one elbow on the arm-rest, chin on the knuckles of the other hand? no: hand hanging loose
+    limbS(c, 470, 420, 560, 396, 13, 11); limbS(c, 560, 396, 590, 430, 11, 9); handS(c, 592, 436, 1.4, 1.1);
+  });
+};
+DEF.epi_lucan.zoom = 1.3; DEF.epi_lucan.zc = [500, 380]; DEF.epi_lucan.minW = 640;
+DEF.epi_lucan.fig = c => {
+  const L = { dark: '#2a2026', warm: '#fff4d8', wo: [0, -2.6], cool: '#ffe8c0', co: [2.4, 0] };
+  groundBand(c, 524, '#6a5040', 'rgba(255,240,210,.25)');
+  // the master's stall in profile: high carved back, the seat
+  c.fillStyle = '#4a3020'; c.fillRect(290, 210, 34, 316); c.fillRect(290, 452, 210, 22);
+  c.fillStyle = '#6a4a30'; c.fillRect(290, 210, 34, 6); c.beginPath(); c.moveTo(286, 210); c.lineTo(307, 176); c.lineTo(328, 210); c.fill();
+  c.fillRect(470, 474, 18, 50);
+  lit(c, L, c => {
+    // slumped low and back, spine curved like a question mark
+    pivot(c, 380, 452, -0.42, () => manP(c, 'lucan', 386, 196, 1, 0.42, { s: 50, depth: 3.4 }));
+    // legs straight out, crossed at the ankle
+    legSeated(c, 392, 452, 530, 466, 660, 516, 50);
+    legSeated(c, 400, 458, 536, 476, 650, 520, 48);
+  });
+  // the arm-rest in front, and his elbow planted on it, forearm hanging loose over the end
+  c.fillStyle = '#5a3a26'; c.fillRect(420, 404, 110, 14); c.fillRect(508, 404, 14, 50);
+  c.fillStyle = '#7a5a3c'; c.fillRect(420, 404, 110, 3);
+  lit(c, L, c => { limbS(c, 360, 330, 470, 400, 13, 11); limbS(c, 470, 400, 540, 438, 11, 9); handS(c, 544, 444, 1.0, 1.1); });
+  c.save(); c.translate(380, 452); c.rotate(-0.42); c.translate(-380, -452); c.translate(386, 196); c.rotate(0.42); c.scale(50, 50);
+  c.strokeStyle = rgba('#fff2c8', 0.8); c.lineWidth = 0.05; c.beginPath(); c.moveTo(-0.6, -1.15); c.quadraticCurveTo(0.1, -1.55, 0.8, -1.26); c.stroke();
+  c.restore();
+};
+DEF.epi_lucan.zoom = 1.25; DEF.epi_lucan.zc = [480, 360];
+
+// EVE / Lucan — the coat is off: in his shirt, hair come loose from its tie, holding Orrin under the aurora
+{
+  const base = DEF.eve_lucan;
+  DEF.eve_lucan = mouthScene(c => {
+    const L = MOUTH_L;
+    lit(c, L, c => { ellipse(c, 760, 556, 56, 30); c.fill(); });
+    c.strokeStyle = '#06070c'; c.lineWidth = 6; c.beginPath(); c.moveTo(738, 540); c.quadraticCurveTo(790, 430, 760, 300); c.stroke();
+    c.strokeStyle = 'rgba(191,232,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(735, 538); c.quadraticCurveTo(786, 430, 757, 300); c.stroke();
+    const LS = Object.assign({}, L, { dark: '#1e2030' });
+    lit(c, LS, c => pivot(c, 440, 460, 0.12, () => manP(c, 'lucan', 470, 300, 1, 0.78, { s: 64, hair: 'lucan_loose', noCollar: 1 })));
+    lit(c, L, c => manP(c, 'orrin', 580, 230, 1, -0.08, { s: 62 }));
+    lit(c, LS, c => { limbS(c, 480, 440, 570, 470, 16, 13); limbS(c, 570, 470, 650, 458, 13, 11); handS(c, 654, 456, -0.2, 1.5); handS(c, 640, 470, -0.1, 1.4); });
+    // shirt: an open linen collar instead of the high choir collar
+    c.save(); c.translate(440, 460); c.rotate(0.12); c.translate(-440, -460);
+    c.strokeStyle = 'rgba(220,230,250,.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(470 - 20, 300 + 108); c.lineTo(470 - 4, 300 + 130); c.lineTo(470 + 14, 300 + 106); c.stroke();
+    c.restore();
+    detailsP(c, 'lucan', 470, 300, 1, 0.78, { closed: 1, s: 64, hair: 'lucan_loose' }, L);
+  }, null, 1.45, [540, 370]);
+  DEF.eve_lucan.minW = base.minW;
+}
+
+// BELL OPEN — each partner recognisable in profile over Orrin's shoulder, the group lifted clear of the box
+const BELL_P = { hal: ['hal', 30, 1.4, '#16101a'], jas: ['jas', 24, 0.9, '#1a1420'], ilyas: ['ilyas', 25, 0.95, '#1c1622'], lucan: ['lucan', 24, 0.95, '#1e1824'] };
+function bellFig2(who) {
+  return c => {
+    c.save(); c.translate(500, 560); c.scale(1.6, 1.6); c.translate(-500, -540);
+    const L = { dark: '#0a0810', warm: '#fff0c8', wo: [0, -2.4], cool: '#c8b0ff', co: [-2, 0] };
+    c.strokeStyle = 'rgba(255,240,200,.9)'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(500, 260); c.lineTo(500, 640); c.stroke();
+    const pc = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,230,180,.25)'; c.lineWidth = 6; c.beginPath(); c.moveTo(500, 260); c.lineTo(500, 640); c.stroke(); c.globalCompositeOperation = pc;
+    if (who === 'none') {
+      // four men round him in profile and from behind, four hands on the rope
+      const P = [['lucan', 438, 470, 21, 1, '#241c26', 448], ['jas', 456, 500, 19, 1, '#1e1820', 500], ['ilyas', 552, 492, 21, -1, '#241c26', 486], ['hal', 548, 452, 27, -1, '#16101a', 432]];
+      for (const [hs, x, y, sz, f, dark, hy] of P) {
+        const Lm = { dark, warm: '#ffe6a8', wo: [0, -2.4], cool: '#ffd890', co: [2 * f, 0] };
+        lit(c, Lm, c => {
+          manP(c, hs, x, y, f, 0.25, { s: sz, depth: 7 });
+          const sx = x - 0.4 * sz * f, sy = y + sz * 2.4;
+          limbS(c, sx, sy, 500 - 5 * f, hy, 5, 4.2); handS(c, 500 - 6 * f, hy, f > 0 ? -0.2 : Math.PI + 0.2, 0.6);
+        });
+        if (hs === 'ilyas') { c.strokeStyle = 'rgba(255,220,170,.85)'; c.lineWidth = 1; c.beginPath(); ellS(c, x - 0.62 * sz, y - 0.15 * sz, 3, 2.5, 0, 0, TAU); c.stroke(); }
+        if (hs === 'jas') glowLocal(c, x + 0.25 * sz, y + 0.5 * sz, 3, '#ffd070');
+      }
+      lit(c, L, c => {
+        headBack(c, 492, 494, 20, 0.04, 'orrin');
+        shape(c, [T(470, 532), T(492, 524), T(514, 532), T(524, 640, 1), T(460, 640, 1)]); c.fill();
+        limbS(c, 476, 536, 497, 470, 5.5, 4.6); limbS(c, 510, 536, 501, 462, 5.5, 4.6);
+        handS(c, 497, 468, -1.55, 0.55); handS(c, 501, 460, -1.6, 0.55);
+      });
+      c.restore(); return;
+    }
+    const [hs, sz, b, dark] = BELL_P[who] || BELL_P.hal;
+    const L2 = { dark, warm: '#ffe6a8', wo: [0, -2.4], cool: '#ffd890', co: [2.2, 0] };
+    // the partner, close behind and to the right, in profile looking down at him
+    const px = 540, py = 500 - sz * 2.2;
+    lit(c, L2, c => manP(c, hs, px, py, -1, 0.42, { s: sz, depth: 8 }));
+    if (hs === 'ilyas') { c.strokeStyle = 'rgba(255,220,170,.9)'; c.lineWidth = 1.2; c.beginPath(); ellS(c, px - 0.62 * sz * Math.cos(0.42), py - 0.15 * sz + 0.62 * sz * Math.sin(0.42), 3.5, 3, 0, 0, TAU); c.stroke(); }
+    if (hs === 'jas') glowLocal(c, px + 0.25 * sz, py + 0.5 * sz, 4, '#ffd070');
+    if (hs === 'lucan') { c.save(); c.translate(px, py); c.rotate(-0.42); c.scale(-sz, sz); c.fillStyle = 'rgba(236,212,150,.75)'; shape(c, HAIR_P.lucan); c.fill(); c.restore(); }
+    lit(c, L, c => {
+      headBack(c, 488, 496, 21, 0.04, 'orrin');
+      shape(c, [T(464, 536), T(488, 528), T(512, 536), T(522, 640, 1), T(454, 640, 1)]); c.fill();
+      limbS(c, 470, 540, 494, 476, 6, 5); limbS(c, 508, 540, 500, 462, 6, 5);
+      handS(c, 496, 472, -1.55, 0.6); handS(c, 500, 458, -1.6, 0.6);
+    });
+    // his hand closing over Orrin's on the rope
+    lit(c, L2, c => { limbS(c, px - 0.3 * sz, py + 2.4 * sz, 526, 466, 6.5, 5.5); limbS(c, 526, 466, 506, 452, 5.5, 4.6); handS(c, 504, 450, -2.6, 0.68, 0.4); });
+    c.restore();
+  };
+}
+DEF.bell_open.fig = bellFig2('hal');
+for (const who of ['jas', 'ilyas', 'lucan', 'none']) DEF['bell_open_' + who].fig = bellFig2(who);
+
+// EVE / Companions — the night before the bell: the fire built high, the ledger passed round on the rock, five men
+DEF.eve_none = scene({
+  zoom: 1.3, zc: [500, 360], minW: 720, bg: mouthBG, back: mouthBack,
+  fig(c) {
+    const L = { dark: '#0e0a0c', warm: '#ffb066', wo: [-2.6, 0.6], cool: '#9ab8d8', co: [2, -2] };
+    groundBand(c, 520, '#0c0d16', 'rgba(255,176,102,.25)');
+    // back row: Jas, Orrin and Hal, Hal's hand on the back of Orrin's neck
+    bustF(c, L, 'jas', 420, 290, 40, 0.9, '#1a1216', -0.08, 0);
+    bustF(c, L, 'orrin', 520, 296, 42, 1.0, '#140e10', 0.06, 0);
+    bustF(c, L, 'hal', 626, 258, 52, 1.35, '#100a0c', -0.04, 1);
+    lit(c, Object.assign({}, L, { dark: '#100a0c' }), c => { limbS(c, 590, 380, 552, 360, 13, 11); handS(c, 548, 358, 3.4, 1.15); });
+    glowLocal(c, 420 - 38, 300, 4, '#ffd070');
+    // front corners in profile: Lucan facing in from the left, Ilyas from the right
+    lit(c, Object.assign({}, L, { dark: '#1c1418' }), c => { manP(c, 'lucan', 300, 336, 1, 0.3, { s: 44, depth: 6 }); });
+    lit(c, Object.assign({}, L, { dark: '#18121a' }), c => { manP(c, 'ilyas', 742, 340, -1, 0.3, { s: 44, depth: 6 }); });
+    detailsP(c, 'ilyas', 742, 340, -1, 0.3, { s: 44 }, L);
+    detailsP(c, 'lucan', 300, 336, 1, 0.3, { s: 44 }, L);
+    // the rock in the middle and the open ledger on it, names in a net
+    c.fillStyle = '#1a1a22'; ellipse(c, 520, 470, 120, 40); c.fill();
+    c.fillStyle = '#f0e2c0'; shape(c, [T(448, 448, 1), T(520, 434, 1), T(592, 448, 1), T(586, 478, 1), T(520, 468, 1), T(454, 478, 1)]); c.fill();
+    c.strokeStyle = 'rgba(60,40,30,.75)'; c.lineWidth = 1; for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(462, 452 + k * 5); c.lineTo(510, 446 + k * 5); c.moveTo(530, 446 + k * 5); c.lineTo(578, 452 + k * 5); c.stroke(); }
+    c.beginPath(); c.moveTo(470, 452); c.lineTo(560, 470); c.moveTo(470, 470); c.lineTo(560, 452); c.stroke();
+    c.strokeStyle = '#100a0c'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(540, 462); c.lineTo(566, 430); c.stroke();
+  },
+  front(ctx, w, h, t) {
+    const D = DEF.eve_none; const [x, y, k] = figXY(w, h, D, 180, 540);
+    fireAt(ctx, x, y, k * 2.4, t, 1.3);
+    motes(ctx, w, h, t, 16, '#bfe8ff', -5, 0.35, 1, 0.1, 0.8);
+  },
+});
+DEF.epi_none.minW = 820; DEF.eve_none.minW = 820;

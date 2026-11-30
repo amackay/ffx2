@@ -164,7 +164,7 @@ function poseOf(pose, t, L) {
 function _drawFigure(ctx, who, x, y, scale = 1, o = {}) {
   if (who === 'firstringer') { // as a speaker on the stage: the enemy drawing, at the height of a very tall man
     const pose = o.pose === 'down' ? 'down' : (o.pose === 'attack' ? 'attack' : 'idle');
-    _drawEnemy(ctx, 'firstringer', x, y, scale * 0.6, { pose, t: o.t || 0, facing: o.facing === 1 ? 1 : -1, fade: pose === 'down' ? 0.25 : undefined });
+    _drawEnemy(ctx, 'firstringer', x, y, scale * 0.52, { pose, t: o.t || 0, facing: o.facing === 1 ? 1 : -1, fade: pose === 'down' ? 0.25 : undefined });
     return;
   }
   const L = LOOK[who] || LOOK.guard;
