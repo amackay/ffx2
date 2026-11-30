@@ -26,7 +26,7 @@ const MEN = ['hal', 'jas', 'ilyas', 'lucan'];
 const ROUTES = [...MEN, 'none'];
 const ROUTE_SCENES = ['night', 'banter', 'eve', 'anchor', 'epi'];
 const PUZZLES = new Set(['bell2', 'bell3', 'bell4', 'bell5', 'bell6']);
-const FALLBACK_TRACKS = 'title caldmere road_fens lanthorn stair hushed mouth camp love battle boss final shrine victory sorrow ending'.split(' ');
+const FALLBACK_TRACKS = 'title caldmere road_fens lanthorn stair hushed mouth camp love battle boss final final2 shrine theme_hal theme_jas theme_ilyas theme_lucan victory sorrow ending'.split(' ');
 const FALLBACK_SFX = 'bell bigbell step confirm cancel cursor hit slash crit miss flame frost storm tone heal buff debuff down levelup chest save swap resonance peal hush door coin page'.split(' ');
 
 const LOOKS = new Set(await tryImp('js/art/portraits.js', m => m.PORTRAIT_IDS,

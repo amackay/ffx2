@@ -234,7 +234,9 @@ export async function runBattle(encId, ctx = {}) {
   }
   function placePlates() {
     const placed = [];
-    if (bannerEl.classList.contains('on')) { const bs = bannerEl.firstElementChild; if (bs) { const r = bs.getBoundingClientRect(), rr = root.getBoundingClientRect(), sc = rr.width / layout.W || 1; placed.push({ l: (r.left - rr.left) / sc - 6, t: (r.top - rr.top) / sc - 4, w: r.width / sc + 12, h: r.height / sc + 8 }); } }
+    // While a banner is visible (incl. its fade), nameplates that would sit under it step aside or hide.
+    let banR = null;
+    if (bannerEl.classList.contains('on') || parseFloat(getComputedStyle(bannerEl).opacity) > 0.02) { const bs = bannerEl.firstElementChild; if (bs) { const r = bs.getBoundingClientRect(), rr = root.getBoundingClientRect(), sc = rr.width / layout.W || 1; banR = { l: (r.left - rr.left) / sc - 6, t: (r.top - rr.top) / sc - 4, w: r.width / sc + 12, h: r.height / sc + 8 }; placed.push(banR); } }
     for (const u of b.units) {
       const show = u.side === 'foe' ? (u.hp > 0 || vis[u.uid].alpha > 0.05) : u.active;
       const pl = plateFor(u);
@@ -258,6 +260,8 @@ export async function runBattle(encId, ctx = {}) {
           placed.push({ l: left, t: top, w, h: ph });
         }
         Object.assign(pl.p.style, { left: left + 'px', top: top + 'px', width: w + 'px' });
+        const under = banR && left < banR.l + banR.w && left + w > banR.l && top < banR.t + banR.h && top + ph > banR.t;
+        pl.p.classList.toggle('bt-hidden', !!under);
       }
     }
   }

@@ -4,6 +4,7 @@
 export default {
 
   night_jas: [
+    { music: 'theme_jas' },
     { nar: 'Out here every sound dies a step from the mouth. Jas has spent the whole evening telling jokes into the grey and watching them drop.' },
     { nar: 'He isn\'t joking now. He\'s looking at you across the fire with the ledger shut on his knee, as if you had set something down in front of him with no price on it.' },
     { say: 'jas', e: 'surprised', t: 'Well.' },
@@ -72,7 +73,7 @@ export default {
 
   eve_jas: [
     { bg: 'night_sky' },
-    { music: 'love' },
+    { music: 'theme_jas' },
     { nar: 'Jas has found the one sheltered hollow on the whole cliff, laid both your bedrolls in it, and hung a reed-lamp off a stick, as if he planned it for days. He did.' },
     { nar: 'His hair is wet. There is a spring a quarter-mile down the rocks, and it comes straight out of the mountain.' },
     { say: 'jas', e: 'grin', t: 'I washed. In that. For you. It was like being stabbed by a glacier. So you know I mean it.' },
@@ -100,6 +101,7 @@ export default {
     { label: 'yours' },
     { nar: 'You shut your eyes. You feel him come closer, and feel him decide not to make a joke.' },
     { label: 'learn' },
+    { music: 'love' },
     { nar: 'His fingers find your face the way he\'d find a mooring in the dark. Brow. The bump on your nose. A burn-scar at the jaw you had forgotten you had.' },
     { say: 'jas', e: 'closed', t: 'Burn, here. Ladle, here, I\'d bet coin. And a frown line you only use on me.' },
     { nar: 'He takes your hands and reads those too, thumb over every ridge of scar, slowly, as if each one were a line of cramped writing.' },
@@ -138,7 +140,7 @@ export default {
 
   epi_jas: [
     { bg: 'barge_deck' },
-    { music: 'ending' },
+    { music: 'theme_jas' },
     { nar: 'The Marrow at first light, months on. Fog lifting off the water in long slow sheets, like linen off a line.' },
     { nar: 'The barge is moored at Pell\'s landing. Its mooring-ring is new. You cast it yourself, and it will see a hundred frosts.' },
     { if: (G) => !G.flags.promised_tam, go: 'tamvisit' },
@@ -158,6 +160,7 @@ export default {
     { say: 'jas', e: 'wry', t: 'Also there\'s nine coin in here for Pell. I\'ve had to sit down.' },
     { say: 'orrin', e: 'soft', t: 'Will you? Pole him up?' },
     { say: 'jas', e: 'closed', t: 'Yes. Somebody in this family ought to learn to go toward things.' },
+    { music: 'ending' },
     { nar: 'He has a new ledger. The old one is wrapped in oilcloth in the cabin, every page full. The last forty are mostly you.' },
     { nar: 'The new one is stiff and smells of glue. He opens it to the first page, licks the pencil, and writes in his good square hand, with no flourish at all.' },
     { nar: '*Orrin Vael. Stayed.*' },

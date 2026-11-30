@@ -197,3 +197,7 @@
 .bt-dspd { opacity: 0.65; font-style: italic; }
 .bt-tag.exposed { background: #7a3a08; border-color: #ffd27a; color: #fff0c8; box-shadow: 0 0 10px rgba(255, 180, 80, 0.8); animation: btpulse 1s infinite; }
 .bt-cbtn.finale { background: linear-gradient(180deg, #8a5a12, #5a3a08); color: #fff6dc; animation: btpulse 1.1s infinite; }
+.bt-plate { transition: opacity 0.2s; }
+.bt-plate.bt-hidden { opacity: 0; pointer-events: none; }
+.bt-banner { z-index: 3; }
+.bt-b { background: rgba(14, 14, 30, 0.95); }

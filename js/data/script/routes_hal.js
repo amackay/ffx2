@@ -4,6 +4,7 @@
 export default {
 
   night_hal: [
+    { music: 'theme_hal' },
     { nar: 'You have said it. Out here words go about an arm\'s length and drop, like everything else in the Hushed Lands. He was inside an arm\'s length.' },
     { nar: 'Hal doesn\'t move. The fire burns without a sound, which is the worst thing about this country. You can watch it eat a branch and hear nothing.' },
     { say: 'hal', e: 'closed', t: 'I heard you.' },
@@ -79,7 +80,7 @@ export default {
 
   eve_hal: [
     { bg: 'night_sky' },
-    { music: 'love' },
+    { music: 'theme_hal' },
     { nar: 'The others have made a great show of going to bed early, at opposite ends of the camp. Jas yawned so hard he pulled something.' },
     { nar: 'Above the Mouth the stars are very clear and very close. Tomorrow there is a bell at the end of the world. Tonight there is a blanket, and Hal sitting on the very edge of it.' },
     { say: 'orrin', e: 'wry', t: 'You can come all the way onto the blanket. It isn\'t consecrated.' },
@@ -118,6 +119,7 @@ export default {
     { say: 'orrin', e: 'neutral', t: 'You\'ve never said a false thing in your life. So say my name tomorrow. If it comes out of you, it has to be true.' },
     { say: 'hal', e: 'surprised', t: '…' },
     { say: 'hal', e: 'determined', t: 'Yes. It would have to be.' },
+    { music: 'love' },
     { nar: 'He kisses you then, and there is nothing careful in it at all.' },
     { nar: 'His hand at the small of your back covers the whole of it. The stars wheel over the end of the world and neither of you looks up.' },
     { nar: 'Much later, he says your name against your mouth. Once, low, as if practising.' },
@@ -145,7 +147,7 @@ export default {
 
   epi_hal: [
     { bg: 'epilogue_dawn' },
-    { music: 'ending' },
+    { music: 'theme_hal' },
     { nar: 'Gannet Hill, at the back end of summer. Goats on the slope, bees in the thyme, and a stone house with the door propped open to let the bread smell out.' },
     { if: (G) => !G.flags.promised_tam, go: 'tamvisit' },
     { nar: 'You went home to Caldmere first, because you had said you would. Tam looked at you in the foundry door for a long time, and said you were letting the heat out.' },
@@ -155,6 +157,7 @@ export default {
     { nar: 'Tam came up from Caldmere in the spring to inspect the Warden. He made Hal carry a bell-frame across the yard to see if he could. Hal could. Tam was furious, and stayed a week.' },
     { label: 'table' },
     { bg: 'brandt_kitchen' },
+    { music: 'ending' },
     { nar: 'Hal\'s mother keeps forty goats and one table, and has opinions about both.' },
     { say: 'npc', name: 'Maren Brandt', look: 'elder', t: 'Haldane. Plates. Not those, the good ones. There\'s a foundry man at my table. He\'ll notice the chips.' },
     { say: 'orrin', e: 'wry', t: 'I\'ll notice. I won\'t say anything.' },

@@ -7,7 +7,7 @@ export default {
 
   night_ilyas: [
     { bg: 'camp' },
-    { music: 'love' },
+    { music: 'theme_ilyas' },
     { nar: "The fire in the Hushed Lands burns without a sound. You can watch it eat the wood. You can't hear it do anything at all." },
     { nar: "Ilyas hasn't moved since you said it. He sits with his pen lifted over his notes, as if waiting for the rest to be dictated." },
     { say: 'ilyas', e: 'neutral', t: "Say that again. Slowly. I want to be certain I didn't supply it myself." },
@@ -34,6 +34,7 @@ export default {
     { say: 'ilyas', e: 'sad', t: "I have spent this whole road trying to be right about you. It's what I do instead of feeling things. It's very efficient." },
     { say: 'ilyas', e: 'soft', t: "I'd like to stop. I don't want to be right about you, Orrin. I want you. I've no evidence that's wise, and I'm not going to look for any." },
     { nar: "He has gone pink to the ears. In the firelight his spectacles have two small fires in them, and behind them his eyes are steady." },
+    { music: 'love' },
     { choice: [
       { t: 'Take his spectacles off.', go: 'off' },
       { t: 'Leave them where they are.', go: 'on' },
@@ -67,7 +68,7 @@ export default {
 
   eve_ilyas: [
     { bg: 'night_sky' },
-    { music: 'love' },
+    { music: 'theme_ilyas' },
     { nar: "At the edge of the world the stars don't stop at the horizon. They go on underneath, as far down as you care to look." },
     { nar: "You find Ilyas in a hollow of the rocks above the camp, with the rubbing spread on his knees and a stub of candle that isn't helping." },
     { say: 'ilyas', e: 'neutral', t: "I've checked it eleven times. The charter, the six bells, the order of ringing. It holds. It holds every time." },
@@ -101,6 +102,7 @@ export default {
     { nar: "It's true. Your hands are still in his and they don't move. He feels that, and something in his face undoes itself." },
     { say: 'ilyas', e: 'soft', t: "Oh. Good. Then I'll be afraid for both of us tomorrow, and tonight neither of us will." },
     { label: 'kiss' },
+    { music: 'love' },
     { nar: "He undoes your collar with great concentration, one button, and loses patience halfway through the second." },
     { nar: "He lies back on the blanket and pulls you down with him, which is the least careful thing you've seen him do. The stars are above you and below you both." },
     { say: 'ilyas', e: 'shy', t: "For the record…" },
@@ -141,7 +143,7 @@ export default {
 
   epi_ilyas: [
     { bg: 'epilogue_dawn' },
-    { music: 'ending' },
+    { music: 'theme_ilyas' },
     { card: ['Spring', 'Lanthorn'] },
     { nar: "Lanthorn, the next spring. The Archive's new roof is still pale timber. Now and then, in the middle of a page, somebody in the city stops and says a name aloud, to hear it." },
     { nar: "The blank cards aren't blank. Three hundred years of Tolls came home at once, and every one of them needed filing." },
@@ -154,6 +156,7 @@ export default {
     { label: 'dawn' },
     { nar: "You've hung a handbell over the reading-room door. Your own casting. It's the first bell you've ever hung dead true, and you check it every morning anyway." },
     { bg: 'reading_room' },
+    { music: 'ending' },
     { nar: "Dawn. Eggs in the pan, bread on the stove-lid. On the stair, footsteps that have been up all night and are reading as they climb." },
     { say: 'ilyas', e: 'neutral', t: "Edric Brandt's card is finished. Hal wrote half of it. His spelling is a moral failing, but he's very sure of the facts." },
     { nar: "You take the book out of his hands and put a plate where it was. He looks at the plate. Then he sits down and eats." },

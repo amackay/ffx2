@@ -7,7 +7,7 @@ export default {
 
   night_lucan: [
     { bg: 'camp' },
-    { music: 'love' },
+    { music: 'theme_lucan' },
     { nar: "Nothing in the Hushed Lands makes a sound unless you make it. The fire burns in silence. When Lucan speaks, he is the loudest thing for a hundred miles." },
     { say: 'lucan', e: 'hurt', t: "Don't. Not today. Not to me." },
     { say: 'orrin', e: 'neutral', t: "Don't what?" },
@@ -27,6 +27,7 @@ export default {
     { say: 'lucan', e: 'closed', t: "They took me at seven because I could hold a note. They kept me because I could hold it longer than anyone. Twenty years, I was the one they'd pick." },
     { say: 'lucan', e: 'hurt', t: "Then they didn't. And I found out I'd never wanted the rope. I wanted someone to look at all of it and say *that one*." },
     { say: 'lucan', e: 'sad', t: "I wanted to be chosen. That's all. It's a child's wish. I know." },
+    { music: 'love' },
     { say: 'orrin', e: 'soft', t: "Then let me." },
     { nar: "The fire burns without a sound. Lucan doesn't move." },
     { nar: "Then he sits down, hard and badly, the way he went down on the ice at the Highchoir, as if the string holding him up has been cut." },
@@ -69,7 +70,7 @@ export default {
 
   eve_lucan: [
     { bg: 'night_sky' },
-    { music: 'love' },
+    { music: 'theme_lucan' },
     { nar: "The wind has dropped. From the ledge you can see the gate, and the Vergers' fires, and nothing at all beyond them." },
     { nar: "Lucan has found a ledge out of the wind, laid out two blankets with the corners squared, and is standing beside them as if waiting to be inspected." },
     { say: 'lucan', e: 'neutral', t: "I've never done this. Not this part. Choosing the night, and the place, and the man." },
@@ -104,6 +105,7 @@ export default {
     { say: 'lucan', e: 'surprised', t: "That's what you want? Tonight? Of all…" },
     { nar: "And he laughs: at you, at himself, at the stars going the wrong way. It folds him over until his forehead is on your shoulder." },
     { label: 'down' },
+    { music: 'love' },
     { nar: "He pulls you down onto the squared blankets and ruins the corners at once. His hands are cold and sure: an archer's hands." },
     { say: 'lucan', e: 'wry', t: "I've wanted you since you held that rope wrong on the Stair. I resented it enormously. I'd like to stop resenting it now, if that's all right." },
     { say: 'lucan', e: 'neutral', t: "Tomorrow. If you falter on the rope." },
@@ -147,7 +149,7 @@ export default {
 
   epi_lucan: [
     { bg: 'epilogue_dawn' },
-    { music: 'ending' },
+    { music: 'theme_lucan' },
     { card: ['Spring', 'The Highchoir'] },
     { nar: "The Stair of Saints, the next spring. Meltwater runs loud in every gutter. The Lark rings at dawn now for no reason at all, except that it's dawn." },
     { nar: "The office is longer. Three hundred years of Tolls came home at once, and every one of them has a line. The novices sing them all, every morning, and nobody hurries." },
@@ -161,6 +163,7 @@ export default {
     { label: 'bell' },
     { nar: "You've hung a new bell in the tower, a little one, to call the novices in. Lucan says it's flat. It isn't. He says it so you'll come up and argue." },
     { bg: 'choir_office' },
+    { music: 'ending' },
     { nar: "This morning you sit in the back stall to listen. Lucan takes the master's stall at the front, and lounges in it." },
     { nar: "Legs out. One elbow on the arm-rest. Spine like a question mark. Every novice in the room is trying not to look." },
     { say: 'npc', name: 'Novice', look: 'monk', t: "Master Ashby. Your… forgive me. Your posture." },

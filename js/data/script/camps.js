@@ -26,6 +26,7 @@ export default {
   ],
 
   camp1_hal: [
+    { music: 'theme_hal' },
     { nar: 'Hal sits on the windward side of the fire. When you sit down beside him, you realise the smoke has stopped finding you, and why.' },
     { say: 'hal', e: 'neutral', t: 'You should sleep.' },
     { say: 'orrin', e: 'wry', t: 'So should you.' },
@@ -57,6 +58,7 @@ export default {
   ],
 
   camp1_jas: [
+    { music: 'theme_jas' },
     { say: 'jas', e: 'grin', t: 'Come to watch me work? It\'s very glamorous. Ink. Damp. More ink.' },
     { say: 'orrin', e: 'neutral', t: 'What are you writing?' },
     { say: 'jas', e: 'neutral', t: '“Haldane, Warden. Ate four bowls. Said nine words. Three were no.”' },
@@ -113,6 +115,7 @@ export default {
   ],
 
   camp2_hal: [
+    { music: 'theme_hal' },
     { nar: 'Hal kneels at the edge of the garden with his hands folded. His lips stop moving when you sit down. They don\'t start again.' },
     { say: 'orrin', e: 'neutral', t: 'Don\'t stop on my account.' },
     { say: 'hal', e: 'closed', t: 'I didn\'t. I stopped on mine.' },
@@ -140,6 +143,7 @@ export default {
   ],
 
   camp2_jas: [
+    { music: 'theme_jas' },
     { say: 'jas', e: 'wry', t: 'Forty-one. Forty-three. Thirty-eight. Every time I count it, it\'s less, and I\'m the only thief here.' },
     { say: 'orrin', e: 'neutral', t: 'You were hired to the Ember shrine. That was eight days ago.' },
     { say: 'jas', e: 'neutral', t: 'I extended my contract. Unilaterally. Don\'t tell the guild.' },
@@ -164,6 +168,7 @@ export default {
   ],
 
   camp2_ilyas: [
+    { music: 'theme_ilyas' },
     { nar: 'You set a bowl of barley and a heel of bread down on Ilyas\'s open book. He reads two more lines around it before he notices.' },
     { say: 'ilyas', e: 'neutral', t: 'I\'ve eaten.' },
     { say: 'orrin', e: 'neutral', t: 'When?' },
@@ -213,6 +218,7 @@ export default {
   ],
 
   camp3_hal: [
+    { music: 'theme_hal' },
     { nar: 'Hal shifts to make room before you\'ve decided where to sit. The strap in his hands is long since mended. He keeps working on it.' },
     { say: 'hal', e: 'neutral', t: 'Can I tell you something? I can\'t make it sound better than it is.' },
     { say: 'orrin', e: 'wry', t: 'You\'ve never made anything sound better than it is.' },
@@ -238,6 +244,7 @@ export default {
   ],
 
   camp3_jas: [
+    { music: 'theme_jas' },
     { say: 'jas', e: 'neutral', t: 'Your entries are getting long. It\'s unprofessional. Everyone else gets a line.' },
     { say: 'orrin', e: 'surprised', t: 'You\'re writing about me?' },
     { say: 'jas', e: 'wry', t: 'I write about everyone. You\'re just more trouble.' },
@@ -263,6 +270,7 @@ export default {
   ],
 
   camp3_ilyas: [
+    { music: 'theme_ilyas' },
     { nar: 'Ilyas has the rubbing from the Archive spread on his knee, weighted with a stone. His spectacles are so fogged with melting snow he is reading it by touch.' },
     { say: 'ilyas', e: 'neutral', t: '“To be rung shut, never open.” Never open. You don\'t forbid what can\'t be done. Nobody writes a law against flying.' },
     { say: 'ilyas', e: 'closed', t: 'So it *can* be done. I don\'t know how, or what it does. I have a fragment, a hunch, and a very bad feeling.' },
@@ -287,6 +295,7 @@ export default {
   ],
 
   camp3_lucan: [
+    { music: 'theme_lucan' },
     { nar: 'Lucan does not look up when you sit beside him. His back does not touch the wall. It doesn\'t look as though it ever has.' },
     { say: 'orrin', e: 'wry', t: 'Do you ever slouch?' },
     { say: 'lucan', e: 'neutral', t: 'In private.' },
