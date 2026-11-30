@@ -65,4 +65,7 @@ function watchDpr() {
 }
 export function resetTransform() { ctx.setTransform(view.k, 0, 0, view.k, 0, 0); }
 window.addEventListener('resize', layout);
+// #ui is overflow:hidden but focus()/scrollIntoView can still scroll it, shifting every layer: pin it
+ui.addEventListener('scroll', () => { if (ui.scrollTop || ui.scrollLeft) { ui.scrollTop = 0; ui.scrollLeft = 0; } });
+wrap.addEventListener('scroll', () => { if (wrap.scrollTop || wrap.scrollLeft) { wrap.scrollTop = 0; wrap.scrollLeft = 0; } });
 window.addEventListener('orientationchange', () => setTimeout(layout, 120));

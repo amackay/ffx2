@@ -47,7 +47,7 @@ function build(id, w, h, sc) {
     const top = clamp(Math.floor(gy - L.top), 0, h);
     const bot = L.bottom != null ? clamp(Math.ceil(gy + L.bottom), top + 1, h) : (hasGround && !L.ground && !L.fixed && L.p < 1) ? clamp(gy + 2, top + 1, h) : h;
     const cw = L.fixed ? w : TW + PAD;
-    const cv = makeCanvas(cw * sc, (bot - top) * sc);
+    const cv = L.itemsOnly ? makeCanvas(1, 1) : makeCanvas(cw * sc, (bot - top) * sc);
     const items = [];
     if (cv) {
       const c = cv.getContext('2d');
@@ -57,6 +57,7 @@ function build(id, w, h, sc) {
     }
     // a screen-fixed layer is composited straight into the cached sky (one full-screen blit fewer per frame);
     // its live items (lamps, glows) still draw at this point in the stack
+    if (L.itemsOnly) { parts.push({ img: null, p: L.p, top, hgt: bot - top, items, fixed: !!L.fixed, cw }); continue; }
     if (L.fixed && onlyFixedSoFar && sky && cv && def.mergeFixed !== false) {
       const c = sky.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, top * sc); c.restore();
       parts.push({ img: null, p: L.p, top, hgt: bot - top, items, fixed: true, cw });
@@ -265,14 +266,38 @@ function softClouds(c, env, R, n, y0, y1, col, a) {
 }
 
 // ---------------------------------------------------------------- live item painters
+// glow sprites pre-rendered at their display size and device resolution (blitted 1:1, flicker via alpha)
+const _gfix = new Map();
+function glowFixed(ctx, x, y, r, col, a, hard = 0) {
+  if (!(r > 0) || !(a > 0)) return;
+  const sc = renderScale(ctx), R = Math.max(2, Math.round(r)), key = col + '|' + R + '|' + sc + '|' + hard;
+  let cv = _gfix.get(key);
+  if (cv === undefined) {
+    cv = makeCanvas(R * 2 * sc, R * 2 * sc);
+    const sp = glowSprite(col, hard);
+    if (cv && sp) cv.getContext('2d').drawImage(sp, 0, 0, R * 2 * sc, R * 2 * sc);
+    _gfix.set(key, cv);
+    if (_gfix.size > 160) _gfix.delete(_gfix.keys().next().value);
+  }
+  if (!cv) return;
+  const ga = ctx.globalAlpha; ctx.globalAlpha = ga * Math.min(1, a);
+  ctx.drawImage(cv, Math.round((x - R) * sc) / sc, Math.round((y - R) * sc) / sc, R * 2, R * 2);
+  ctx.globalAlpha = ga;
+}
 const ITEM = {
   lamp(ctx, x, it, t) {
     const f = 0.82 + 0.1 * Math.sin(t * 7.3 + it.ph) + 0.08 * Math.sin(t * 13.1 + it.ph * 2.3);
     const pc = ctx.globalCompositeOperation;
     ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, x, it.y, it.r * f, it.col, it.soft ? 0.35 : 0.6);
-    if (!it.soft) glow(ctx, x, it.y, it.r * 0.3 * f, '#fff3d0', 0.7, 1);
+    glowFixed(ctx, x, it.y, it.r * 0.92, it.col, (it.soft ? 0.35 : 0.6) * (0.6 + 0.45 * f));
+    if (!it.soft) glowFixed(ctx, x, it.y, it.r * 0.28, '#fff3d0', 0.7 * f, 1);
     ctx.globalCompositeOperation = pc;
+  },
+  hanglamp(ctx, x, it, t) { // archive: a lamp hung on a long chain from the dark (drawn live, not tiled)
+    ctx.strokeStyle = '#120e16'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, it.y - 14); ctx.stroke();
+    ctx.fillStyle = '#2a1e1c'; ctx.beginPath(); ctx.moveTo(x - 12, it.y - 14); ctx.lineTo(x + 12, it.y - 14); ctx.lineTo(x + 8, it.y + 12); ctx.lineTo(x - 8, it.y + 12); ctx.fill();
+    ctx.fillStyle = '#ffd890'; ctx.fillRect(x - 7, it.y - 10, 14, 18);
+    ITEM.lamp(ctx, x, it, t);
   },
   refl(ctx, x, it, t) { // lamp reflection in still water: wobbling vertical streak
     const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
@@ -324,7 +349,7 @@ const ITEM = {
   pulse(ctx, x, it, t) { // a slowly breathing light
     const f = 0.7 + 0.3 * Math.sin(t * (it.sp || 1.2) + it.ph);
     const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, x, it.y, it.r * (0.8 + f * 0.3), it.col, f * (it.a || 0.8));
+    glowFixed(ctx, x, it.y, it.r * 0.95, it.col, f * (it.a || 0.8) * 1.05);
     ctx.globalCompositeOperation = pc;
   },
 };
@@ -998,16 +1023,8 @@ SCENES.archive = {
       place(520, 40, X => { c.save(); c.translate(X, env.gy - 20); c.rotate(-0.12); c.strokeStyle = '#4a3428'; c.lineWidth = 4; c.beginPath(); c.moveTo(-14, 0); c.lineTo(-14, -300); c.moveTo(14, 0); c.lineTo(14, -300); c.stroke(); c.lineWidth = 3; for (let y = -20; y > -300; y -= 24) { c.beginPath(); c.moveTo(-14, y); c.lineTo(14, y); c.stroke(); } c.restore(); });
     } },
     { live: liveParticles({ n: 40, vx: 3, vy: 2, col: '#ffe0a8', r: 1, p: 0.5, sway: 10, swayF: 0.5, a: 0.5, fade: 1, yMin: 0.05, yMax: 0.8 }) },
-    { p: 0.6, top: env.gy, draw(c, env, R, items) { // hanging lamps
-      for (let x = 100; x < TW; x += 320) {
-        const ly = env.gy * (0.25 + R() * 0.25);
-        place(x, 30, X => {
-          c.strokeStyle = '#120e16'; c.lineWidth = 2; c.beginPath(); c.moveTo(X, 0); c.lineTo(X, ly - 14); c.stroke();
-          c.fillStyle = '#2a1e1c'; c.beginPath(); c.moveTo(X - 12, ly - 14); c.lineTo(X + 12, ly - 14); c.lineTo(X + 8, ly + 12); c.lineTo(X - 8, ly + 12); c.fill();
-          c.fillStyle = '#ffd890'; c.fillRect(X - 7, ly - 10, 14, 18);
-        });
-        items.push({ type: 'lamp', x, y: ly, r: 90, col: '#ffbe70', ph: x });
-      }
+    { p: 0.6, top: env.gy, itemsOnly: true, draw(c, env, R, items) { // hanging lamps (drawn live: no tall transparent tile)
+      for (let x = 100; x < TW; x += 320) items.push({ type: 'hanglamp', x, y: env.gy * (0.25 + R() * 0.25), r: 90, col: '#ffbe70', ph: x, m: 100 });
     } },
     groundLayer({ ground: ['#241c26', '#0a080c'], road: '#3e3040', roadHi: '#58445a', edge: '#160f18', kind: 'floor' }),
     { live: liveVignette('#000000', 0.55) },

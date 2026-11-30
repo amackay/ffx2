@@ -54,7 +54,7 @@ export function openShop(shopId, title = 'Stall') {
     lay.append(box);
     function render() {
       const focIdx = [...list.querySelectorAll('button')].indexOf(document.activeElement);
-      requestAnimationFrame(() => { const b = list.querySelectorAll('button'); if (focIdx >= 0 && b.length) b[Math.min(focIdx, b.length - 1)].focus(); });
+      requestAnimationFrame(() => { const b = list.querySelectorAll('button'); if (focIdx >= 0 && b.length) b[Math.min(focIdx, b.length - 1)].focus({ preventScroll: true }); });
       purse.innerHTML = `<span class="coin-dot"></span><b>${G.coin || 0}</b> coin`;
       list.innerHTML = '';
       const ids = mode === 'buy' ? stock : Object.keys(G.inv).filter(k => G.inv[k] > 0 && info(k).type !== 'key' && info(k).price);
@@ -90,7 +90,7 @@ export function openShop(shopId, title = 'Stall') {
       if (!btns.length) return;
       let i = btns.indexOf(document.activeElement);
       i = i < 0 ? 0 : Math.max(0, Math.min(btns.length - 1, i + d));
-      btns[i].focus(); btns[i].scrollIntoView({ block: 'nearest' });
+      btns[i].focus({ preventScroll: true }); { const r = btns[i].closest('.item-row') || btns[i]; const top = r.offsetTop - list.offsetTop; if (top < list.scrollTop) list.scrollTop = top; else if (top + r.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + r.offsetHeight - list.clientHeight; }
     };
     const pop = pushHandler(a => {
       if (a === 'cancel' || a === 'menu') { close(); return true; }

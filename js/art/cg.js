@@ -19,11 +19,16 @@ export function drawCG(ctx, id, w = 960, h = 540, t = 0) {
 
 function renderScale(ctx) { try { const m = ctx.getTransform(); return clamp(Math.round(Math.hypot(m.a, m.b) * 4) / 4, 1, 2); } catch (e) { return 1; } }
 // the subject lives on a 1000 x 700 stage, anchored in the upper-middle of the screen
-function stageK(w, h) { return Math.min(w / 760, (h * 0.68) / 640); }
-function toStage(c, w, h) { const k = stageK(w, h); c.translate(w / 2, h * 0.44); c.scale(k, k); c.translate(-500, -360); }
+// On tall portrait screens a CG may crop its sides (down to `minW` stage units of width) so the subject
+// fills more of the frame above the dialogue box; landscape keeps the full 760-unit composition.
+let _minW = 560;
+function stageK(w, h) { const tall = h > w * 1.2; return Math.min(w / (tall ? _minW : 760), (h * (tall ? 0.62 : 0.68)) / 640); }
+function anchorY(w, h) { return h > w * 1.2 ? 0.41 : 0.44; }
+function toStage(c, w, h) { const k = stageK(w, h); c.translate(w / 2, h * anchorY(w, h)); c.scale(k, k); c.translate(-500, -360); }
 
 function _draw(ctx, id, w, h, t) {
   const D = DEF[id] || DEF.chair;
+  _minW = D.minW || 560;
   const sc = renderScale(ctx);
   const key = id + '|' + w + '|' + h + '|' + sc;
   let S = cache.get(key);
@@ -39,7 +44,7 @@ function _draw(ctx, id, w, h, t) {
   if (D.back) { ctx.save(); D.back(ctx, w, h, t); ctx.restore(); }
   if (S.fg) {
     // slow breathing: a whisper of vertical scale about the subject's base
-    const k = stageK(w, h), by = h * 0.44 + 260 * k, br = 1 + 0.006 * Math.sin(t * 1.25);
+    const k = stageK(w, h), by = h * anchorY(w, h) + 260 * k, br = 1 + 0.006 * Math.sin(t * 1.25);
     ctx.save(); ctx.translate(0, by); ctx.scale(1, br); ctx.translate(0, -by);
     ctx.drawImage(S.fg, 0, 0, w, h); ctx.restore();
   }
@@ -218,7 +223,7 @@ function hushNightBG(c, w, h, R) {
 const HUSH_L = { dark: '#0f0c10', warm: '#ffb066', wo: [-2.6, 1.3], cool: '#8a92aa', co: [1.4, -1.4] };
 function hushFront(ctx, w, h, t) {
   const k = stageK(w, h);
-  fireAt(ctx, w / 2 - 330 * k, h * 0.44 + 300 * k, k * 1.5, t);
+  fireAt(ctx, w / 2 - 330 * k, h * anchorY(w, h) + 300 * k, k * 1.5, t);
   motes(ctx, w, h, t, 30, '#e8e6e2', 8, 0.35, 1.1, 0, 0.9);
 }
 
@@ -237,7 +242,7 @@ function mouthBG(c, w, h, R) {
 const MOUTH_L = { dark: '#06070c', cool: '#bfe8ff', co: [0, -3], warm: '#ffb878', wo: [2.4, 1.2] };
 function mouthBack(ctx, w, h, t) { auroraSoft(ctx, w, h, t, 0.04, 0.48); twinkle(ctx, w, h, t, 91, 40, 0.7); }
 function mouthFront(ctx, w, h, t) {
-  const k = stageK(w, h), lx = w / 2 + 230 * k, ly = h * 0.44 + 240 * k;
+  const k = stageK(w, h), lx = w / 2 + 230 * k, ly = h * anchorY(w, h) + 240 * k;
   // a small lantern set down beside them
   ctx.fillStyle = '#05060a'; ctx.fillRect(lx - 9 * k, ly - 24 * k, 18 * k, 4 * k); ctx.fillRect(lx - 8 * k, ly, 16 * k, 4 * k);
   ctx.fillStyle = '#ffd890'; ctx.fillRect(lx - 7 * k, ly - 20 * k, 14 * k, 20 * k);
@@ -394,7 +399,7 @@ DEF.vigil = {
     c.strokeStyle = 'rgba(255,200,140,.8)'; c.lineWidth = 1.5; for (const dx of [-11, 11]) { c.beginPath(); ellS(c, 404 + dx, 352, 8, 6, 0, 0, TAU); c.stroke(); }
     glowLocal(c, 682 - 40, 372, 6, '#ffd070');
   },
-  front(ctx, w, h, t) { const k = stageK(w, h); fireAt(ctx, w / 2, h * 0.44 + 300 * k, k * 1.8, t, 1.2); },
+  front(ctx, w, h, t) { const k = stageK(w, h); fireAt(ctx, w / 2, h * anchorY(w, h) + 300 * k, k * 1.8, t, 1.2); },
 };
 
 // BELL OPEN — the immense Last Bell rung open: radiant rings; a hand closing over his on the rope
@@ -413,7 +418,7 @@ DEF.bell_open = {
     c.restore();
   },
   back(ctx, w, h, t) {
-    const k = stageK(w, h), cx = w / 2, cy = h * 0.44 + (330 - 360) * k;
+    const k = stageK(w, h), cx = w / 2, cy = h * anchorY(w, h) + (330 - 360) * k;
     const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 6; i++) {
       const u = ((t * 0.18 + i / 6) % 1), r = (40 + u * 900) * k;
@@ -489,7 +494,7 @@ function lamp(ctx, x, y, s, t) {
   glow(ctx, x, y - 10 * s, 130 * s * (0.95 + 0.05 * Math.sin(t * 7)), '#ffb060', 0.5);
   ctx.globalCompositeOperation = pc;
 }
-const stageXY = (w, h, x, y) => { const k = stageK(w, h); return [w / 2 + (x - 500) * k, h * 0.44 + (y - 360) * k, k]; };
+const stageXY = (w, h, x, y) => { const k = stageK(w, h); return [w / 2 + (x - 500) * k, h * anchorY(w, h) + (y - 360) * k, k]; };
 // a point given in the figure's (pre-zoom) coordinates, mapped to the screen
 const figXY = (w, h, D, x, y) => { const Z = D.zoom || 1, zc = D.zc || [500, 330]; const r = stageXY(w, h, zc[0] + (x - zc[0]) * Z, zc[1] + (y - zc[1]) * Z); r[2] *= Z; return r; };
 function mouthScene(fig, extra, zoom = 1.5, zc = [500, 380]) {
@@ -902,3 +907,64 @@ DEF.epi_hal.fig = c => {
   skinHand(c, 440, 476, -0.1, 2.2, '#efc6a2', 1); skinHand(c, 520, 482, 3.0, 2.2, '#efc6a2', 1);
   skinHand(c, 432, 470, 0.15, 2.9, '#d8a27c'); skinHand(c, 540, 470, 2.95, 2.9, '#d8a27c');
 };
+
+// ================================================================ round 8: calmer eve_jas, portrait crop widths
+function mouthCalmBG(c, w, h, R) {
+  // the Mouth with quieter values: fewer, dimmer stars; no standing stones; a soft dark lip
+  grad(c, w, h, [[0, '#02040a'], [0.5, '#081020'], [0.78, '#141c34'], [1, '#04050a']]);
+  starsBG(c, w, h, R, Math.round(w * h / 1100), h * 0.7, 0.7);
+  const gy = h * 0.8;
+  c.fillStyle = '#0a1020'; c.beginPath(); c.moveTo(0, gy - h * 0.1); for (let x = 0; x <= w; x += 8) c.lineTo(x, gy - h * 0.12 - Math.abs(Math.sin(x * 0.01)) * h * 0.05); c.lineTo(w, gy); c.lineTo(0, gy); c.fill();
+  c.fillStyle = '#05060c'; c.fillRect(0, gy - 4, w, h - gy + 4);
+}
+// EVE / Jas — simplified: two men on their backs side by side under the aurora, the nearer one Jas;
+// their hands joined between them; a single small lamp
+DEF.eve_jas = mouthScene(c => {
+  const L = { dark: '#05060b', cool: '#cdeeff', co: [0, -3.2], warm: '#ffb878', wo: [2.2, 0.8] };
+  const Lf = { dark: '#151622', cool: '#9ab8d0', co: [0, -2.6], warm: null };
+  c.fillStyle = '#121220'; shape(c, [T(200, 486, 1), T(780, 478, 1), T(800, 512, 1), T(180, 520, 1)]); c.fill();
+  // Orrin, farther: higher on the frame, a lighter shade
+  lit(c, Lf, c => {
+    shape(c, [T(270, 438), T(320, 410), T(460, 402), T(560, 400), T(600, 410), T(602, 438), T(280, 444)]); c.fill();
+    head(c, 616, 394, 44, 1, -1.5708, { hair: 'orrin' });
+    limbS(c, 520, 418, 486, 440, 10, 9); handS(c, 482, 444, 2.0, 1.15);
+  });
+  // Jas, nearer: his curls clear against the sky
+  lit(c, L, c => {
+    shape(c, [T(240, 490), T(290, 462), T(450, 452), T(580, 450), T(626, 462), T(628, 492), T(250, 496)]); c.fill();
+    head(c, 646, 466, 50, 1, -1.5708, { hair: 'jas' });
+    limbS(c, 540, 456, 500, 452, 12, 10); handS(c, 494, 450, 2.9, 1.25);
+  });
+  glowLocal(c, 646 - 0.5 * 50, 466 - 0.25 * 50, 6, '#ffd070');
+}, (ctx, w, h, t, D) => { const [x, y, k] = figXY(w, h, D, 760, 480); lamp(ctx, x, y, k * 0.9, t); }, 1.7, [560, 450]);
+DEF.eve_jas.bg = mouthCalmBG;
+DEF.eve_jas.back = (ctx, w, h, t) => auroraSoft(ctx, w, h, t, 0.06, 0.44);
+// how much stage width each CG needs when a tall phone crops its sides
+for (const [id, mw] of Object.entries({ eve_jas: 700, vigil: 700, epi_hal: 720, epi_none: 640, eve_hal: 620, epi_jas: 640, epi_ilyas: 620, epi_lucan: 640, eve_ilyas: 580 })) if (DEF[id]) DEF[id].minW = mw;
+
+// EVE / Jas — back to back on the lip of the Mouth, knees up, heads tipped back together under the aurora;
+// two clear profiles facing away from each other, a single small lamp beside them
+DEF.eve_jas = mouthScene(c => {
+  const L = { dark: '#05060b', cool: '#cdeeff', co: [0, -3.2], warm: '#ffb878', wo: [2.4, 0.6] };
+  const Lj = { dark: '#0d0e18', cool: '#cdeeff', co: [0, -3.2], warm: '#ffb878', wo: [-1.6, 0.6] };
+  // Jas, facing left
+  lit(c, Lj, c => {
+    legSeated(c, 450, 620, 350, 506, 290, 620, 56);
+    torsoP(c, 438 + 0.12 * 54, 300 + 1.75 * 54, 54, -1, 0.92, 6);
+    head(c, 438, 300, 54, -1, -0.34, { hair: 'jas' });
+    limbS(c, 420, 420, 372, 500, 14, 12); handS(c, 366, 504, 2.3, 1.3);
+  });
+  glowLocal(c, 438 + 0.25 * 54, 300 + 0.5 * 54, 6, '#ffd070');
+  // Orrin, facing right, his back against Jas's
+  lit(c, L, c => {
+    legSeated(c, 550, 620, 650, 506, 710, 620, 58);
+    torsoP(c, 564 - 0.12 * 54, 298 + 1.75 * 54, 54, 1, 1.0, 6);
+    head(c, 564, 298, 54, 1, -0.32, { hair: 'orrin' });
+    collar(c, 564 - 0.12 * 54, 298 + 1.75 * 54, 54, 1, 'apron');
+    limbS(c, 580, 420, 628, 500, 14, 12); handS(c, 634, 504, 0.8, 1.3);
+  });
+  detailsP(c, 'orrin', 564, 298, 1, -0.32, { closed: 1, s: 54 }, L);
+}, (ctx, w, h, t, D) => { const [x, y, k] = figXY(w, h, D, 780, 600); lamp(ctx, x, y, k * 0.9, t); }, 1.45, [500, 420]);
+DEF.eve_jas.bg = mouthCalmBG;
+DEF.eve_jas.back = (ctx, w, h, t) => auroraSoft(ctx, w, h, t, 0.06, 0.44);
+DEF.eve_jas.minW = 580;
