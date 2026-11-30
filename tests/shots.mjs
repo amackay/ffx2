@@ -92,7 +92,7 @@ function installMoments(route) {
     if (s.mode === 'scene' || s.mode === 'road') T.setBattleFast(!(s.area === 'caldmere'));
     // the tutorial is fought by hand until its command menu has been photographed
     if (!taken.has('tut1_command') && s.area === 'caldmere' && s.mode !== 'battle' && T.settings.auto) T.setAuto(false);
-    if (s.mode === 'battle' && !T.settings.auto && (taken.has('tut1_command') || bat().enc !== 'tut_1')) { T.setAuto(true); document.querySelector('.bt-auto')?.click(); }
+    if (s.mode === 'battle' && !T.settings.auto && (taken.has('tut1_command') || bat().enc !== 'tut_1')) { const ab = document.querySelector('.bt-auto'); if (ab) ab.click(); else T.setAuto(true); }   // the battle's Auto button toggles and resumes
     // a lost fight is retried through the real game-over menu (we are here to look, not to test balance)
     if (s.gameover) {
       D.retries = (D.retries || 0) + 1;
@@ -188,7 +188,7 @@ async function main() {
       }
       if (!label.startsWith('boss')) await page.waitForTimeout(600);   // fast battles move on quickly: shoot at once
       await shot(label);
-      if (label === 'tut1_command') { await page.evaluate(() => __t.setAuto(true)); await page.locator('.bt-auto').click().catch(() => {}); }
+      if (label === 'tut1_command') await page.locator('.bt-auto').click().catch(() => page.evaluate(() => __t.setAuto(true)));
       continue;
     }
     if (res.status === 'ended' || res.status === 'fail') { if (res.status === 'fail') console.log('driver stopped: ' + res.msg); break; }
