@@ -18,7 +18,7 @@ const tryImp = async (rel, pick, fallback) => { try { return pick(await imp(rel)
 // ---- vocabularies ---------------------------------------------------------------------------
 const CMD = new Set(['bg', 'music', 'sfx', 'card', 'nar', 'say', 'e', 't', 'name', 'look', 'choice', 'label', 'goto', 'if', 'go',
   'set', 'aff', 'join', 'leave', 'give', 'coin', 'battle', 'lose', 'boss', 'fade', 'ms', 'wait', 'shake', 'call', 'learn', 'route',
-  'puzzle', 'win', 'credits', 'area', 'x']);
+  'puzzle', 'win', 'credits', 'area', 'x', 'cg', 'pose', 'close']);
 const OPT = new Set(['t', 'aff', 'set', 'go', 'if', 'route', 'give']);
 const EXPR = new Set(['neutral', 'smile', 'soft', 'grin', 'sad', 'angry', 'surprised', 'wry', 'hurt', 'shy', 'determined', 'closed']);
 const SPEAKERS = new Set(['orrin', 'hal', 'jas', 'ilyas', 'lucan', 'ossian', 'tam', 'edric', 'npc']);
@@ -34,6 +34,9 @@ const LOOKS = new Set(await tryImp('js/art/portraits.js', m => m.PORTRAIT_IDS,
 const BG = new Set(await tryImp('js/art/backdrops.js', m => m.BACKDROP_IDS,
   ['title', 'caldmere', 'caldmere_square', 'foundry', 'fens', 'fens_shrine', 'lanthorn', 'archive', 'stair', 'highchoir', 'hushed',
     'hushed_shrine', 'mouth', 'lastbell', 'camp', 'night_sky', 'epilogue_dawn']));
+const CGS = new Set(await tryImp('js/art/cg.js', m => m.CG_IDS,
+  ['chair', 'kiss_hal', 'kiss_jas', 'kiss_ilyas', 'kiss_lucan', 'eve_hal', 'eve_jas', 'eve_ilyas', 'eve_lucan', 'vigil', 'bell_open']));
+const POSES = new Set(['idle', 'sit', 'kneel']);
 const MUSIC = new Set(await tryImp('js/audio/score.js', m => Object.keys(m.TRACKS), FALLBACK_TRACKS));
 const SFX = new Set(await tryImp('js/audio/sfx.js', m => Object.keys(m.SFX), FALLBACK_SFX));
 const ITEMS = await tryImp('js/data/items.js', m => m.ITEMS, null);
@@ -90,6 +93,12 @@ for (const [sid, cmds] of Object.entries(ALL)) {
     if (c.music !== undefined && c.music !== null && !MUSIC.has(c.music)) bad(W(i), `unknown music "${c.music}"`);
     if (c.sfx !== undefined && !SFX.has(c.sfx)) bad(W(i), `unknown sfx "${c.sfx}"`);
     if (c.fade !== undefined && !['in', 'out'].includes(c.fade)) bad(W(i), `fade must be in|out`);
+    if (c.cg !== undefined && c.cg !== null && !CGS.has(c.cg)) bad(W(i), `cg "${c.cg}" not in CG_IDS`);
+    if (c.pose !== undefined) {
+      if (!c.pose || typeof c.pose !== 'object') bad(W(i), 'pose must be an object');
+      else for (const [who, p] of Object.entries(c.pose)) { if (p !== null && !POSES.has(p)) bad(W(i), `pose ${who}: "${p}"`); if (!LOOKS.has(who)) bad(W(i), `pose for unknown figure "${who}"`); }
+    }
+    if (c.close !== undefined && typeof c.close !== 'boolean') bad(W(i), 'close must be true|false');
     if (c.card !== undefined && !(Array.isArray(c.card) || typeof c.card === 'string')) bad(W(i), 'card must be array or string');
     for (const k of ['goto', 'win', 'lose']) if (c[k] !== undefined && !hasLabel(c[k])) bad(W(i), `${k} to missing label "${c[k]}"`);
     if (c.go !== undefined && !c.choice && !hasLabel(c.go)) bad(W(i), `go to missing label "${c.go}"`);
@@ -157,6 +166,20 @@ const scanFade = (sid, seen = new Set()) => {
   return faded;
 };
 for (const sid of Object.keys(ALL)) scanFade(sid);
+
+// ---- CG release: every {cg:id} needs a later {cg:null} or {bg} in the same scene; a scene that ends
+// with a CG up is only allowed at top level (runScene clears it), never in a called scene. -------------
+const calledScenes = new Set(calls.map(([, , t]) => t));
+for (const [sid, cmds] of Object.entries(ALL)) {
+  let up = null;
+  cmds.forEach((c, i) => {
+    if (!c) return;
+    if (c.bg !== undefined || c.cg === null) up = null;
+    else if (c.cg) up = i;
+    if (c.call && up !== null && (ALL[c.call] || []).some(d => d && (d.bg !== undefined || d.cg !== undefined))) bad(`${fileOf[sid]} ${sid}[${i}]`, `call to a scene that changes bg/cg while cg (set at [${up}]) is up`);
+  });
+  if (up !== null && calledScenes.has(sid)) bad(`${fileOf[sid]} ${sid}[${up}]`, 'cg never released before the end of a called scene');
+}
 
 // ---- music left behind by road scenes (npc/trigger scenes return to the road without a reset) --
 if (AREAS) for (const [aid, a] of Object.entries(AREAS)) for (const o of a.objects || []) {

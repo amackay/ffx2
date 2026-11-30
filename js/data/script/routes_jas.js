@@ -47,10 +47,12 @@ export default {
     { nar: 'He leans in, and stops an inch away, which for Jas is a very long way.' },
     { say: 'jas', e: 'wry', t: 'Fair warning. I\'ve kissed a lot of men up and down the Marrow. I\'m very good at it.' },
     { say: 'jas', e: 'soft', t: 'This isn\'t that. I don\'t know how this one goes.' },
+    { cg: 'kiss_jas' },
     { nar: 'You close the inch for him. He kisses you fast, the way he talks, and then all at once very slowly, as if he has caught himself at it and decided not to stop.' },
     { nar: 'His hand finds the back of your neck. His earring is cold against your cheek. He smells of woodsmoke and the cheap clove oil he swears is expensive.' },
     { say: 'jas', e: 'closed', t: 'Oh.' },
     { say: 'jas', e: 'wry', t: 'Right. Well. That\'s going in the ledger.' },
+    { cg: null },
     { nar: 'He opens it on his knee and writes, curling his arm round the page like a clerk hiding his sums.' },
     { say: 'orrin', e: 'wry', t: 'Read me today\'s.' },
     { say: 'jas', e: 'smile', t: 'No. I\'ve got my da\'s hands, his face, his earring. This one\'s mine.' },
@@ -111,8 +113,10 @@ export default {
     { say: 'orrin', e: 'wry', t: 'Should I write that down?' },
     { say: 'jas', e: 'grin', t: 'Don\'t you dare. Come here.' },
     { nar: 'He kisses you and pulls you down into the hollow. His hands are still cold from the spring. You swear at them, and he laughs into your mouth. The lamp sways on its stick.' },
+    { cg: 'eve_jas' },
     { nar: 'Somewhere in the middle of it he stops laughing. Then he stops talking altogether, which you have never once known him do.' },
     { fade: 'out' },
+    { cg: null },
   ],
 
   anchor_jas: [
