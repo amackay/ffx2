@@ -638,3 +638,7 @@ body.portrait .choices { margin-top: 70px; }
 /* a larger, invisible hit area round the road prompt bubble */
 .btn.road-prompt::before { content: ''; position: absolute; inset: -14px -18px -22px; }
 .logo-sub { display: inline-block; padding: 4px 16px 5px; border-radius: 999px; background: radial-gradient(ellipse at center, rgba(10,10,26,.62), rgba(10,10,26,.3) 70%, rgba(10,10,26,0)); }
+/* while a choice (with its lead-in caption) is open, the box underneath steps back so nothing shows through */
+.dlg-layer.choosing .dlg-wrap { opacity: 0; pointer-events: none; }
+.choice-layer.has-lead { align-items: flex-end; }
+.choice-layer.has-lead .choices { margin-bottom: 26px; }

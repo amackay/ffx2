@@ -174,7 +174,7 @@ export function showChoices(options, locked = []) {
     const list = el('div', 'choices' + (options.length + locked.length >= 5 ? ' many' : ''));
     // the line that leads into the choice stays readable above the options (the box may sit underneath)
     const last = G.log.length ? G.log[G.log.length - 1] : null;
-    if (last && last.t && !/^» /.test(last.t)) list.append(html('div', 'choice-lead' + (last.n ? '' : ' nar'), (last.n ? `<span class="cl-n">${escapeHtml(last.n)}</span>` : '') + markup(last.t)));
+    if (last && last.t && !/^» /.test(last.t)) { if (root) root.classList.add('choosing'); lay.classList.add('has-lead'); list.append(html('div', 'choice-lead' + (last.n ? '' : ' nar'), (last.n ? `<span class="cl-n">${escapeHtml(last.n)}</span>` : '') + markup(last.t))); }
     const pick = i => {
       cleanup(); audio.sfx('confirm'); resolve(i);
     };
@@ -214,7 +214,7 @@ export function showChoices(options, locked = []) {
     });
     S.choices = options.map((o, i) => ({ i, t: o.t, aff: o.aff || null, route: o.route || null, go: o.go || null }));
     S.chooseFn = i => { if (i >= 0 && i < options.length) pick(i); };
-    function cleanup() { pop(); lay.classList.add('out'); setTimeout(() => lay.remove(), 220); S.choices = null; S.chooseFn = null; }
+    function cleanup() { pop(); if (root) root.classList.remove('choosing'); lay.classList.add('out'); setTimeout(() => lay.remove(), 220); S.choices = null; S.chooseFn = null; }
   });
 }
 
