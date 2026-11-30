@@ -2,7 +2,9 @@
 import { S } from '../core/game.js';
 import { G } from '../core/state.js';
 import { A, audio } from '../core/deps.js';
-import { el, html, layer, button, escapeHtml } from '../ui/dom.js';
+import { el, html, layer, button, escapeHtml, guardLayer } from '../ui/dom.js';
+import { meta, markEnding, markName } from '../core/meta.js';
+import { ENDINGS } from '../ui/keepsakes.js';
 import { pushHandler } from '../core/input.js';
 import { FAST } from '../core/view.js';
 
@@ -40,6 +42,8 @@ export function runCredits() {
       try { A.drawBackdrop(c, bg, t * 6, w, h, t); } catch (e) { c.fillStyle = '#0d1020'; c.fillRect(0, 0, w, h); }
       c.fillStyle = 'rgba(6,7,18,0.55)'; c.fillRect(0, 0, w, h);
     };
+    markEnding(G.route || 'none');
+    for (let n = 1; n <= 9; n++) if (G.flags['name_' + n]) markName(n);
     const lay = layer('credits-layer', 40);
     const roll = el('div', 'roll');
     for (const [k, txt] of CREDITS) roll.append(k === 'gap' ? el('div', 'cr-gap') : html('div', 'cr-' + k, escapeHtml(txt)));
@@ -64,7 +68,22 @@ export function runCredits() {
     function end() {
       if (finished) return; finished = true;
       pop(); lay.classList.add('out');
-      setTimeout(() => { lay.remove(); S.ended = true; resolve(); }, FAST ? 30 : 900);
+      setTimeout(() => { lay.remove(); finalCard(); }, FAST ? 30 : 900);
+    }
+    // "The road is still there." — then back to the title
+    function finalCard() {
+      const found = ENDINGS.filter(e => meta.routes.includes(e[0])).length;
+      const fl = layer('card-layer final-card in', 92);
+      fl.innerHTML = `<div class="card"><div class="card-rule"></div><div class="card-b">The road is still there.</div>
+        <div class="card-a">${found} of 5 endings found</div><div class="end-pips big">${ENDINGS.map(e => `<i class="${meta.routes.includes(e[0]) ? 'on' : ''}"></i>`).join('')}</div><div class="card-rule"></div></div>`;
+      const b = button('Return to the title', 'primary final-go', () => close());
+      fl.querySelector('.card').append(b);
+      const ready = guardLayer(fl);
+      const p2 = pushHandler(a => { if ((a === 'confirm' || a === 'menu' || a === 'cancel') && ready()) close(); return 'block'; });
+      let shut = false;
+      function close() { if (shut) return; shut = true; p2(); fl.remove(); S.ended = true; resolve(); }
+      S.advanceFn = close;
+      if (FAST) setTimeout(close, 300);
     }
   });
 }

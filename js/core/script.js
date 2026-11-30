@@ -2,6 +2,7 @@
 // runScene(id) -> {kind:'end'} | {kind:'area', area, x} | {kind:'credits'}
 import { SCRIPTS } from '../data/script/index.js';
 import { G, addAff, join, leave, autosave, maxStats } from './state.js';
+import { markName } from './meta.js';
 import { S, Jump } from './game.js';
 import { A, D, audio } from './deps.js';
 import { wrap, TS, ui } from './view.js';
@@ -26,8 +27,9 @@ export function giveItems(obj, quiet = false) {
   if (parts.length && !quiet) { toast('Received ' + parts.join(', ')); audio.sfx('chest'); }
 }
 
+function noteNames(set) { for (const k of Object.keys(set || {})) { const m = /^name_(\d)$/.exec(k); if (m) markName(m[1]); } }
 function applyState(c) {
-  if (c.set) Object.assign(G.flags, c.set);
+  if (c.set) { Object.assign(G.flags, c.set); noteNames(c.set); }
   if (c.aff) for (const [k, n] of Object.entries(c.aff)) addAff(k, n);
   if (c.join) { join(c.join); if (!skipping) toast(`*${nameOf(c.join)}* joins the road.`); }
   if (c.leave) leave(c.leave);
@@ -129,7 +131,7 @@ async function execInner(id) {
       const o = opts[i];
       G.log.push({ n: 'Orrin', w: 'orrin', t: '» ' + o.t });
       if (o.aff) for (const [k, n] of Object.entries(o.aff)) addAff(k, n);
-      if (o.set) Object.assign(G.flags, o.set);
+      if (o.set) { Object.assign(G.flags, o.set); noteNames(o.set); }
       if (o.route) G.flags['offered_' + o.route] = true;
       if (o.give) giveItems(o.give);
       if (o.go) pc = jump(o.go);

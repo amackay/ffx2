@@ -5,6 +5,7 @@ import { G, settings } from '../core/state.js';
 import { S } from '../core/game.js';
 import { FAST, TS, view } from '../core/view.js';
 import { audio } from '../core/deps.js';
+import { lineSeen, markLine } from '../core/meta.js';
 
 export const NAMES = {
   orrin: 'Orrin', hal: 'Hal', jas: 'Jas', ilyas: 'Ilyas', lucan: 'Lucan', ossian: 'Precentor Ossian',
@@ -121,7 +122,10 @@ export function showLine(line, opts = {}) {
   const sg = segs(text), total = sg.reduce((a, g) => a + g.s.length, 0);
   return new Promise(resolve => {
     let n = 0, raf = 0, autoT = 0, lastRendered = -1;
-    const instant = FAST || settings.textSpeed >= 3 || opts.instant;
+    // "Skip read text": lines read in any earlier playthrough flick past; new ones stop as usual
+    const known = !!settings.skipRead && lineSeen(text);
+    markLine(text);
+    const instant = FAST || settings.textSpeed >= 3 || opts.instant || known;
     const state = { typing: !instant, finish, done, kick };
     current = state;
     S.dialogue = { who: line.who || null, name, text, typing: state.typing };
@@ -144,7 +148,8 @@ export function showLine(line, opts = {}) {
     function kick() {
       clearTimeout(autoT);
       if (state.typing) return;
-      if (isFast()) autoT = setTimeout(() => { if (isFast() || autoOn) done(); else kick(); }, FAST ? 10 : 70);
+      if (known && settings.skipRead) autoT = setTimeout(done, FAST ? 10 : 90);
+      else if (isFast()) autoT = setTimeout(() => { if (isFast() || autoOn) done(); else kick(); }, FAST ? 10 : 70);
       else if (autoOn) autoT = setTimeout(done, 1100 + total * 28);
       else autoT = setTimeout(kick, 120); // poll for fast-hold starting later
     }

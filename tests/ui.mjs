@@ -233,6 +233,45 @@ async function saveRoundtrip(browser, base) {
   await ctx.close();
 }
 
+async function keepsakes(browser, base) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('sbn.meta.v1')) localStorage.setItem('sbn.meta.v1', JSON.stringify({ v: 1, routes: ['jas'], cgs: ['kiss_jas', 'vigil'], tracks: ['title', 'road_fens', 'love'], names: [1, 2, 3], endings: 1, lines: '' })); } catch (e) { /* */ } });
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  try {
+    await page.goto(base + '?fast=1');
+    await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
+    await page.waitForTimeout(450);
+    const pips = await page.locator('.end-pips i.on').count();
+    await page.getByRole('button', { name: 'Keepsakes' }).click();
+    await page.locator('.keep-box').waitFor({ timeout: 5000 });
+    await page.waitForTimeout(400);
+    const artCount = await page.locator('.keep-count').first().textContent();
+    const unlocked = await page.locator('.cg-tile:not(.locked)').count();
+    await page.locator('.cg-tile[data-cg="kiss_jas"]').click();
+    await page.locator('.cg-viewer').waitFor({ timeout: 3000 });
+    await page.waitForTimeout(400);
+    await page.locator('.cg-viewer').click();
+    await page.waitForTimeout(200);
+    const viewerGone = await page.locator('.cg-viewer').count() === 0;
+    await page.locator('.keep-tabs .seg-b', { hasText: 'Music' }).click();
+    await page.waitForTimeout(200);
+    const heard = await page.locator('.jukebox .item-row:not(.locked)').count();
+    await page.locator('[data-track="road_fens"]').click();
+    await page.waitForTimeout(600);
+    await page.locator('.keep-tabs .seg-b', { hasText: 'Endings' }).click();
+    await page.waitForTimeout(200);
+    const endTxt = await page.locator('.keep-count').first().textContent();
+    const namesTxt = await page.locator('.keep-count.names').textContent();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    const closed = await page.locator('.keep-box').count() === 0;
+    const pass = pips === 1 && /2 of \d+ illustrations/.test(artCount) && unlocked === 2 && viewerGone && heard === 3 && /1 of 5/.test(endTxt) && /3\s*\/9/.test(namesTxt) && closed && !errors.length;
+    ok('keepsakes gallery (art viewer, jukebox, endings)', pass, `pips ${pips} · "${artCount}" · tiles ${unlocked} · viewer closed ${viewerGone} · heard ${heard} · "${endTxt}" · "${namesTxt.trim()}"${errors.length ? ' · ' + errors[0] : ''}`);
+  } catch (e) { ok('keepsakes gallery', false, e.message.split('\n')[0]); }
+  await ctx.close();
+}
+
 const { chromium } = await loadPlaywright();
 const srv = await serve();
 const base = `http://127.0.0.1:${srv.address().port}/`;
@@ -242,6 +281,7 @@ await Promise.all([
   manualBattle(browser, base, { w: 1280, h: 720 }),
   manualBattle(browser, base, { w: 390, h: 844, touch: true }),
   saveRoundtrip(browser, base),
+  keepsakes(browser, base),
 ]);
 await browser.close(); srv.close();
 const failed = results.filter(r => !r.pass);

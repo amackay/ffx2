@@ -5,7 +5,8 @@
 import { TAU, rng, hashStr, mix, shade, rgba, makeCanvas, glow, ellipse, circle, lin, rad, clamp, arcS, ellS, fin, guarded } from './util.js';
 import { shape } from './portraits.js';
 
-export const CG_IDS = ['kiss_hal', 'kiss_jas', 'kiss_ilyas', 'kiss_lucan', 'eve_hal', 'eve_jas', 'eve_ilyas', 'eve_lucan', 'vigil', 'bell_open', 'chair'];
+export const CG_IDS = ['kiss_hal', 'kiss_jas', 'kiss_ilyas', 'kiss_lucan', 'eve_hal', 'eve_jas', 'eve_ilyas', 'eve_lucan', 'vigil', 'bell_open', 'chair',
+  'epi_hal', 'epi_jas', 'epi_ilyas', 'epi_lucan', 'epi_none'];
 
 const T = (x, y, s) => s ? [x, y, 1] : [x, y];
 const cache = new Map();
@@ -129,7 +130,7 @@ function headFront(c, x, y, s, tilt, hs, beard) {
   else if (hs === 'orrin') { shape(c, [T(-0.92, -0.05), T(-0.98, -0.7), T(-0.6, -1.2), T(-0.2, -1.36, 1), T(0.0, -1.18), T(0.3, -1.34, 1), T(0.5, -1.14), T(0.88, -1.0), T(0.98, -0.5), T(0.9, -0.05), T(0.7, -0.62), T(0.1, -0.7), T(-0.6, -0.6)]); c.fill(); }
   else if (hs === 'ilyas') { shape(c, [T(-0.9, -0.1), T(-0.94, -0.7), T(-0.5, -1.16), T(0.5, -1.16), T(0.94, -0.7), T(0.9, -0.1), T(0.75, -0.6), T(0.1, -0.84), T(-0.75, -0.62)]); c.fill(); }
   else if (hs === 'lucan') { shape(c, [T(-0.84, -0.3), T(-0.88, -0.8), T(-0.5, -1.36), T(0.2, -1.52), T(0.8, -1.3), T(0.88, -0.8), T(0.84, -0.3), T(0.7, -0.7), T(0.0, -0.86), T(-0.7, -0.7)]); c.fill(); }
-  else { shape(c, [T(-0.92, -0.1), T(-0.98, -0.7), T(-0.55, -1.18), T(0.55, -1.18), T(0.98, -0.7), T(0.92, -0.1), T(0.75, -0.6), T(0, -0.76), T(-0.75, -0.6)]); c.fill(); }
+  else if (hs !== 'bald') { shape(c, [T(-0.92, -0.1), T(-0.98, -0.7), T(-0.55, -1.18), T(0.55, -1.18), T(0.98, -0.7), T(0.92, -0.1), T(0.75, -0.6), T(0, -0.76), T(-0.75, -0.6)]); c.fill(); }
   if (beard) { shape(c, [T(-0.84, 0.0), T(-0.7, 0.6), T(-0.3, 1.1), T(0, 1.24), T(0.3, 1.1), T(0.7, 0.6), T(0.84, 0.0), T(0.5, 0.5), T(0, 0.6), T(-0.5, 0.5)]); c.fill(); }
   c.restore();
 }
@@ -288,9 +289,10 @@ function kissScene(build) { return { zoom: 1.85, zc: [505, 340], bg: hushNightBG
 // each man is lit on his own, back to front, so the nearer one's rim edges the farther one;
 // the farther man is a shade lighter so overlapping shapes stay legible
 const BACKL = L => Object.assign({}, L, { dark: '#1c171c' });
+const BK = L => Object.assign({}, L, { dark: L === MOUTH_L || L.night ? '#12111a' : '#1c171c' });
 DEF.kiss_hal = kissScene((c, L) => {
   // Hal kneels so their heads are level; Orrin's hand is in his beard
-  lit(c, BACKL(L), c => { manP(c, 'hal', 566, 300, -1, -0.06); limbS(c, 604, 440, 552, 492, 22, 17); handS(c, 540, 496, 2.7, 2.1); });
+  lit(c, BK(L), c => { manP(c, 'hal', 566, 300, -1, -0.06); limbS(c, 604, 440, 552, 492, 22, 17); handS(c, 540, 496, 2.7, 2.1); });
   lit(c, L, c => {
     manP(c, 'orrin', 452, 302, 1, -0.2);
     limbS(c, 470, 420, 516, 470, 15, 12); limbS(c, 516, 470, 552, 392, 12, 10);
@@ -300,7 +302,7 @@ DEF.kiss_hal = kissScene((c, L) => {
 });
 DEF.kiss_jas = kissScene((c, L) => {
   // Jas pulls Orrin in by the collar and grins into the kiss
-  lit(c, BACKL(L), c => { manP(c, 'orrin', 556, 296, -1, 0.14); limbS(c, 590, 420, 556, 470, 14, 12); handS(c, 548, 474, 2.9, 1.5); });
+  lit(c, BK(L), c => { manP(c, 'orrin', 556, 296, -1, 0.14); limbS(c, 590, 420, 556, 470, 14, 12); handS(c, 548, 474, 2.9, 1.5); });
   lit(c, L, c => {
     manP(c, 'jas', 452, 318, 1, -0.08, { open: 1 });
     limbS(c, 470, 430, 500, 488, 13, 11); limbS(c, 500, 488, 548, 432, 11, 9);
@@ -311,19 +313,19 @@ DEF.kiss_jas = kissScene((c, L) => {
 });
 DEF.kiss_ilyas = kissScene((c, L) => {
   // spectacles pushed up into his hair; Orrin holds his face
-  lit(c, BACKL(L), c => manP(c, 'ilyas', 556, 300, -1, 0.04));
+  lit(c, BK(L), c => manP(c, 'ilyas', 556, 300, -1, 0.04));
   lit(c, L, c => {
     manP(c, 'orrin', 450, 306, 1, -0.06);
     limbS(c, 468, 424, 520, 462, 14, 12); limbS(c, 520, 462, 560, 368, 12, 10);
     handS(c, 558, 364, -1.35, 1.5, 1);
   });
-  lit(c, BACKL(L), c => { limbS(c, 572, 430, 528, 476, 13, 11); handS(c, 520, 470, -2.6, 1.4); });
+  lit(c, BK(L), c => { limbS(c, 572, 430, 528, 476, 13, 11); handS(c, 520, 470, -2.6, 1.4); });
   detailsP(c, 'ilyas', 556, 300, -1, 0.04, { glassesUp: 1, closed: 1 }, L);
   detailsP(c, 'orrin', 450, 306, 1, -0.06, { closed: 1 }, L);
 });
 DEF.kiss_lucan = kissScene((c, L) => {
   // the proud posture finally bent: forehead to forehead, a moment before
-  lit(c, BACKL(L), c => manP(c, 'lucan', 556, 306, -1, 0.38));
+  lit(c, BK(L), c => manP(c, 'lucan', 556, 306, -1, 0.38));
   lit(c, L, c => { manP(c, 'orrin', 446, 312, 1, 0.34); limbS(c, 470, 424, 506, 478, 14, 12); limbS(c, 506, 478, 546, 470, 12, 10); handS(c, 548, 468, -0.25, 1.5); });
   detailsP(c, 'lucan', 556, 306, -1, 0.38, { closed: 1 }, L);
   detailsP(c, 'orrin', 446, 312, 1, 0.34, { closed: 1 }, L);
@@ -475,4 +477,333 @@ DEF.chair = {
     ctx.globalCompositeOperation = pc;
     ctx.restore(); void k;
   },
+};
+
+// ================================================================ round 6: distinct eves, vigil, bell, epilogues
+function pivot(c, x, y, a, fn) { c.save(); c.translate(x, y); c.rotate(a); c.translate(-x, -y); fn(); c.restore(); }
+function legSeated(c, hx, hy, kx, ky, fx, fy, s) { limbS(c, hx, hy, kx, ky, 0.42 * s, 0.34 * s); limbS(c, kx, ky, fx, fy, 0.34 * s, 0.26 * s); shape(c, [T(fx - 0.2 * s, fy - 0.2 * s), T(fx + 0.55 * s, fy - 0.05 * s), T(fx + 0.6 * s, fy + 0.15 * s, 1), T(fx - 0.25 * s, fy + 0.15 * s, 1)]); c.fill(); }
+function lamp(ctx, x, y, s, t) {
+  ctx.fillStyle = '#05060a'; ctx.fillRect(x - 9 * s, y - 24 * s, 18 * s, 4 * s); ctx.fillRect(x - 8 * s, y, 16 * s, 4 * s);
+  ctx.fillStyle = '#ffd890'; ctx.fillRect(x - 7 * s, y - 20 * s, 14 * s, 20 * s);
+  const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+  glow(ctx, x, y - 10 * s, 130 * s * (0.95 + 0.05 * Math.sin(t * 7)), '#ffb060', 0.5);
+  ctx.globalCompositeOperation = pc;
+}
+const stageXY = (w, h, x, y) => { const k = stageK(w, h); return [w / 2 + (x - 500) * k, h * 0.44 + (y - 360) * k, k]; };
+// a point given in the figure's (pre-zoom) coordinates, mapped to the screen
+const figXY = (w, h, D, x, y) => { const Z = D.zoom || 1, zc = D.zc || [500, 330]; const r = stageXY(w, h, zc[0] + (x - zc[0]) * Z, zc[1] + (y - zc[1]) * Z); r[2] *= Z; return r; };
+function mouthScene(fig, extra, zoom = 1.5, zc = [500, 380]) {
+  const D = { zoom, zc, bg: mouthBG, back: mouthBack, fig };
+  D.front = (ctx, w, h, t) => { if (extra) extra(ctx, w, h, t, D); motes(ctx, w, h, t, 20, '#bfe8ff', -5, 0.4, 1, 0.1, 0.85); };
+  return D;
+}
+
+// EVE / Hal — seated behind Orrin, wrapping his cloak round them both; his chin on Orrin's head; the hammer laid aside
+DEF.eve_hal = mouthScene(c => {
+  const L = MOUTH_L;
+  // the war-hammer laid in the foreground
+  lit(c, L, c => { limbS(c, 170, 548, 420, 506, 6, 6); c.save(); c.translate(160, 552); c.rotate(-0.17); c.fillRect(-28, -18, 56, 34); c.restore(); });
+  lit(c, BK(L), c => {
+    manP(c, 'hal', 452, 196, 1, 0.34, { s: 78 });
+    // the cloak, opened like a wing round them both
+    shape(c, [T(318, 330), T(352, 262), T(420, 262), T(470, 320), T(560, 370), T(650, 392), T(720, 446), T(760, 540, 1), T(780, 760, 1), T(270, 760, 1), T(262, 520)]); c.fill();
+  });
+  lit(c, L, c => {
+    pivot(c, 560, 420, -0.2, () => manP(c, 'orrin', 566, 306, 1, -0.12, { s: 64 }));
+    // the cloak's edge drawn across his chest, Hal's hand holding it closed
+    shape(c, [T(470, 400), T(560, 418), T(650, 428), T(712, 452), T(752, 476), T(778, 540), T(790, 760, 1), T(470, 760, 1)]); c.fill();
+    handS(c, 600, 424, -0.3, 2.2);
+  });
+  detailsP(c, 'orrin', 566, 306, 1, -0.32, { closed: 1 }, L);
+}, (ctx, w, h, t, D) => { const [x, y, k] = figXY(w, h, D, 280, 520); lamp(ctx, x, y, k, t); }, 1.45, [520, 360]);
+
+// EVE / Jas — lying side by side on a blanket, heads together; his arm thrown over, one knee up; ledger and lamp beside
+DEF.eve_jas = mouthScene(c => {
+  const L = MOUTH_L;
+  c.fillStyle = '#1a1420'; shape(c, [T(150, 470, 1), T(770, 462, 1), T(800, 506, 1), T(130, 512, 1)]); c.fill();
+  c.strokeStyle = 'rgba(255,184,120,.4)'; c.lineWidth = 2; c.beginPath(); c.moveTo(150, 470); c.lineTo(770, 462); c.stroke();
+  // Jas, on his side behind, knee raised
+  lit(c, BK(L), c => {
+    shape(c, [T(250, 470), T(300, 418), T(420, 404), T(560, 398), T(612, 410), T(616, 462), T(260, 474)]); c.fill();
+    legSeated(c, 330, 430, 280, 330, 210, 450, 46);
+    head(c, 650, 392, 52, -1, -0.95, { hair: 'jas' });
+  });
+  // Orrin, on his back, face to the aurora
+  lit(c, L, c => {
+    shape(c, [T(200, 476), T(240, 444), T(420, 432), T(540, 426), T(596, 434), T(600, 476), T(210, 482)]); c.fill();
+    head(c, 610, 440, 54, 1, -1.5708, { hair: 'orrin' });
+  });
+  // Jas's arm thrown over Orrin's chest
+  lit(c, BK(L), c => { limbS(c, 580, 412, 520, 424, 16, 14); limbS(c, 520, 424, 452, 436, 14, 12); handS(c, 446, 440, 2.9, 1.5); });
+  glowLocal(c, 650 + 0.25 * 52 * Math.cos(-0.95), 392 + 0.55 * 52, 6, '#ffd070');
+  // the ledger open on the blanket
+  c.fillStyle = '#e6d6b4'; shape(c, [T(690, 470, 1), T(724, 462, 1), T(760, 470, 1), T(758, 490, 1), T(724, 484, 1), T(692, 490, 1)]); c.fill();
+}, (ctx, w, h, t, D) => { const [x, y, k] = figXY(w, h, D, 800, 468); lamp(ctx, x, y, k * 0.8, t); }, 1.7, [615, 440]);
+
+// EVE / Ilyas — seated facing, foreheads together; spectacles folded in his hand; a book face-down; Orrin's hand at his nape
+DEF.eve_ilyas = mouthScene(c => {
+  const L = MOUTH_L;
+  lit(c, L, c => {
+    pivot(c, 440, 420, 0.12, () => manP(c, 'orrin', 440, 286, 1, 0.44, { s: 66 }));
+    // Orrin's arm reaches round to the back of Ilyas's neck (mostly hidden behind him)
+    limbS(c, 470, 410, 560, 360, 15, 12); limbS(c, 560, 360, 636, 336, 12, 10);
+    legSeated(c, 400, 540, 470, 500, 540, 560, 56);
+  });
+  lit(c, BK(L), c => {
+    pivot(c, 578, 420, -0.12, () => manP(c, 'ilyas', 576, 286, -1, 0.42, { s: 66 }));
+    legSeated(c, 620, 540, 560, 504, 480, 562, 56);
+  });
+  lit(c, L, c => { handS(c, 640, 332, -0.4, 1.5); });
+  // his hand between them, the folded spectacles catching the lantern
+  lit(c, BK(L), c => { limbS(c, 590, 430, 546, 462, 13, 11); handS(c, 540, 462, 3.0, 1.4); });
+  c.strokeStyle = 'rgba(255,220,170,.9)'; c.lineWidth = 1.6; for (const dx of [0, 13]) { c.beginPath(); ellS(c, 514 + dx, 456, 6, 5, 0, 0, TAU); c.stroke(); }
+  glowLocal(c, 516, 452, 6, '#fff0d0');
+  detailsP(c, 'ilyas', 576, 286, -1, 0.42, { closed: 1, s: 66 }, L);
+  detailsP(c, 'orrin', 440, 286, 1, 0.44, { closed: 1, s: 66 }, L);
+  // the book left face-down on the stone
+  lit(c, L, c => { shape(c, [T(660, 560, 1), T(700, 532, 1), T(740, 560, 1)]); c.fill(); });
+}, (ctx, w, h, t, D) => { const [x, y, k] = figXY(w, h, D, 300, 556); lamp(ctx, x, y, k, t); }, 1.5, [510, 380]);
+
+// EVE / Lucan — standing; Lucan behind, arms round Orrin's waist, head bowed to his shoulder; his bow leans on a rock
+DEF.eve_lucan = mouthScene(c => {
+  const L = MOUTH_L;
+  // the bow leaning on a rock
+  lit(c, L, c => { ellipse(c, 760, 556, 56, 30); c.fill(); });
+  c.strokeStyle = '#06070c'; c.lineWidth = 6; c.beginPath(); c.moveTo(738, 540); c.quadraticCurveTo(790, 430, 760, 300); c.stroke();
+  c.strokeStyle = 'rgba(191,232,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(735, 538); c.quadraticCurveTo(786, 430, 757, 300); c.stroke();
+  c.strokeStyle = 'rgba(230,230,240,.5)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(738, 540); c.lineTo(760, 300); c.stroke();
+  lit(c, BK(L), c => pivot(c, 440, 460, 0.12, () => manP(c, 'lucan', 470, 300, 1, 0.78, { s: 64 })));
+  lit(c, L, c => manP(c, 'orrin', 580, 230, 1, -0.08, { s: 62 }));
+  // Lucan's arms round Orrin's waist
+  lit(c, BK(L), c => { limbS(c, 480, 440, 570, 470, 16, 13); limbS(c, 570, 470, 650, 458, 13, 11); handS(c, 654, 456, -0.2, 1.5); handS(c, 640, 470, -0.1, 1.4); });
+  detailsP(c, 'lucan', 470 + 0.0, 300, 1, 0.78, { closed: 1, s: 64 }, L);
+}, null, 1.45, [540, 370]);
+
+// VIGIL — five men round a fire, each himself: Lucan poking the fire, Hal huge and bearded, Orrin with the
+// ledger, Ilyas in profile with his tail and spectacles, Jas lying back on an elbow
+DEF.vigil.zoom = 1.35; DEF.vigil.zc = [505, 410];
+DEF.vigil.fig = c => {
+  const L = { dark: '#100a0c', warm: '#ffb066', wo: [0, 3], cool: '#6a78a8', co: [0, -2] };
+  const Ll = Object.assign({}, L, { wo: [2.6, 2] }), Lr = Object.assign({}, L, { wo: [-2.6, 2] });
+  // Jas, far right, lying back on an elbow, head tipped back
+  lit(c, Lr, c => {
+    shape(c, [T(700, 480), T(712, 420), T(770, 398), T(840, 430), T(880, 520, 1), T(680, 520, 1)]); c.fill();
+    limbS(c, 790, 420, 836, 470, 14, 12); legSeated(c, 760, 500, 700, 450, 640, 512, 40);
+    head(c, 770, 352, 46, -1, -0.45, { hair: 'jas' });
+  });
+  glowLocal(c, 770 + 0.25 * 46, 352 + 0.6 * 46, 5, '#ffd070');
+  // Lucan, far left, in profile, poking the fire with a stick
+  lit(c, Ll, c => {
+    manP(c, 'lucan', 238, 326, 1, 0.16, { s: 48 });
+    limbS(c, 262, 420, 308, 466, 13, 11); handS(c, 312, 468, 0.5, 1.2);
+    legSeated(c, 220, 520, 300, 470, 350, 522, 44);
+  });
+  c.strokeStyle = '#100a0c'; c.lineWidth = 4; c.beginPath(); c.moveTo(306, 462); c.lineTo(462, 520); c.stroke();
+  c.strokeStyle = 'rgba(255,176,102,.7)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(306, 466); c.lineTo(462, 523); c.stroke();
+  glowLocal(c, 460, 520, 6, '#ffb050');
+  detailsP(c, 'lucan', 238, 326, 1, 0.16, { s: 48 }, Ll);
+  // Hal, Orrin and Ilyas shoulder to shoulder
+  lit(c, L, c => {
+    shape(c, [T(310, 640, 1), T(318, 414), T(360, 370), T(420, 366), T(470, 392), T(530, 394), T(580, 386), T(640, 400), T(668, 450), T(676, 640, 1)]); c.fill();
+    headFront(c, 392, 290, 60, -0.04, 'hal', 1);
+    headFront(c, 506, 334, 50, 0.0, 'orrin', 0);
+    head(c, 616, 316, 50, -1, 0.16, { hair: 'ilyas', beard: 'trim' });
+  });
+  detailsP(c, 'ilyas', 616, 316, -1, 0.16, { s: 50 }, L);
+  // the ledger open on Orrin's knees, his pen moving
+  c.fillStyle = '#ead9b6'; shape(c, [T(458, 430, 1), T(504, 420, 1), T(550, 430, 1), T(546, 462, 1), T(504, 454, 1), T(462, 462, 1)]); c.fill();
+  c.strokeStyle = 'rgba(80,60,40,.6)'; c.lineWidth = 1; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(468, 434 + k * 6); c.lineTo(498, 429 + k * 6); c.moveTo(510, 429 + k * 6); c.lineTo(540, 434 + k * 6); c.stroke(); }
+  lit(c, L, c => { limbS(c, 560, 420, 530, 440, 10, 8); handS(c, 526, 440, 2.6, 1.0); });
+  c.strokeStyle = '#100a0c'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(520, 446); c.lineTo(536, 420); c.stroke();
+};
+DEF.vigil.front = (ctx, w, h, t) => { const [x, y, k] = stageXY(w, h, 500, 410 + (548 - 410) * 1.35); fireAt(ctx, x, y, k * 2, t, 1.2); };
+
+// BELL OPEN — larger figure; another's hand closing over his on the rope; names rising as motes
+DEF.bell_open.fig = c => {
+  const L = { dark: '#0a0810', warm: '#fff0c8', wo: [0, -3], cool: '#c8b0ff', co: [-2.5, 0] };
+  c.strokeStyle = '#0a0810'; c.lineWidth = 9; c.beginPath(); c.moveTo(500, 330); c.quadraticCurveTo(506, 400, 498, 560); c.stroke();
+  c.strokeStyle = 'rgba(255,236,190,.65)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(496, 330); c.quadraticCurveTo(502, 400, 494, 560); c.stroke();
+  // Orrin from behind, both hands high on the rope
+  lit(c, L, c => {
+    headBack(c, 486, 452, 40, 0.06, 'orrin');
+    shape(c, [T(436, 520), T(470, 506), T(512, 508), T(544, 524), T(560, 700, 1), T(420, 700, 1)]); c.fill();
+    limbS(c, 450, 522, 486, 444, 13, 10); limbS(c, 530, 524, 510, 430, 13, 10);
+    handS(c, 490, 440, -1.5, 1.25); handS(c, 504, 420, -1.62, 1.25);
+  });
+  // the other's hand closes over his, from the right, warm with the bell's light
+  const L2 = { dark: '#18121c', warm: '#ffe6a8', wo: [0, -3.5], cool: '#ffd890', co: [2.5, 1] };
+  lit(c, L2, c => { limbS(c, 720, 640, 610, 500, 20, 15); limbS(c, 610, 500, 530, 436, 15, 11); handS(c, 528, 432, -2.55, 1.6, 0.6); });
+};
+DEF.bell_open.front = (ctx, w, h, t) => {
+  motes(ctx, w, h, t, 200, '#fff0c8', 26, 0.7, 1.15, 0, 1);
+  motes(ctx, w, h, t * 0.7 + 3, 90, '#bfd4ff', 18, 0.6, 1.0, 0, 1);
+  motes(ctx, w, h, t * 1.3 + 7, 60, '#ffd0e0', 34, 0.5, 0.9, 0, 1);
+};
+
+// ---------------------------------------------------------------- epilogues: warm daylit scenes
+const DAY_L = { dark: '#2a1c1a', warm: '#ffe2b0', wo: [-2.6, -1.6], cool: null };
+function windowLight(c, x, y, w, h, sky) {
+  c.fillStyle = sky; c.fillRect(x, y, w, h);
+  c.strokeStyle = '#3a2618'; c.lineWidth = 8; c.strokeRect(x, y, w, h); c.lineWidth = 4; c.beginPath(); c.moveTo(x + w / 2, y); c.lineTo(x + w / 2, y + h); c.moveTo(x, y + h / 2); c.lineTo(x + w, y + h / 2); c.stroke();
+}
+function shaft(c, x, y, w, len, dx, a) { c.fillStyle = lin(c, x, y, x + dx, y + len, [[0, `rgba(255,236,196,${a})`], [1, 'rgba(255,236,196,0)']]); c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w + dx, y + len); c.lineTo(x + dx, y + len); c.fill(); }
+function skinHand(c, x, y, ang, s, col, scars) {
+  c.save(); c.fillStyle = shade(col, -0.25); c.translate(1.5, 2); handS(c, x, y, ang, s); c.restore();
+  c.fillStyle = col; handS(c, x, y, ang, s);
+  if (scars) { c.strokeStyle = 'rgba(200,110,100,.7)'; c.lineWidth = 1.2; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x - 4 * s + i * 4 * s, y - 3 * s); c.lineTo(x - 1 * s + i * 4 * s, y + 3 * s); c.stroke(); } }
+}
+
+DEF.epi_hal = {
+  zoom: 1.55, zc: [500, 380],
+  bg(c, w, h) {
+    grad(c, w, h, [[0, '#d8bc98'], [0.7, '#c49c74'], [1, '#6a4a30']]);
+    c.save(); toStage(c, w, h);
+    c.fillStyle = '#5a3e2a'; c.fillRect(-300, 60, 1600, 16); for (let x = -200; x < 1300; x += 260) c.fillRect(x, -200, 14, 900);
+    windowLight(c, 120, 120, 150, 170, lin(c, 0, 120, 0, 290, [[0, '#9ab8e0'], [0.6, '#ffc8a0'], [1, '#ffe4b0']]));
+    shaft(c, 120, 130, 150, 420, 260, 0.28);
+    c.restore();
+  },
+  fig(c) {
+    const L = DAY_L;
+    // the family round the table, every chair filled
+    const heads = [['bald', 150, 300, 40, 1], ['orrin', 236, 290, 42, 0], ['hal', 330, 280, 46, 1], ['jas', 420, 296, 40, 0], ['bald', 510, 286, 44, 0], ['lucan', 598, 292, 42, 0], ['ilyas', 686, 284, 42, 1], ['hal', 776, 296, 40, 0], ['orrin', 860, 300, 40, 1]];
+    lit(c, L, c => {
+      shape(c, [T(90, 470, 1), T(110, 360), T(300, 336), T(500, 340), T(700, 336), T(900, 360), T(920, 470, 1)]); c.fill();
+      for (const [hs, x, y, s, b] of heads) headFront(c, x, y, s, (x % 7 - 3) * 0.02, hs, b);
+    });
+    // the long table
+    c.fillStyle = '#8a5a34'; c.fillRect(60, 410, 880, 26); c.fillStyle = '#6a4226'; c.fillRect(60, 436, 880, 14);
+    c.fillStyle = '#f2e8d4'; for (let i = 0; i < 9; i++) { ellipse(c, 150 + i * 90, 414, 20, 5); c.fill(); }
+    c.fillStyle = '#d8a050'; ellipse(c, 500, 404, 40, 12); c.fill(); c.fillStyle = '#fff0c8'; ellipse(c, 492, 400, 16, 4); c.fill();
+    // near edge: two large hands over two scarred ones
+    c.fillStyle = '#7a4c2c'; c.fillRect(300, 470, 400, 40);
+    skinHand(c, 440, 476, -0.1, 2.2, '#efc6a2', 1); skinHand(c, 520, 482, 3.0, 2.2, '#efc6a2', 1);
+    skinHand(c, 432, 470, 0.15, 2.9, '#d8a27c'); skinHand(c, 540, 470, 2.95, 2.9, '#d8a27c');
+  },
+  front(ctx, w, h, t) { motes(ctx, w, h, t, 26, '#fff0d0', 3, 0.45, 1, 0.05, 0.7); },
+};
+
+DEF.epi_jas = {
+  zoom: 1.5, zc: [600, 330],
+  bg(c, w, h) {
+    grad(c, w, h, [[0, '#5a7ab8'], [0.42, '#d8a8b8'], [0.62, '#ffc890'], [0.66, '#ffe0a8'], [0.68, '#c89878'], [1, '#3a4a58']]);
+    const hz = h * 0.66;
+    c.fillStyle = rad(c, w * 0.62, hz, 0, w * 0.5, [[0, 'rgba(255,240,200,.8)'], [1, 'rgba(255,200,150,0)']]); c.fillRect(0, 0, w, h);
+    c.fillStyle = '#fff4d8'; circle(c, w * 0.62, hz - 6, Math.min(w, h) * 0.05); c.fill();
+    c.fillStyle = 'rgba(255,240,200,.45)'; c.beginPath(); c.moveTo(w * 0.6, hz); c.lineTo(w * 0.64, hz); c.lineTo(w * 0.7, h); c.lineTo(w * 0.54, h); c.fill();
+    c.fillStyle = '#4a5a48'; c.fillRect(0, hz - 4, w, 5);
+  },
+  fig(c) {
+    const L = { dark: '#24181a', warm: '#ffd8a0', wo: [2.6, -1.4], cool: null };
+    lit(c, L, c => {
+      // the barge's stern and the tiller
+      shape(c, [T(140, 470, 1), T(820, 470, 1), T(880, 420, 1), T(860, 520, 1), T(160, 540, 1)]); c.fill();
+      c.fillRect(140, 440, 680, 30);
+      limbS(c, 760, 430, 860, 380, 6, 5);
+      // two at the tiller, Jas's arm round Orrin
+      manP(c, 'orrin', 640, 236, 1, -0.06, { s: 52, depth: 4 });
+      manP(c, 'jas', 560, 246, 1, 0.06, { s: 50, depth: 4 });
+      limbS(c, 590, 330, 650, 340, 12, 10); handS(c, 656, 340, 0.1, 1.2);
+      limbS(c, 680, 330, 740, 370, 12, 10); handS(c, 744, 374, -0.4, 1.2);
+    });
+    glowLocal(c, 560 - 0.25 * 50, 246 + 0.5 * 50, 5, '#ffd070');
+    // the ledger open on a crate
+    c.fillStyle = '#5a3a22'; c.fillRect(300, 400, 70, 40);
+    c.fillStyle = '#f0e0c0'; shape(c, [T(296, 400, 1), T(334, 390, 1), T(374, 400, 1), T(370, 410, 1), T(334, 404, 1), T(300, 410, 1)]); c.fill();
+  },
+  front(ctx, w, h, t) {
+    for (let i = 0; i < 16; i++) { const x = ((i * 97 - t * 30) % (w + 100) + w + 100) % (w + 100) - 50, y = h * 0.68 + (i * 37) % (h * 0.25); ctx.fillStyle = 'rgba(255,240,210,.35)'; ctx.fillRect(x, y, 16 + (i % 3) * 10, 1.4); }
+  },
+};
+
+DEF.epi_ilyas = {
+  zoom: 1.4, zc: [500, 360],
+  bg(c, w, h) {
+    grad(c, w, h, [[0, '#e8d4b0'], [0.75, '#c8a880'], [1, '#6a4a30']]);
+    c.save(); toStage(c, w, h);
+    const books = ['#8a3a3a', '#3a5a8a', '#c8a050', '#3a7a5a', '#6a3a7a', '#7a4a32'];
+    for (const x of [60, 760]) { c.fillStyle = '#5a3a24'; c.fillRect(x, 0, 200, 600); for (let r = 0; r < 8; r++) { let bx = x + 8; let k = 0; while (bx < x + 190) { const bw = 8 + (k * 7) % 9; c.fillStyle = books[(r + k) % books.length]; c.fillRect(bx, 20 + r * 72, bw - 1, 60 - (k % 3) * 4); bx += bw; k++; } c.fillStyle = '#3a2416'; c.fillRect(x, 80 + r * 72, 200, 8); } }
+    windowLight(c, 400, 40, 200, 280, lin(c, 0, 40, 0, 320, [[0, '#a8d0f0'], [1, '#fff0d0']]));
+    shaft(c, 400, 60, 200, 440, -60, 0.3);
+    c.restore();
+  },
+  fig(c) {
+    const L = { dark: '#2a1c1a', warm: '#fff0c8', wo: [0, -2.6], cool: null };
+    lit(c, L, c => {
+      manP(c, 'orrin', 380, 296, 1, -0.12, { s: 54 });
+      manP(c, 'ilyas', 622, 290, -1, 0.06, { s: 56 });
+      // Ilyas holds out a piece of toast; Orrin leans in for it
+      limbS(c, 590, 410, 530, 420, 13, 11); limbS(c, 530, 420, 468, 386, 11, 9); handS(c, 462, 384, -2.6, 1.3);
+    });
+    c.fillStyle = '#d8a060'; c.save(); c.translate(452, 374); c.rotate(-0.3); c.fillRect(-12, -9, 22, 18); c.fillStyle = '#f0d090'; c.fillRect(-10, -7, 18, 14); c.restore();
+    detailsP(c, 'ilyas', 622, 290, -1, 0.06, { s: 56 }, L);
+    // breakfast on a book-stacked table
+    c.fillStyle = '#7a5032'; c.fillRect(300, 470, 400, 18);
+    const bc = ['#8a3a3a', '#3a5a8a', '#c8a050', '#3a7a5a'];
+    for (let i = 0; i < 4; i++) { c.fillStyle = bc[i]; c.fillRect(320 + (i % 2) * 6, 450 - i * 12, 80 - i * 6, 11); }
+    for (let i = 0; i < 3; i++) { c.fillStyle = bc[(i + 1) % 4]; c.fillRect(600 - (i % 2) * 6, 456 - i * 12, 72 - i * 4, 11); }
+    c.fillStyle = '#f2eadc'; ellipse(c, 500, 466, 44, 7); c.fill(); c.fillStyle = '#d8a060'; c.fillRect(480, 456, 18, 8);
+    c.fillStyle = '#e8e0d0'; c.fillRect(436, 448, 16, 18); c.fillRect(554, 450, 16, 16);
+  },
+  front(ctx, w, h, t) { motes(ctx, w, h, t, 34, '#fff0d0', 3, 0.45, 1, 0.05, 0.75); },
+};
+
+DEF.epi_lucan = {
+  zoom: 1.45, zc: [470, 400],
+  bg(c, w, h) {
+    grad(c, w, h, [[0, '#f2ece2'], [0.75, '#dcd0c0'], [1, '#8a6a4a']]);
+    c.save(); toStage(c, w, h);
+    // a great arched window over the cloud sea
+    const x = 220, y = 20, ww = 560, wh = 520;
+    c.save(); c.beginPath(); c.moveTo(x, y + wh); c.lineTo(x, y + ww / 2); c.arc(x + ww / 2, y + ww / 2, ww / 2, Math.PI, 0); c.lineTo(x + ww, y + wh); c.closePath(); c.clip();
+    c.fillStyle = lin(c, 0, y, 0, y + wh, [[0, '#7aa0e0'], [0.55, '#f2d8c8'], [1, '#fff4e0']]); c.fillRect(x, y, ww, wh);
+    c.fillStyle = '#a8b4d8'; c.beginPath(); c.moveTo(x, y + wh * 0.62); for (let i = 0; i <= 20; i++) c.lineTo(x + i * ww / 20, y + wh * 0.56 - Math.abs(Math.sin(i * 0.9)) * 60 - (i % 3) * 8); c.lineTo(x + ww, y + wh); c.lineTo(x, y + wh); c.fill();
+    c.fillStyle = '#ffffff'; for (let i = 0; i < 9; i++) { circle(c, x + i * ww / 8, y + wh * 0.74, 40 + (i % 2) * 14); c.fill(); } c.fillRect(x, y + wh * 0.74, ww, wh);
+    c.fillStyle = '#fff6dc'; circle(c, x + ww * 0.72, y + wh * 0.4, 20); c.fill();
+    c.restore();
+    c.strokeStyle = '#8a6a4a'; c.lineWidth = 14; c.beginPath(); c.moveTo(x, y + wh); c.lineTo(x, y + ww / 2); c.arc(x + ww / 2, y + ww / 2, ww / 2, Math.PI, 0); c.lineTo(x + ww, y + wh); c.stroke();
+    c.fillStyle = '#7a5a40'; c.fillRect(x - 30, y + wh - 10, ww + 60, 40);
+    c.restore();
+  },
+  fig(c) {
+    const L = { dark: '#2a2026', warm: '#fff4d8', wo: [0, -2.6], cool: '#ffe8c0', co: [2.4, 0] };
+    lit(c, L, c => {
+      // Orrin sits upright in the window seat; Lucan slouches against him, on purpose, legs along the seat
+      manP(c, 'orrin', 340, 300, 1, 0.1, { s: 52, depth: 4 });
+      // Lucan in front of him, leaning back into his chest, legs stretched along the seat
+      pivot(c, 500, 500, -0.48, () => manP(c, 'lucan', 488, 352, 1, -0.3, { s: 50, depth: 3.0 }));
+      limbS(c, 520, 470, 640, 452, 20, 16); limbS(c, 640, 452, 740, 468, 16, 13);
+      shape(c, [T(736, 456), T(770, 462), T(772, 476, 1), T(734, 478, 1)]); c.fill();
+      limbS(c, 360, 420, 440, 456, 12, 10); handS(c, 446, 458, 0.2, 1.2);
+    });
+  },
+  front(ctx, w, h, t) { motes(ctx, w, h, t, 30, '#fff8e0', 2, 0.4, 1, 0.05, 0.75); },
+};
+
+DEF.epi_none = {
+  zoom: 1.55, zc: [520, 340],
+  bg(c, w, h) {
+    grad(c, w, h, [[0, '#4a2a1c'], [0.7, '#6a3a24'], [1, '#2a160e']]);
+    c.save(); toStage(c, w, h);
+    c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 1; for (let y = -100; y < 700; y += 16) for (let x = ((y / 16) % 2) * 20 - 300; x < 1300; x += 40) c.strokeRect(x, y, 40, 16);
+    c.fillStyle = rad(c, 860, 460, 0, 360, [[0, 'rgba(255,160,60,.7)'], [1, 'rgba(255,110,40,0)']]); c.fillRect(400, 100, 900, 700);
+    windowLight(c, 90, 110, 120, 150, lin(c, 0, 110, 0, 260, [[0, '#a8c4e0'], [1, '#ffe8c0']]));
+    // the beam, small bells hanging from it
+    c.fillStyle = '#3a2214'; c.fillRect(-200, 60, 1400, 26);
+    for (let i = 0; i < 9; i++) { const x = 140 + i * 90, l = 30 + (i % 3) * 14; c.strokeStyle = '#2a1810'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, 86); c.lineTo(x, 86 + l); c.stroke(); c.fillStyle = ['#d8a050', '#c08a4a', '#e8b860'][i % 3]; c.beginPath(); c.moveTo(x - 3, 86 + l); c.bezierCurveTo(x - 12, 88 + l, x - 10, 104 + l, x - 15, 112 + l); c.quadraticCurveTo(x, 116 + l, x + 15, 112 + l); c.bezierCurveTo(x + 10, 104 + l, x + 12, 88 + l, x + 3, 86 + l); c.fill(); }
+    c.restore();
+  },
+  fig(c) {
+    const L = { dark: '#20120e', warm: '#ffb870', wo: [2.8, 0.6], cool: '#ffe0b0', co: [-2, -2] };
+    // six men crowded round a table made for two
+    const heads = [['bald', 330, 300, 52, 1], ['hal', 410, 262, 58, 1], ['lucan', 492, 286, 48, 0], ['orrin', 566, 294, 48, 0], ['jas', 640, 284, 46, 0], ['ilyas', 712, 304, 48, 1]];
+    lit(c, L, c => {
+      shape(c, [T(260, 520, 1), T(270, 380), T(340, 352), T(420, 336), T(500, 350), T(580, 352), T(650, 346), T(730, 366), T(780, 400), T(790, 520, 1)]); c.fill();
+      for (const [hs, x, y, s, b] of heads) headFront(c, x, y, s, (x % 5 - 2) * 0.03, hs, b);
+    });
+    c.fillStyle = '#7a4a2a'; c.fillRect(420, 430, 180, 16); c.fillStyle = '#5a3420'; c.fillRect(436, 446, 8, 60); c.fillRect(576, 446, 8, 60);
+    c.fillStyle = '#e8dcc4'; for (const x of [444, 480, 516, 552, 584]) { c.fillRect(x, 414, 14, 16); }
+    c.fillStyle = '#3a3a40'; ellipse(c, 512, 420, 14, 10); c.fill();
+  },
+  front(ctx, w, h, t) { const [x, y, k] = stageXY(w, h, 860, 470); const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 240 * k * (0.95 + 0.05 * Math.sin(t * 3)), '#ff8a30', 0.35); ctx.globalCompositeOperation = pc; motes(ctx, w, h, t, 18, '#ffa048', 20, 0.6, 1, 0.3, 0.8); },
 };

@@ -3,6 +3,7 @@
 // stops the game from booting. `A` (art), `audio` and `D` (battle data) are live objects:
 // call sites always go through them, so a later successful reload is picked up.
 
+import { markTrack } from './meta.js';
 const noop = () => {};
 
 // ---------- art ----------
@@ -37,7 +38,7 @@ export const A = { ...artFallback };
 const audioImpl = { init: noop, music: noop, sfx: noop, setVolumes: noop, bellNote: noop, hush: noop };
 export const audio = {
   init(...a) { return safe(() => audioImpl.init(...a)); },
-  music(...a) { return safe(() => audioImpl.music(...a)); },
+  music(...a) { if (a[0]) markTrack(a[0]); return safe(() => audioImpl.music(...a)); },
   sfx(...a) { return safe(() => audioImpl.sfx(...a)); },
   setVolumes(...a) { return safe(() => audioImpl.setVolumes(...a)); },
   bellNote(...a) { return safe(() => audioImpl.bellNote(...a)); },

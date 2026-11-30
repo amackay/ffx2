@@ -373,6 +373,7 @@ export function settingsPanel() {
     slider('Music', 'music'),
     slider('Sound', 'sfx'),
     tog('Auto-battle', 'auto', 'Your party fights sensibly on its own.'),
+    tog('Skip read text', 'skipRead', 'Lines you have read before, in any playthrough, flick past; new lines and choices stop.'),
   );
   return wrap;
 }

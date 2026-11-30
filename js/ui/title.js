@@ -6,6 +6,28 @@ import { el, html, button, layer, fadeInstant, fade, bellIcon, escapeHtml, guard
 import { pushHandler, onFirstGesture } from '../core/input.js';
 import { openSaveMenu, settingsPanel, CHAPTERS, confirmBox } from './menu.js';
 import { FAST, TOUCH } from '../core/view.js';
+import { meta, hasAnything } from '../core/meta.js';
+import { settings, saveSettings } from '../core/state.js';
+import { openKeepsakes, ENDINGS } from './keepsakes.js';
+
+// New Game confirmation: warns about the autosave, and after a first ending offers to skip read text.
+function newGameBox(hasSave, offerSkip, onGo) {
+  const lay = layer('sub-modal modal', 85);
+  const box = el('div', 'panel pick-box confirm newgame-box');
+  const parts = [html('p', '', hasSave ? 'Begin a new pilgrimage? Your saves are kept, but the autosave will be overwritten as you play.' : 'Walk the road again?')];
+  if (offerSkip) {
+    const t = button('', 'toggle-row' + (settings.skipRead ? ' on' : ''), () => { settings.skipRead = !settings.skipRead; saveSettings(); t.classList.toggle('on', settings.skipRead); });
+    t.innerHTML = '<span class="tick"></span><span>Skip what I\'ve already read<small>new lines and every choice still stop</small></span>';
+    parts.push(t);
+  }
+  parts.push(el('div', 'go-row', [button('Begin anew', 'primary', () => { close(); onGo(); }), button('Cancel', 'ghost', () => close())]));
+  box.append(...parts);
+  lay.append(box);
+  const ready = guardLayer(lay), nav = navHandler(box, ready);
+  const pop = pushHandler(a => { if (a === 'cancel' || a === 'menu') { close(); return true; } return nav(a) || 'block'; });
+  requestAnimationFrame(() => box.querySelector('.btn.primary')?.focus({ preventScroll: true }));
+  function close() { pop(); lay.remove(); }
+}
 
 export function runTitle() {
   return new Promise(resolve => {
@@ -21,14 +43,16 @@ export function runTitle() {
     onFirstGesture(() => audio.music('title'));
     const lay = layer('title-layer', 30);
     const bells = Array.from({ length: 7 }, (_, i) => `<span style="--i:${i}">${bellIcon(true)}</span>`).join('');
-    const logo = html('div', 'logo', `<div class="logo-bells">${bells}</div><h1 class="logo-t">Seven Bells <span>North</span></h1><div class="logo-sub">one road · five men · seven bells</div>`);
+    const done5 = ENDINGS.map(e => meta.routes.includes(e[0]));
+    const pips = done5.some(Boolean) ? `<div class="end-pips" title="${done5.filter(Boolean).length} of 5 endings">${done5.map((d, i) => `<i class="${d ? 'on' : ''}" title="${d ? ENDINGS[i][1] : '?'}"></i>`).join('')}</div>` : '';
+    const logo = html('div', 'logo', `<div class="logo-bells">${bells}</div><h1 class="logo-t">Seven Bells <span>North</span></h1><div class="logo-sub">one road · five men · seven bells</div>${pips}`);
     const menu = el('div', 'title-menu');
     const latest = latestSlot();
     const items = [];
     const go = v => { audio.sfx('confirm'); cleanup(); resolve(v); };
     const newGame = button('New Game', 'tbtn' + (latest ? '' : ' primary'), () => {
-      if (!latest) return go({ newGame: true });
-      confirmBox('Begin a new pilgrimage? Your saves are kept, but the autosave will be overwritten as you play.', 'Begin anew', () => go({ newGame: true }));
+      if (!latest && !meta.routes.length) return go({ newGame: true });
+      newGameBox(!!latest, meta.routes.length > 0, () => go({ newGame: true }));
     });
     if (latest) {
       const m = readSlot(latest).meta;
@@ -36,6 +60,7 @@ export function runTitle() {
       items.push(newGame);
       items.push(button('Load', 'tbtn', async () => { const s = await openSaveMenu('load'); if (s) go({ load: s }); }));
     } else items.push(newGame);
+    if (hasAnything()) items.push(button('Keepsakes', 'tbtn keepsakes-btn', () => openKeepsakes()));
     items.push(button('Settings', 'tbtn', () => openSettings()));
     items.forEach((b, i) => { b.style.animationDelay = (300 + i * 90) + 'ms'; menu.append(b); });
     const foot = html('div', 'title-foot', TOUCH ? 'Tap to begin · the bell button opens the menu on the road' : 'Click or press Enter · Esc opens the menu on the road');

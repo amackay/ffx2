@@ -4,6 +4,7 @@
 import { A } from '../core/deps.js';
 import { G } from '../core/state.js';
 import { view } from '../core/view.js';
+import { markCg } from '../core/meta.js';
 
 const CAMP_BY_CHAPTER = { 1: 'camp_fens', 2: 'camp_lanthorn', 3: 'camp_stair', 4: 'camp_hushed', 5: 'camp_mouth' };
 const NO_FIGURE = new Set(['narrator']);
@@ -33,6 +34,7 @@ let cgMod = null, cgTried = false, cgId = null, cgShownAt = 0, cgPrev = null, cg
 export async function setCg(id) {
   if (id && !cgMod && !cgTried) { cgTried = true; try { cgMod = await import('../art/cg.js'); } catch (e) { console.warn('[stage] art/cg.js not available yet'); } }
   if (id && (!cgMod || typeof cgMod.drawCG !== 'function' || (Array.isArray(cgMod.CG_IDS) && !cgMod.CG_IDS.includes(id)))) { console.warn('[stage] unknown cg', id); id = null; }
+  if (id) markCg(id);
   if (id === cgId) return;
   if (cgId) { cgPrev = cgId; cgHiddenAt = performance.now(); }
   cgId = id || null; cgShownAt = performance.now();
