@@ -188,6 +188,7 @@ export default {
     { music: 'boss' },
     { battle: 'boss_ossian' },
     { music: 'sorrow' },
+    { costume: { ossian: 'dirty' } },
     { pose: { ossian: 'kneel' } },
     { nar: 'The grey that came out of him hangs above the bell like smoke under a ceiling. Ossian kneels on the iron, breathing hard: an old man in a white robe that has got dirty.' },
     { say: 'ossian', e: 'closed', t: 'Do you know what the Precentor\'s office is, my son? Under the office. The part nobody writes down.' },

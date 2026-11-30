@@ -37,7 +37,7 @@ const BG = new Set(await tryImp('js/art/backdrops.js', m => m.BACKDROP_IDS,
 const CGS = new Set(await tryImp('js/art/cg.js', m => m.CG_IDS,
   ['chair', 'kiss_hal', 'kiss_jas', 'kiss_ilyas', 'kiss_lucan', 'eve_hal', 'eve_jas', 'eve_ilyas', 'eve_lucan', 'vigil', 'bell_open', 'epi_hal', 'epi_jas', 'epi_ilyas', 'epi_lucan', 'epi_none']));
 const POSES = new Set(['idle', 'sit', 'kneel', 'down']);
-const COSTUMES = new Set(['plain', 'shirt']);
+const COSTUMES = new Set(['plain', 'shirt', 'dirty']);
 const MUSIC = new Set(await tryImp('js/audio/score.js', m => Object.keys(m.TRACKS), FALLBACK_TRACKS));
 const SFX = new Set(await tryImp('js/audio/sfx.js', m => Object.keys(m.SFX), FALLBACK_SFX));
 const ITEMS = await tryImp('js/data/items.js', m => m.ITEMS, null);

@@ -81,7 +81,7 @@ Commands are plain objects:
                                           //   value null resets to idle; all poses reset on a bg change
 {close:true} / {close:false}              // Orrin and the principal other figure stand/sit shoulder to shoulder (and back)
 {costume:{hal:'plain'}} / {costume:{hal:null}}  // a costume variant for a figure (art id '<look>_<costume>', e.g. hal_plain,
-                                          //   lucan_shirt, edric_plain); falls back to the plain look if art lacks it; lasts
+                                          //   lucan_shirt, edric_plain, ossian_dirty; via art's figureFor); falls back to the plain look if art lacks it; lasts
                                           //   across {bg} cuts until set to null or the top-level scene ends
 ```
 Expressions (all portraits must support): `neutral, smile, soft, grin, sad, angry, surprised, wry, hurt, shy, determined, closed` (closed = eyes closed).

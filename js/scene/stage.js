@@ -97,7 +97,9 @@ const known = id => (A.FIGURE_IDS || A.PORTRAIT_IDS || []).includes(id);
 function figureId(look) {
   const base = look === 'edric_whole' ? 'edric' : look;
   const c = costumes[look] || costumes[base];
-  if (c) { for (const id of [`${look}_${c}`, `${base}_${c}`]) if (known(id)) return id; }
+  if (!c) return look;
+  if (typeof A.figureFor === 'function') { const id = A.figureFor(look, c); if (id && id !== look) return id; const id2 = A.figureFor(base, c); if (id2 && id2 !== base) return id2; }
+  for (const id of [`${look}_${c}`, `${base}_${c}`]) if (known(id)) return id;
   return look;
 }
 // looks that are enemies (the First Ringer…) rather than people: drawn with drawEnemy, scaled to fit
