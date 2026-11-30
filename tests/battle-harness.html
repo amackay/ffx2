@@ -71,12 +71,16 @@ async function go() {
 document.getElementById('go').onclick = go;
 if (!qs.has('idle')) go();
 // ?selftest=swap : swap a reserve in through the real menu and check he is drawn (and the bench man is not).
-if (qs.get('selftest') === 'swap') (async () => {
+// ?selftest=swapdown : first knock a line man down, then swap him out for a reserve.
+if (/^swap/.test(qs.get('selftest') || '')) (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (let i = 0; i < 100 && !document.querySelector('.bt-cbtn'); i++) await sleep(100);
   await sleep(400);
+  let downName = null;
+  if (qs.get('selftest') === 'swapdown') { const bb = window.__battle.battle; const cur = bb.current(); const v = bb.activeHeroes().find(h => h !== cur); v.hp = 0; v.st = {}; downName = v.name; await sleep(300); }
   const btn = [...document.querySelectorAll('.bt-cbtn')].find(b => b.textContent.trim() === 'Swap'); btn.click(); await sleep(400);
-  document.querySelector('.bt-clist .bt-cbtn').click(); await sleep(1200);
+  const rows = [...document.querySelectorAll('.bt-clist .bt-cbtn')];
+  (downName ? rows.find(r => r.textContent.includes('for ' + downName)) : rows[0]).click(); await sleep(1200);
   const b = window.__battle.battle, drawn = window.__battle.drawn();
   const line = b.activeHeroes().map(h => h.uid), bench = b.reserves().map(h => h.uid);
   const ok = line.every(u => drawn.includes(u)) && bench.every(u => !drawn.includes(u));

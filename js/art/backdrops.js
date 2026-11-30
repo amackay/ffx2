@@ -4,7 +4,8 @@ import { TAU, rng, hashStr, mix, shade, rgba, makeCanvas, glow, glowSprite, elli
 
 export const BACKDROP_IDS = ['title', 'caldmere', 'caldmere_square', 'foundry', 'fens', 'fens_shrine', 'lanthorn', 'archive',
   'stair', 'highchoir', 'hushed', 'hushed_shrine', 'mouth', 'lastbell', 'camp', 'night_sky', 'epilogue_dawn',
-  'camp_fens', 'camp_lanthorn', 'camp_stair', 'camp_hushed', 'camp_mouth'];
+  'camp_fens', 'camp_lanthorn', 'camp_stair', 'camp_hushed', 'camp_mouth',
+  'farmhouse', 'threshold', 'reading_room', 'choir_office', 'brandt_kitchen', 'barge_deck', 'foundry_home'];
 export const GROUND_Y = h => h * 0.78;
 
 const TW = 1600;          // tile width of every parallax layer (logical px)
@@ -1583,5 +1584,299 @@ SCENES.camp_mouth = {
     { live: campGlow('#ff9a48', 1) },
     foreLayer('#04050a', 'rocks'),
     { live: liveParticles({ n: 24, vx: 2, vy: -5, col: '#b8e8ff', r: 1, p: 0.8, sway: 10, a: 0.5, glow: 1, fade: 1, yMin: 0.25, yMax: 0.8 }) },
+  ]
+};
+
+// ---------------------------------------------------------------- dialogue rooms
+// Composed relative to the screen (fixed, cached at w x h) so the place reads at any aspect ratio;
+// the floor always meets the ground line where the speakers stand.
+const room = (env, draw) => ({ fixed: true, p: 0, top: env.gy, bottom: env.h - env.gy, draw });
+function floorBoards(c, env, top, bot, a = '#6a4a30', b = '#3a2618', plank = 26) {
+  c.fillStyle = vgrad(c, top, bot, a, b); c.fillRect(0, top, env.w, bot - top);
+  c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1;
+  for (let y = top + 6, k = 0; y < bot; y += 7 + k * 1.6, k++) { c.beginPath(); c.moveTo(0, y); c.lineTo(env.w, y); c.stroke(); }
+  for (let x = 0; x < env.w; x += plank * 3) { c.beginPath(); c.moveTo(x, top); c.lineTo(x + (x - env.w / 2) * 0.4, bot); c.stroke(); }
+}
+function flagstones(c, env, top, bot, a, b, R) {
+  c.fillStyle = vgrad(c, top, bot, a, b); c.fillRect(0, top, env.w, bot - top);
+  c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1.2;
+  let y = top, row = 0;
+  while (y < bot) { const hh = 8 + row * 4; c.beginPath(); c.moveTo(0, y); c.lineTo(env.w, y); c.stroke(); for (let x = (row % 2) * 30; x < env.w; x += 50 + row * 12) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + (x - env.w / 2) * 0.05, y + hh); c.stroke(); } y += hh; row++; }
+}
+function windowFrame(c, x, y, w, h, frame, glass, arch) {
+  c.fillStyle = glass;
+  c.beginPath(); if (arch) { c.moveTo(x, y + h); c.lineTo(x, y + w / 2); c.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, y + h); } else c.rect(x, y, w, h); c.closePath(); c.fill();
+  c.strokeStyle = frame; c.lineWidth = 6; c.stroke();
+  c.lineWidth = 3; c.beginPath(); c.moveTo(x + w / 2, y + (arch ? 0 : 0)); c.lineTo(x + w / 2, y + h); c.moveTo(x, y + h * 0.55); c.lineTo(x + w, y + h * 0.55); c.stroke();
+  c.fillStyle = frame; c.fillRect(x - 8, y + h, w + 16, 7);
+}
+function lightShaft(c, x, y, w, h, dx, col, a) {
+  c.fillStyle = lin(c, x, y, x + dx, y + h, [[0, rgba(col, a)], [1, rgba(col, 0)]]);
+  c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w + dx, y + h); c.lineTo(x + dx, y + h); c.closePath(); c.fill();
+}
+function chair(c, x, b, col, s = 1, back = 1, ang = 0) {
+  c.save(); c.translate(x, b); c.rotate(ang); c.scale(s, s);
+  c.fillStyle = col; c.fillRect(-14, -32, 28, 5); c.fillRect(-13, -27, 3, 27); c.fillRect(10, -27, 3, 27);
+  if (back) { c.fillRect(back > 0 ? 10 : -13, -70, 3, 40); c.fillRect(back > 0 ? 8 : -15, -70, 7, 4); for (let k = 0; k < 3; k++) c.fillRect(back > 0 ? 7 : -12, -62 + k * 10, 6, 2); }
+  c.restore();
+}
+function table(c, x, b, w, top, col, cloth) {
+  c.fillStyle = shade(col, -0.2); c.fillRect(x - w / 2 + 8, b - top, 6, top); c.fillRect(x + w / 2 - 14, b - top, 6, top);
+  c.fillStyle = col; c.fillRect(x - w / 2, b - top - 7, w, 8);
+  if (cloth) { c.fillStyle = cloth; c.beginPath(); c.moveTo(x - w / 2 - 4, b - top - 8); c.lineTo(x + w / 2 + 4, b - top - 8); c.lineTo(x + w / 2 + 2, b - top + 14); c.quadraticCurveTo(x, b - top + 20, x - w / 2 - 2, b - top + 14); c.fill(); }
+}
+
+// FARMHOUSE — a roofless ruin in the Hushed Lands; a table laid for a family, one chair pulled out and empty
+SCENES.farmhouse = {
+  sky(c, env, R) { hushSky(c, env, R); c.fillStyle = 'rgba(60,60,64,.25)'; c.fillRect(0, 0, env.w, env.h); },
+  layers: env => [
+    SCENES.hushed.layers(env)[0],
+    room(env, (c, e, R) => {
+      const { w, gy, h } = e, wallTop = gy - Math.min(300, gy * 0.62);
+      // back wall with a broken top edge and an empty window
+      c.fillStyle = vgrad(c, wallTop, gy, '#8a8a8a', '#6a6a6c');
+      c.beginPath(); c.moveTo(-10, gy + 2); c.lineTo(-10, wallTop + 30);
+      for (let x = 0; x <= w + 10; x += 34) c.lineTo(x, wallTop + 10 + Math.abs(Math.sin(x * 0.03)) * 50 + (R() * 18) + (x > w * 0.4 && x < w * 0.6 ? 60 : 0));
+      c.lineTo(w + 10, gy + 2); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.12)'; for (let y = wallTop + 40; y < gy; y += 16) for (let x = ((y / 16) % 2) * 20; x < w; x += 40) c.strokeRect(x, y, 40, 16);
+      const wx = w * 0.16, ww = Math.min(110, w * 0.18);
+      c.fillStyle = '#a8a8a6'; c.fillRect(wx, gy - 210, ww, 120);
+      c.strokeStyle = '#5a5a5c'; c.lineWidth = 5; c.strokeRect(wx, gy - 210, ww, 120); c.lineWidth = 3; c.beginPath(); c.moveTo(wx + ww / 2, gy - 210); c.lineTo(wx + ww / 2 + 8, gy - 150); c.stroke();
+      // a charred rafter across the open sky
+      c.fillStyle = '#3a3a3c'; c.save(); c.translate(w * 0.62, wallTop + 20); c.rotate(0.22); c.fillRect(-w * 0.5, -6, w, 12); c.restore();
+      // hearth on the left, cold
+      c.fillStyle = '#5a5a5c'; c.fillRect(w * 0.02, gy - 120, 90, 120); c.fillStyle = '#2a2a2c'; c.beginPath(); c.moveTo(w * 0.02 + 18, gy); c.lineTo(w * 0.02 + 18, gy - 60); c.arc(w * 0.02 + 45, gy - 60, 27, Math.PI, 0); c.lineTo(w * 0.02 + 72, gy); c.fill();
+      flagstones(c, e, gy - 6, h, '#7a7a7a', '#3a3a3c', R);
+      // the laid table, right of centre: plates, cups, a jug; the chair pulled out and empty
+      const tx = w * 0.74, tw = Math.min(240, w * 0.4);
+      for (const dx of [-0.36, 0, 0.36]) chair(c, tx + dx * tw, gy - 4, '#5c5c5e', 0.95, 1);
+      table(c, tx, gy - 2, tw, 52, '#6a6a6a', '#b4b2ae');
+      c.fillStyle = '#d4d2ce'; for (const dx of [-0.36, -0.12, 0.12, 0.36]) { ellipse(c, tx + dx * tw, gy - 62, 14, 3.5); c.fill(); }
+      c.fillStyle = '#9a9a9c'; c.fillRect(tx - 6, gy - 80, 12, 18); c.fillRect(tx + tw * 0.24, gy - 72, 7, 10); c.fillRect(tx - tw * 0.24, gy - 72, 7, 10);
+      c.fillStyle = 'rgba(160,170,190,.55)'; ellipse(c, tx + 0.36 * tw, gy - 62, 9, 2.2); c.fill();
+      chair(c, tx - tw * 0.62, gy + 6, '#6e6e70', 1, 1, -0.12);
+      c.fillStyle = 'rgba(0,0,0,.18)'; ellipse(c, tx - tw * 0.62, gy + 8, 22, 4); c.fill();
+    }),
+    { live: liveParticles({ n: 50, vx: 2, vy: 6, col: '#e8e6e2', r: 1.2, p: 0, sway: 8, swayF: 0.4, a: 0.5 }) },
+    { live: liveVignette('#1a1a1c', 0.45) },
+  ]
+};
+
+// THRESHOLD — the Sixth Bell's gate at the Mouth: a vast arch with a bell hung in it, the gorge beyond
+SCENES.threshold = {
+  sky: SCENES.mouth.sky,
+  layers: env => [
+    { live: liveAurora(['#7affc8', '#9ad8ff'], 0.04, 0.45) },
+    { live: liveStars(79, 36, 0.7, '#e8f8ff') },
+    room(env, (c, e, R, items) => {
+      const { w, gy, h } = e;
+      // the gorge seen through the arch: far walls, mist, depth
+      const f = peaks(R, [[3, 50], [8, 20]]);
+      c.fillStyle = vgrad(c, gy - 220, gy, '#121a2c', '#05070c');
+      c.beginPath(); c.moveTo(0, gy); for (let x = 0; x <= w; x += 6) c.lineTo(x, gy - 90 - f(x * 1.3)); c.lineTo(w, gy); c.fill();
+      c.fillStyle = vgrad(c, gy - 70, gy, 'rgba(0,0,0,0)', '#000000'); c.fillRect(0, gy - 70, w, 80);
+      fogBand(c, gy - 60, 26, '#5a7a9a', 0.35);
+      // the vast arch
+      const ax = w / 2, r = Math.min(w * 0.4, gy * 0.46), legT = gy - Math.min(gy * 0.32, 320), pw = Math.max(40, Math.min(70, w * 0.08));
+      c.fillStyle = vgrad(c, legT - r, gy, '#3a4256', '#1a1e2a');
+      c.beginPath(); c.moveTo(ax - r - pw, gy + 4); c.lineTo(ax - r - pw, legT); c.arc(ax, legT, r + pw, Math.PI, 0); c.lineTo(ax + r + pw, gy + 4); c.lineTo(ax + r, gy + 4); c.lineTo(ax + r, legT); c.arc(ax, legT, r, 0, Math.PI, true); c.lineTo(ax - r, gy + 4); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 2;
+      for (let i = 0; i <= 14; i++) { const a = Math.PI + i * Math.PI / 14; c.beginPath(); c.moveTo(ax + Math.cos(a) * r, legT + Math.sin(a) * r); c.lineTo(ax + Math.cos(a) * (r + pw), legT + Math.sin(a) * (r + pw)); c.stroke(); }
+      for (let y = legT; y < gy; y += 34) { c.beginPath(); c.moveTo(ax - r - pw, y); c.lineTo(ax - r, y); c.moveTo(ax + r, y); c.lineTo(ax + r + pw, y); c.stroke(); }
+      c.strokeStyle = 'rgba(154,216,255,.3)'; c.lineWidth = 2; c.beginPath(); c.arc(ax, legT, r + pw, -Math.PI * 0.45, 0); c.lineTo(ax + r + pw, gy); c.stroke();
+      // the bell hung in the apex
+      const bs = Math.min(r * 0.7, 160), by = legT - r + 8;
+      c.strokeStyle = '#0c0e16'; c.lineWidth = 5; c.beginPath(); c.moveTo(ax, legT - r); c.lineTo(ax, by + 6); c.stroke();
+      c.fillStyle = lin(c, ax - bs / 2, 0, ax + bs / 2, 0, [[0, '#2a2418'], [0.35, '#8a6a3a'], [0.55, '#a8844a'], [1, '#1e1a12']]);
+      bellShape(c, ax, by + 6, bs); c.fill();
+      c.strokeStyle = 'rgba(255,230,170,.35)'; c.lineWidth = 1.5; c.beginPath(); ellS(c, ax, by + 6 + bs * 0.92, bs * 0.55, bs * 0.07, 0, 0, Math.PI); c.stroke();
+      items.push({ type: 'pulse', x: ax, y: by + bs * 0.6, r: bs * 1.1, col: '#bfe8ff', sp: 0.7, ph: 0, a: 0.28 });
+      // platform floor
+      flagstones(c, e, gy - 6, h, '#3a4054', '#0a0c14', R);
+    }),
+    { live: liveParticles({ n: 24, vx: 2, vy: -5, col: '#b8e8ff', r: 1, p: 0, sway: 10, a: 0.5, glow: 1, fade: 1, yMin: 0.2, yMax: 0.8 }) },
+  ]
+};
+
+// READING ROOM — the rebuilt Lanthorn Archive in morning light
+SCENES.reading_room = {
+  sky(c, env) { c.fillStyle = lin(c, 0, 0, 0, env.h, [[0, '#4a3226'], [0.7, '#7a5a40'], [1, '#2a1c14']]); c.fillRect(0, 0, env.w, env.h); },
+  layers: env => [
+    room(env, (c, e, R) => {
+      const { w, gy, h } = e;
+      c.fillStyle = vgrad(c, 0, gy, '#e2cfae', '#c8ac84'); c.fillRect(0, 0, w, gy);
+      // tall arched windows with morning sky
+      const n = w > 800 ? 3 : 2, ww = Math.min(120, w * 0.16), wh = Math.min(gy * 0.72, 380);
+      const xs = []; for (let i = 0; i < n; i++) xs.push(w * (i + 0.5) / n - ww / 2);
+      for (const x of xs) windowFrame(c, x, gy - 90 - wh, ww, wh, '#6a4a30', lin(c, 0, gy - 90 - wh, 0, gy - 90, [[0, '#a8d0f0'], [1, '#fff0d0']]), 1);
+      // shelves between windows
+      const books = ['#8a3a3a', '#3a5a8a', '#c8a050', '#3a7a5a', '#6a3a7a', '#7a4a32'];
+      const sx = [0, ...xs.map(x => x + ww), w];
+      for (let i = 0; i < sx.length - 1; i += 1) { const a = (i === 0 ? 0 : xs[i - 1] + ww) + 14, b = (i < xs.length ? xs[i] : w) - 14; if (b - a > 60) shelf(c, (a + b) / 2, gy - 4, b - a, Math.min(gy * 0.85, 420), '#5a3a24', books, R, '#3a2416'); }
+      // light shafts across the room
+      for (const x of xs) lightShaft(c, x, gy - 90 - wh * 0.6, ww, wh * 0.6 + 140, 120, '#fff0c8', 0.22);
+      floorBoards(c, e, gy - 6, h, '#8a6440', '#4a3020');
+      for (const x of xs) { c.fillStyle = 'rgba(255,236,190,.22)'; c.beginPath(); c.moveTo(x + 120, gy); c.lineTo(x + ww + 120, gy); c.lineTo(x + ww + 200, h); c.lineTo(x + 200, h); c.fill(); }
+      // reading table with open books and a lamp, right side
+      const tx = w * 0.8, tw = Math.min(200, w * 0.32);
+      table(c, tx, gy - 2, tw, 54, '#7a5032');
+      c.fillStyle = '#f2ead6'; c.fillRect(tx - 40, gy - 66, 34, 6); c.fillRect(tx - 6, gy - 66, 34, 6);
+      c.fillStyle = '#3a5a8a'; c.fillRect(tx + 40, gy - 72, 26, 10); c.fillStyle = '#8a3a3a'; c.fillRect(tx + 42, gy - 80, 22, 8);
+      c.fillStyle = '#c8a050'; c.fillRect(tx - 70, gy - 90, 4, 28); c.fillStyle = '#ffe8b0'; c.beginPath(); c.moveTo(tx - 80, gy - 90); c.lineTo(tx - 56, gy - 90); c.lineTo(tx - 62, gy - 104); c.lineTo(tx - 74, gy - 104); c.fill();
+      chair(c, tx - tw * 0.55, gy + 2, '#5a3a24', 1, 1);
+    }),
+    { live: liveParticles({ n: 40, vx: 3, vy: 2, col: '#fff0c8', r: 1, p: 0, sway: 10, swayF: 0.5, a: 0.55, glow: 1, fade: 1, yMin: 0.1, yMax: 0.85 }) },
+  ]
+};
+
+// CHOIR OFFICE — a small whitewashed room at the Highchoir: a window onto peaks and cloud, a music stand, a bench
+SCENES.choir_office = {
+  sky(c, env) { c.fillStyle = '#d8cfc4'; c.fillRect(0, 0, env.w, env.h); },
+  layers: env => [
+    room(env, (c, e, R) => {
+      const { w, gy, h } = e;
+      c.fillStyle = vgrad(c, 0, gy, '#f2ece2', '#ddd2c2'); c.fillRect(0, 0, w, gy);
+      c.fillStyle = '#7a5a40'; c.fillRect(0, Math.max(10, gy - 470), w, 12);
+      // the window: peaks above a cloud sea, morning
+      const ww = Math.min(260, w * 0.42), wh = Math.min(260, gy * 0.5), wx = w * 0.36 - ww / 2, wy = gy - 120 - wh;
+      c.save(); c.beginPath(); c.moveTo(wx, wy + wh); c.lineTo(wx, wy + ww / 2); c.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); c.lineTo(wx + ww, wy + wh); c.closePath(); c.clip();
+      c.fillStyle = lin(c, 0, wy, 0, wy + wh, [[0, '#7a9ad8'], [0.6, '#f2d8c8'], [1, '#fff2dc']]); c.fillRect(wx, wy, ww, wh);
+      const pk = peaks(R, [[3, 40], [7, 18]]);
+      c.fillStyle = '#9aa8cc'; c.beginPath(); c.moveTo(wx, wy + wh); for (let x = 0; x <= ww; x += 4) c.lineTo(wx + x, wy + wh * 0.62 - pk(x * 6)); c.lineTo(wx + ww, wy + wh); c.fill();
+      c.fillStyle = '#ffffff'; for (let i = 0; i < 6; i++) { circle(c, wx + i * ww / 5, wy + wh * 0.8, 22 + (i % 2) * 8); c.fill(); }
+      c.fillRect(wx, wy + wh * 0.8, ww, wh);
+      disc(c, wx + ww * 0.75, wy + wh * 0.42, 12, '#fff8e0', '#fff0c0', 50, 0.6);
+      c.restore();
+      c.strokeStyle = '#8a6a4a'; c.lineWidth = 7; c.beginPath(); c.moveTo(wx, wy + wh); c.lineTo(wx, wy + ww / 2); c.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); c.lineTo(wx + ww, wy + wh); c.stroke();
+      c.lineWidth = 3; c.beginPath(); c.moveTo(wx + ww / 2, wy); c.lineTo(wx + ww / 2, wy + wh); c.stroke();
+      c.fillStyle = '#8a6a4a'; c.fillRect(wx - 10, wy + wh, ww + 20, 8);
+      lightShaft(c, wx, wy + wh * 0.3, ww, wh * 0.7 + 150, 90, '#fff4d8', 0.25);
+      // a small bell on a bracket
+      c.fillStyle = '#6a4a30'; c.fillRect(w * 0.9 - 20, gy - 300, 24, 4);
+      c.fillStyle = '#d8a840'; bellShape(c, w * 0.9, gy - 296, 22); c.fill();
+      floorBoards(c, e, gy - 6, h, '#a07a52', '#5a3e26');
+      // bench under the window, music stand at right
+      c.fillStyle = '#7a5434'; c.fillRect(wx - 10, gy - 40, ww * 0.8, 7); c.fillRect(wx, gy - 34, 5, 34); c.fillRect(wx + ww * 0.8 - 26, gy - 34, 5, 34);
+      const mx = w * 0.82;
+      c.strokeStyle = '#3a2a1e'; c.lineWidth = 3; c.beginPath(); c.moveTo(mx, gy); c.lineTo(mx, gy - 100); c.moveTo(mx - 16, gy); c.lineTo(mx, gy - 14); c.lineTo(mx + 16, gy); c.stroke();
+      c.save(); c.translate(mx, gy - 112); c.rotate(-0.25);
+      c.fillStyle = '#3a2a1e'; c.fillRect(-26, -2, 52, 30);
+      c.fillStyle = '#f4ecd8'; c.fillRect(-24, -10, 22, 30); c.fillRect(2, -10, 22, 30);
+      c.strokeStyle = 'rgba(40,30,20,.6)'; c.lineWidth = 0.8; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-22, -4 + k * 6); c.lineTo(22, -4 + k * 6); c.stroke(); }
+      c.restore();
+    }),
+  ]
+};
+
+// BRANDT KITCHEN — a farmhouse kitchen at dawn: long table, several chairs, a hearth, a window
+SCENES.brandt_kitchen = {
+  sky(c, env) { c.fillStyle = '#3a2a22'; c.fillRect(0, 0, env.w, env.h); },
+  layers: env => [
+    room(env, (c, e, R, items) => {
+      const { w, gy, h } = e;
+      c.fillStyle = vgrad(c, 0, gy, '#d8c0a0', '#b89a78'); c.fillRect(0, 0, w, gy);
+      // timber beams
+      c.fillStyle = '#5a3e2a'; for (const y of [Math.max(8, gy - 460), Math.max(30, gy - 300)]) c.fillRect(0, y, w, 14);
+      for (let x = w * 0.1; x < w; x += w * 0.3) c.fillRect(x, 0, 10, gy);
+      // hearth at the left with a low fire and a pot
+      const hx = Math.max(70, w * 0.13);
+      c.fillStyle = '#8a7a6a'; c.fillRect(hx - 70, gy - 170, 140, 170); c.fillRect(hx - 84, gy - 182, 168, 14);
+      c.fillStyle = '#2a1a12'; c.beginPath(); c.moveTo(hx - 46, gy); c.lineTo(hx - 46, gy - 80); c.arc(hx, gy - 80, 46, Math.PI, 0); c.lineTo(hx + 46, gy); c.fill();
+      c.fillStyle = '#ffb050'; c.beginPath(); c.moveTo(hx - 24, gy - 6); c.quadraticCurveTo(hx - 10, gy - 40, hx, gy - 30); c.quadraticCurveTo(hx + 10, gy - 46, hx + 24, gy - 6); c.fill();
+      c.fillStyle = '#2e2a28'; ellipse(c, hx, gy - 52, 20, 14); c.fill(); c.strokeStyle = '#2e2a28'; c.lineWidth = 2; c.beginPath(); c.moveTo(hx, gy - 66); c.lineTo(hx, gy - 120); c.stroke();
+      items.push({ type: 'pulse', x: hx, y: gy - 30, r: 150, col: '#ff9a40', sp: 2.6, ph: 0, a: 0.5 });
+      // window at the right with dawn
+      const wx = w * 0.72, ww = Math.min(130, w * 0.2);
+      windowFrame(c, wx, gy - 290, ww, 150, '#5a3e2a', lin(c, 0, gy - 290, 0, gy - 140, [[0, '#8ab0d8'], [0.6, '#ffc8a0'], [1, '#ffe2a8']]));
+      lightShaft(c, wx, gy - 230, ww, 300, -140, '#ffd8a0', 0.2);
+      // shelf with crockery
+      c.fillStyle = '#5a3e2a'; c.fillRect(w * 0.32, gy - 250, w * 0.26, 6);
+      for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#e8e0d0' : '#6a8ab0'; ellipse(c, w * 0.34 + i * w * 0.04, gy - 262, 9, 11); c.fill(); }
+      flagstones(c, e, gy - 6, h, '#9a8268', '#4a3828', R);
+      // the long table with several chairs behind it
+      const tx = w * 0.56, tw = Math.min(380, w * 0.62);
+      for (let i = 0; i < 5; i++) chair(c, tx - tw * 0.42 + i * tw * 0.21, gy - 30, '#6a4630', 0.9, 1);
+      table(c, tx, gy - 24, tw, 50, '#8a5e3a');
+      c.fillStyle = '#e8dcc4'; for (let i = 0; i < 4; i++) { ellipse(c, tx - tw * 0.3 + i * tw * 0.2, gy - 84, 12, 3); c.fill(); }
+      c.fillStyle = '#c89040'; ellipse(c, tx, gy - 92, 18, 8); c.fill();
+    }),
+  ]
+};
+
+// BARGE DECK — the deck of a river barge at sunrise; reeds slide by on wide water
+SCENES.barge_deck = {
+  sky(c, env, R) {
+    skyGrad(c, env, [[0, '#4a6aa8'], [0.45, '#c8a8c0'], [0.8, '#ffc898'], [0.94, '#ffe0a8'], [1, '#fff0c8']]);
+    disc(c, env.w * 0.3, env.gy * 0.7, 30, '#fff4d8', '#ffd890', 260, 0.6);
+    softClouds(c, env, R, 10, env.gy * 0.2, env.gy * 0.6, '#ffe0d0', 0.35);
+  },
+  layers: env => [
+    { live: liveBirds(5, 'rgba(70,50,60,.6)', 0.4) },
+    room(env, (c, e) => {
+      const { w, gy, h } = e, hz = gy - 120;
+      // wide water to a low far bank
+      c.fillStyle = vgrad(c, hz, gy, '#e8c8a8', '#5a7a88'); c.fillRect(0, hz, w, gy - hz + 4);
+      c.fillStyle = '#5a6a58'; c.fillRect(0, hz - 6, w, 7);
+      c.fillStyle = rgba('#fff0c8', 0.5); c.beginPath(); c.moveTo(w * 0.3 - 16, hz); c.lineTo(w * 0.3 + 16, hz); c.lineTo(w * 0.3 + 60, gy); c.lineTo(w * 0.3 - 60, gy); c.fill();
+    }),
+    { live: (ctx, camX, e, t) => { // reed banks and stakes sliding past
+      const off = t * 22, gy = e.gy;
+      for (let i = Math.floor(off / 40) - 1; i < (off + e.w) / 40 + 2; i++) {
+        const hs = Math.sin(i * 12.9898) * 43758.5453, r = hs - Math.floor(hs);
+        if (r < 0.45) continue;
+        const x = e.w - (i * 40 - off) , base = gy - 116;
+        ctx.strokeStyle = '#4a5a40'; ctx.lineWidth = 2;
+        for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(x + k * 3, base); ctx.quadraticCurveTo(x + k * 3 + 2, base - 14, x + k * 3 + Math.sin(t + i + k) * 2, base - 22 - r * 14); ctx.stroke(); }
+      }
+      for (let i = 0; i < 20; i++) { const x = ((i * 97 - t * 40) % (e.w + 100) + e.w + 100) % (e.w + 100) - 50, y = e.gy - 100 + (i * 37) % 90; ctx.fillStyle = 'rgba(255,240,210,.35)'; ctx.fillRect(x, y, 14 + (i % 3) * 8, 1.2); }
+    } },
+    room(env, (c, e, R, items) => {
+      const { w, gy, h } = e;
+      // the deck: back rail, lantern post, coiled rope, a mast at one side
+      c.fillStyle = '#4a3020'; c.fillRect(0, gy - 54, w, 6); c.fillRect(0, gy - 30, w, 4);
+      for (let x = 20; x < w; x += 70) c.fillRect(x, gy - 54, 6, 50);
+      const mx = w * 0.9;
+      c.fillStyle = '#5a3a24'; c.fillRect(mx - 6, 0, 12, gy); c.strokeStyle = '#7a6040'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(mx, 40); c.lineTo(w * 0.55, gy - 54); c.moveTo(mx, 80); c.lineTo(w + 20, gy - 40); c.stroke();
+      const lx = w * 0.12;
+      c.fillStyle = '#3a2a1a'; c.fillRect(lx - 3, gy - 130, 6, 80); c.fillRect(lx - 3, gy - 130, 22, 4);
+      c.fillStyle = '#2a1e14'; c.fillRect(lx + 10, gy - 126, 14, 4); c.fillStyle = '#ffe0a0'; c.fillRect(lx + 11, gy - 122, 12, 14);
+      items.push({ type: 'lamp', x: lx + 17, y: gy - 115, r: 30, col: '#ffc070', ph: 1 });
+      floorBoards(c, e, gy - 24, h, '#9a7048', '#4a3020', 30);
+      c.fillStyle = '#3a2818'; c.fillRect(0, gy - 26, w, 4);
+      c.strokeStyle = '#b89a6a'; c.lineWidth = 3; for (let k = 0; k < 4; k++) { c.beginPath(); ellS(c, w * 0.8, gy + 30, 26 - k * 5, 8 - k * 1.5, 0, 0, TAU); c.stroke(); }
+    }),
+  ]
+};
+
+// FOUNDRY HOME — Tam's living corner in the foundry: a too-small table, a chair by the window, forge glow
+SCENES.foundry_home = {
+  sky(c, env) { c.fillStyle = '#2a1a14'; c.fillRect(0, 0, env.w, env.h); },
+  layers: env => [
+    room(env, (c, e, R, items) => {
+      const { w, gy, h } = e;
+      c.fillStyle = vgrad(c, 0, gy, '#6a3e2a', '#4a2a1c'); c.fillRect(0, 0, w, gy);
+      c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1; for (let y = 0; y < gy; y += 14) for (let x = ((y / 14) % 2) * 18; x < w; x += 36) c.strokeRect(x, y, 36, 14);
+      // forge archway at the right, glowing
+      const fx = w * 0.86, fw = Math.min(130, w * 0.22);
+      c.fillStyle = '#1a0c08'; c.beginPath(); c.moveTo(fx - fw / 2, gy); c.lineTo(fx - fw / 2, gy - 150); c.arc(fx, gy - 150, fw / 2, Math.PI, 0); c.lineTo(fx + fw / 2, gy); c.fill();
+      c.fillStyle = rad(c, fx, gy - 40, 0, fw, [[0, 'rgba(255,170,70,.9)'], [1, 'rgba(255,110,40,0)']]); c.fillRect(fx - fw, gy - 180, fw * 2, 180);
+      items.push({ type: 'pulse', x: fx, y: gy - 60, r: 220, col: '#ff8a30', sp: 2.1, ph: 0, a: 0.5 });
+      // a window with morning light at the left
+      const wx = w * 0.1, ww = Math.min(110, w * 0.18);
+      windowFrame(c, wx, gy - 270, ww, 140, '#3a2418', lin(c, 0, gy - 270, 0, gy - 130, [[0, '#9ab8d8'], [1, '#ffe8c0']]));
+      lightShaft(c, wx, gy - 220, ww, 260, 120, '#ffe8c0', 0.2);
+      // tools on the wall
+      c.strokeStyle = '#2a1a12'; c.lineWidth = 3; for (let i = 0; i < 4; i++) { const x = w * 0.42 + i * 26; c.beginPath(); c.moveTo(x, gy - 260); c.lineTo(x, gy - 200 + (i % 2) * 14); c.stroke(); }
+      c.fillStyle = '#5a5a60'; c.fillRect(w * 0.42 - 6, gy - 204, 12, 8); c.fillRect(w * 0.42 + 46, gy - 190, 12, 6);
+      floorBoards(c, e, gy - 6, h, '#5a3a26', '#26160e');
+      // the chair by the window and the too-small table with two stools and a kettle
+      chair(c, wx + ww * 0.6, gy + 4, '#6a4428', 1.05, -1);
+      const tx = w * 0.56;
+      table(c, tx, gy - 2, 80, 46, '#7a5232');
+      c.fillStyle = '#5a3a22'; for (const dx of [-56, 56]) { c.fillRect(tx + dx - 12, gy - 30, 24, 5); c.fillRect(tx + dx - 9, gy - 25, 3, 25); c.fillRect(tx + dx + 6, gy - 25, 3, 25); }
+      c.fillStyle = '#3a3a40'; ellipse(c, tx - 12, gy - 62, 11, 9); c.fill(); c.fillRect(tx - 2, gy - 66, 10, 3);
+      c.fillStyle = '#e8dcc4'; c.fillRect(tx + 12, gy - 60, 9, 8);
+    }),
+    { live: liveParticles({ n: 18, vx: -4, vy: -18, col: '#ffa048', r: 1, p: 0, sway: 10, a: 0.8, glow: 1, fade: 1, yMin: 0.3, yMax: 0.78 }) },
   ]
 };

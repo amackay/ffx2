@@ -37,6 +37,8 @@ const LOOK = {
     shirt: '#f0e6d4', coat: '#b87a4a', coat2: '#8a5a34', apron: 1, apronCol: '#ece4d4', coatLen: 0.5, pants: '#5a4030', boots: '#3a2a1e', belt: '#5a3a20', rim: '#ffd8a0' },
 };
 Object.assign(LOOK, {
+  edric_whole: { skin: '#d2a282', sk2: '#a87660', hair: '#5a4c44', hair2: '#2a201a', hairStyle: 'crop', beard: 1, stubble: 1, eye: '#1a1a22', build: 1.05, height: 1.12,
+    shirt: '#d8ccb4', coat: '#d8ccb4', coat2: '#b8aa90', cloak: '#4a5a78', cloak2: '#36435c', coatLen: 0.3, pants: '#5a4a3a', boots: '#3a2a1e', belt: '#4a3424', rim: '#a8c4ff' },
   elder2: { skin: '#7a4c32', sk2: '#57321f', hair: '#ebe6dc', hair2: '#b0aaa0', hairStyle: 'crop', beard: 2, eye: '#1a1410', tall: 0.97, stoop: 1,
     shirt: '#3a2e3a', coat: '#3a2e3a', coat2: '#281e28', robe: 1, coatLen: 1, scarf: '#c08a3a', pants: '#281e28', boots: '#3a2a1e', belt: '#c08a3a', weapon: 'staff', rim: '#ffe8c8' },
   monk2: { skin: '#f0d2ba', sk2: '#c8a08a', hair: '#3a3036', hair2: '#1e181c', hairStyle: 'shaved', hood: '#4a586e', eye: '#1a2a22', build: 0.98, stubble: 1,

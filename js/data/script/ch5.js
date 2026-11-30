@@ -95,7 +95,7 @@ export default {
   ],
 
   mouth_gate: [
-    { bg: 'mouth' },
+    { bg: 'threshold' },
     { music: 'shrine' },
     { nar: 'The Sixth Bell hangs in the gate itself, in a frame of black iron set into the rock. The Threshold: two mouths, one above the other, cast as a pair.' },
     { say: 'orrin', e: 'surprised', t: 'Twin-cast. Two notes from one pour. I\'ve only ever seen drawings.' },
@@ -166,6 +166,7 @@ export default {
     { say: 'ossian', e: 'soft', t: 'Child. Before you do something brave, let me tell you what this country was.' },
     { say: 'ossian', e: 'neutral', t: 'There was a war, long ago. It took every third man. Aurel couldn\'t stand up for grief. The fields went to thistle. Mothers forgot to eat.' },
     { say: 'ossian', e: 'closed', t: 'The first Precentor rang this bell, and they forgot. And then they stood up, and they planted.' },
+    { say: 'ossian', e: 'sad', t: 'Thousands of them, child. That is what the chairs are: one in every house, for the men that war took. The Tolls since are only the Hush coming back to the table for more.' },
     { say: 'ossian', e: 'soft', t: 'Grief is a debt, child. I only asked the world to stop paying it.' },
     { choice: [
       { t: '“It wasn\'t yours to forgive.”', go: 'yours' },
@@ -242,13 +243,14 @@ export default {
     { nar: 'The grey wall at the edge of the world shivers. It goes thin, like fog when the sun gets into it. Behind it there is only sky.' },
     { nar: 'And the note goes south.' },
     { nar: 'Hal is on his knees on the iron with both hands over his mouth.' },
-    { say: 'hal', e: 'hurt', t: 'He\'s taller than me. He taught me to swim in the goat pond. He let me win at stones and lied about it, badly. It runs in the family.' },
+    { say: 'hal', e: 'hurt', t: 'He carried me on his shoulders to see the goats. When I cried he put his hand on the back of my head. He was always laughing.' },
     { say: 'hal', e: 'closed', t: 'Edric.' },
     { nar: 'For the first time, it isn\'t a word off a page.' },
     { bg: 'hushed_shrine' },
     { nar: 'Far south, on the step of a roofless shrine, a tall man in a grey-blue cloak lifts his head.' },
-    { say: 'edric', e: 'surprised', t: 'Hal?' },
+    { say: 'npc', name: 'Edric', look: 'edric_whole', e: 'surprised', t: 'Hal?' },
     { nar: 'He looks down at the cloak round his shoulders. Then he laughs. It\'s a good laugh, and in the Hushed Lands, for the first time in thirty years, it carries.' },
+    { nar: 'All across the grey country, men who have sat quiet by the road for years get to their feet, and look about them, and start walking home.' },
     { if: (G) => !G.flags.hollow_spoke, go: 'fens' },
     { nar: 'By a fallen milestone, a tuner taps his waymarker bell and hears it, flat as anything, and says his own name out loud, in surprise, with a Caldmere accent.' },
     { label: 'fens' },

@@ -5,7 +5,7 @@ import { TAU, mix, shade, rgba, hashStr, ellipse, circle, rng, arcS, ellS, fin, 
 
 export const PORTRAIT_IDS = ['orrin', 'hal', 'jas', 'ilyas', 'lucan', 'ossian', 'tam', 'edric',
   'monk', 'bargeman', 'elder', 'guard', 'scholar', 'innkeep',
-  'elder2', 'monk2', 'scholar2', 'bargeman2', 'guard2', 'innkeep2'];
+  'elder2', 'monk2', 'scholar2', 'bargeman2', 'guard2', 'innkeep2', 'edric_whole'];
 
 // ------------------------------------------------------------------ shape helper
 // P: [[x,y,sharp?],...] closed outline; smooth points become quadratic curves through midpoints.
@@ -115,6 +115,11 @@ def('guard2', { skin: '#c48c6a', sk2: '#98624a', hair: '#9a948e', hair2: '#6a645
 def('innkeep2', { skin: '#c99c72', sk2: '#9e7050', hair: '#1c1614', hair2: '#0a0808', hairHi: '#5a4a44', eye: '#3a2614', browCol: '#141010', browTh: 3.2, browArch: 0.6,
   fw: 32, jw: 27, cw: 10, cy: 153, ey: 91, nose: 1.2, beard: 'moustache', mous: 0.95, mousTh: 0.45, hairF: hairInnkeep2, body: bodyInnkeep2, sw: 92 });
 
+// Edric Brandt, restored: Hal's elder brother, mid-40s, thin from the lost years; greying, kind
+def('edric_whole', { skin: '#d2a282', sk2: '#a87660', hair: '#4a3c34', hair2: '#2a201a', hairHi: '#a8a09a', hair3: '#1a1410', eye: '#5b7fa8', browCol: '#3a2e26', browTh: 4.8, browArch: 0.25,
+  fw: 37, jw: 34, jy: 128, cw: 15, cy: 155, ey: 93, es: 18.5, ew: 19, my: 134, ny: 119, mw: 19, nw: 22, sw: 104, sq: 1, tilt: 0.8, brow: 1.4, age: 1, gaunt: 1,
+  beard: 'short', beardGrey: 1, hairF: hairEdricWhole, body: bodyEdricWhole });
+
 // ------------------------------------------------------------------ main entry
 let _offC = null;
 function _off(px) {
@@ -181,6 +186,7 @@ function draw(c, ch, E, blink, t) {
   if (ch.freckles) freckles(c, ch, cx);
   if (ch.soot) { c.fillStyle = 'rgba(50,34,34,.16)'; ellipse(c, cx - 25, ch.ey + 26, 5, 2, -0.4); c.fill(); }
   if (ch.stubble) stubble(c, ch, cx);
+  if (ch.gaunt) { for (const s of [-1, 1]) { c.fillStyle = rgba(ch.sk2, 0.35); ellipse(c, cx + s * (ch.es + 6), ch.ey + 24, 6, 9, s * 0.2); c.fill(); } }
   c.restore();
   if (ch.beard) beard(c, ch, cx);
   // features
@@ -350,6 +356,7 @@ function beard(c, ch, cx) {
   c.fillStyle = rgba(ch.hair3 || ch.hair2, 0.9); c.beginPath(); c.moveTo(hx + 8, ch.jy - 8); c.quadraticCurveTo(hx + ch.jw, ch.jy + 4, cx + 4, ch.cy + ext + 4); c.lineTo(210, 210); c.lineTo(210, 90); c.fill();
   c.strokeStyle = rgba(ch.hairHi, 0.4); c.lineWidth = 0.9;
   for (let i = 0; i < 16; i++) { const x = hx - ch.jw + i * ch.jw * 2 / 16; c.beginPath(); c.moveTo(x, ch.jy - 10 + Math.abs(i - 8) * -0.8); c.quadraticCurveTo(x + 2, ch.jy, x + (cx - x) * 0.25, ch.jy + 8 + (b === 'long' ? 20 : 6)); c.stroke(); }
+  if (ch.beardGrey) { c.strokeStyle = rgba('#d8d4cc', 0.55); c.lineWidth = 0.9; const Rg = rng(ch.seed + 9); for (let i = 0; i < 40; i++) { const x = hx - ch.jw + Rg() * ch.jw * 2, y = ch.jy - 8 + Rg() * 30; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 0.8, y + 3); c.stroke(); } }
   c.strokeStyle = rgba(ch.rim, 0.5); c.lineWidth = 2; c.beginPath(); c.moveTo(hx + ch.fw * 0.96, ch.ey + 8); c.lineTo(hx + ch.jw * 0.96, ch.jy); c.lineTo(cx + ch.cw + 4, ch.cy + ext * 0.6); c.stroke();
   c.restore();
 }
@@ -1020,6 +1027,27 @@ function bodyInnkeep2(c, ch) {
   c.fillStyle = '#e8e0d0'; shape(c, [T(hx - 14, 140), T(hx, 150), T(hx + 14, 140), T(hx + 10, 160), T(hx, 168, 1), T(hx - 10, 160)]); c.fill();
   c.fillStyle = '#d8b050'; for (const y of [178, 194, 208]) { circle(c, hx + 8 + (y - 160) * 0.05, y, 1.8); c.fill(); }
   c.strokeStyle = '#c8a050'; c.lineWidth = 1; c.beginPath(); c.moveTo(hx + 20, 184); c.quadraticCurveTo(hx + 34, 192, hx + 44, 186); c.stroke();
+}
+
+function hairEdricWhole(c, ch) {
+  // Hal's cut grown out and untended, grey coming in at the temples
+  hairPaint(c, ch, [T(59, 100, 1), T(55, 72), T(62, 44), T(80, 28), T(104, 24), T(128, 28), T(143, 44), T(148, 68), T(145, 100, 1), T(140, 76), T(133, 62), T(126, 70, 1), T(120, 56), T(106, 55), T(98, 66, 1), T(92, 54), T(78, 57), T(68, 66), T(63, 84)],
+    { under: 60, sx: 94, sy: 64, sr: 34, sheenW: 3, strands: [[90, 32, 86, 44, 84, 56], [110, 30, 112, 44, 108, 56], [126, 36, 132, 48, 132, 62]] });
+  c.strokeStyle = rgba('#d8d2ca', 0.7); c.lineWidth = 1;
+  for (const [x0, y0, x1, y1] of [[62, 70, 60, 92], [66, 62, 63, 88], [140, 66, 143, 92], [136, 62, 140, 86], [84, 34, 78, 50], [112, 30, 116, 48]]) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+}
+function bodyEdricWhole(c, ch) {
+  const hx = 100;
+  // plain borrowed linen, with Hal's grey-blue cloak round his shoulders
+  torso(c, ch, '#d8ccb4', '#b8aa90');
+  c.fillStyle = ch.skin; shape(c, [T(hx - 12, 140, 1), T(hx + 12, 140, 1), T(hx + 4, 164, 1), T(hx - 2, 166, 1)]); c.fill();
+  c.strokeStyle = '#a89a80'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(hx - 14, 140); c.lineTo(hx - 2, 168); c.lineTo(hx + 14, 140); c.stroke();
+  c.fillStyle = '#4a5a78';
+  shape(c, [T(hx - 110, 214, 1), T(hx - 104, 176), T(hx - 70, 152), T(hx - 34, 146), T(hx - 26, 162), T(hx - 44, 200), T(hx - 40, 214, 1)]); c.fill();
+  shape(c, [T(hx + 110, 214, 1), T(hx + 104, 176), T(hx + 70, 152), T(hx + 34, 146), T(hx + 26, 162), T(hx + 40, 200), T(hx + 36, 214, 1)]); c.fill();
+  c.fillStyle = '#36435c'; shape(c, [T(hx + 104, 176), T(hx + 70, 152), T(hx + 34, 146), T(hx + 26, 162), T(hx + 40, 200), T(hx + 36, 214, 1), T(hx + 110, 214, 1)]); c.fill();
+  c.strokeStyle = rgba(ch.rim, 0.5); c.lineWidth = 2; c.beginPath(); c.moveTo(hx + 70, 152); c.quadraticCurveTo(hx + 100, 166, hx + 110, 210); c.stroke();
+  c.fillStyle = '#c8a24a'; circle(c, hx - 32, 160, 5); c.fill(); c.fillStyle = '#f2d890'; circle(c, hx - 33, 159, 2); c.fill();
 }
 
 export { C as PORTRAIT_SPECS };

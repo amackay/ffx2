@@ -132,6 +132,7 @@ export default {
     { say: 'orrin', e: 'neutral', t: 'That was a joke, Warden.' },
     { say: 'hal', e: 'neutral', t: 'I know. It wasn\'t.' },
     { nar: 'The First Bell hangs in the open frame at the top of the tower: the Anvil, broad-shouldered and squat, green at the lip.' },
+    { say: 'hal', e: 'neutral', t: 'The Anvil. The office gives every bell a word. Hers is *Wake*.' },
     { say: 'orrin', e: 'soft', t: 'I poured that clapper. I was fourteen, and so frightened I was sick in the sand pit after.' },
     { say: 'orrin', e: 'neutral', t: 'It\'s still the best thing I\'ve made. Bell\'s hung a hair off true, mind. Most of us are.' },
     { nar: 'The rope is thick as your wrist and smooth with a hundred years of hands. You take it. It burns, a little, the way good rope does.' },

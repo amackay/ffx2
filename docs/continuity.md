@@ -3,18 +3,18 @@
 Canon as it stands in `js/data/script/*.js`. Check new lines against this; run `node tests/lint-script.mjs`.
 
 ## People
-- **Orrin Vael**, 26. Foundry apprentice, Caldmere; raised by **Old Tam Corrow**. Twelve years reading bronze. Poured the Anvil's clapper at 14 (sick in the sand pit after). Burn-scars on both palms; rubs them when he lies (Tam told Hal at the north gate); they ache in the cold. First casting: a copper handbell a quarter-tone flat (only if `cald_tam` was seen: flag `met_tam`). Old flame (Hal and Lucan routes): a carter's son, when Orrin was 17, who told half of Caldmere he tasted of flux; married a glassblower; sends bad wine at midwinter.
+- **Orrin Vael**, 26. Foundry apprentice, Caldmere; raised by **Old Tam Corrow**. Twelve years reading bronze. Poured the Anvil's clapper at 14 (sick in the sand pit after). Burn-scars on both palms; rubs them when he lies (Tam told Hal at the north gate); they ache in the cold. First casting: a copper handbell a quarter-tone flat (only if `cald_tam` was seen: flag `met_tam`). Old flames: Hal's route, a carter's son who kissed him at 17 behind the slag heap and told half of Caldmere he tasted of flux; Lucan's route, a glassblower from Sallow who came for sand one summer and left in autumn, unasked to stay.
 - **Haldane "Hal" Brandt**, 34. Warden 16 years. Mother **Maren Brandt**, Gannet Hill: forty goats named after hedgerow weeds (Bramble, Old Sorrel, Tansy, Tansy's kid "the Problem"), grey plait pinned with a nail, cuts bread toward herself. Hal hung his cloak on her empty chair. Once turned down a ferryman at Gannet Crossing (age 20). Turns his hammer-haft "as though rolling dough", the same gesture Edric makes with a spoon.
-- **Edric Brandt**, Hal's elder brother, the last Toll (30 years ago). Ossian chose him "for his laugh". Laughed the whole way north (Shem the porter, Verger Leck). Friend of Jas's da, who "laughed at my jokes". Hollow at the Fifth Bell, then home.
+- **Edric Brandt**, Hal's elder brother, the last Toll (30 years ago). Ossian chose him "for his laugh". Laughed the whole way north (Shem the porter, Verger Leck). Friend of Jas's da, who "laughed at my jokes". Left when Hal was about 4: Hal's only memories are a four-year-old's (carried on his shoulders to see the goats, a hand on the back of his head, laughing). Hollow at the Fifth Bell, then home; once restored he speaks as `npc` name 'Edric', look `edric_whole`.
 - **Jasko "Jas" Marrow**, 27. Barge-folk. Da (alive, downstream, a tavern in Sallow Reach) owed everyone nine coin, ran from every landing; his loose ledger page bears one name: Edric Brandt, "went north. laughed at my jokes." Jas wears his da's gold earring (since 15). Ex: **Teo**, a bargeman in Sallow Reach.
 - **Ilyas Venn**, 30. Archivist, defrocked after citing the Precentor's sermon of the forty-first year ("a door, not a wall") against the Chapter. First went down to the eighth stair at 19. Teacher: **Brother Aumery**. Mother writes monthly about the weather. Friend: Master Holloway (owes him a pie). Brother Pollard sat down at the hearing.
 - **Lucan Ashby**, 28. First Voice. Taken into the Highchoir at 7 by **Cantor Amyas** (who forgets him at the Fourth Bell). Unpicked his own gold-thread name from the Toll's vestments. Friend **Daved** went home to marry a miller. Plaited Toll rope braids as a novice at 9.
 - **Ossian Maudlin**, Precentor, 60s. Calls everyone "child". Chose two Tolls: Edric and Orrin. Precentors hold every Toll's name.
-- Earlier Tolls named by Ossian: **Aldo Rusk** (the Toll before Edric; sang off-key; Cooper Ness's granda saw him go), Rafe Mace, Tobiah Wren (afraid of horses), Bennet Shaw. Ten Tolls in 300 years.
+- Earlier Tolls named by Ossian: **Aldo Rusk** (the Toll before Edric; sang off-key; Cooper Ness's granda saw him go), Rafe Mace, Tobiah Wren (afraid of horses), Bennet Shaw. Ten Tolls in 300 years. **The chairs:** the first ringing took the war dead (thousands; every third man), which is why every house has an empty chair; the Tolls since are the Hush coming back for more (Ossian says this plainly in last_bell).
 - Minor: Cooper Ness (Caldmere; husband bakes honey-cake); Pell (Thursdays) and Wim (Fridays; laughs like a goose; keeps the Ember's lamp); Dace the lamplighter, lamp 117, husband Corin of Sallow (night barges, cheats at dice); Bram, innkeep of the Lamp and Ledger; Brother Fenn (novice), Shem (porter), Brother Osk (rope-monk); Saul Bittern (hand-talks, catalogues Hollows' tokens); the tuner (a Hollow with a Caldmere accent); Verger Leck (box of twelve braids, eleven left); the Verger-Captain.
 
 ## The bells (Order word / name)
-1 the Anvil, *Wake* (Caldmere) · 2 the Ember, *Keep* (Marrow Fens; lamp in its mouth 300 years) · 3 the Clerk, *Record* (under the Lanthorn Archive) · 4 the Lark, *Rise* (Highchoir) · 5 the Mourner, *Let go* (Hushed Lands; cracked, iron-stapled) · 6 the Threshold, *Close* (gate of the Mouth; twin-cast) · 7 the Last Bell: Order name *the Mercy*, founding name *the Unsaying*.
+Each word is said on screen at its bell (Hal at cald_bell, Wim at fens_bell, Ilyas, narration, Ilyas at the gate). 1 the Anvil, *Wake* (Caldmere) · 2 the Ember, *Keep* (Marrow Fens; lamp in its mouth 300 years) · 3 the Clerk, *Record* (under the Lanthorn Archive) · 4 the Lark, *Rise* (Highchoir) · 5 the Mourner, *Let go* (Hushed Lands; cracked, iron-stapled) · 6 the Threshold, *Close* (gate of the Mouth; twin-cast) · 7 the Last Bell: Order name *the Mercy*, founding name *the Unsaying*.
 Bites: Wim forgets Pell (2); Dace forgets Corin and snuffs the lamp (3); Cantor Amyas forgets a verse and Lucan (4); Hal loses his mother's face, Orrin gives it back (5); Lucan loses the office's first line (6).
 
 ## Objects
@@ -25,7 +25,8 @@ Bites: Wim forgets Pell (2); Dace forgets Corin and snuffs the lamp (3); Cantor 
 - **Jas's guild rate card**: "Toll, north, one way. 25" (if haggled) or 35; burned on Jas's night. He still gives a joking "final prices" at camp5.
 - **"Edric" in charcoal on Orrin's hand**: Hal's route only (night_hal).
 - Ilyas's card on Orrin (Ilyas route); Ilyas's notes with five names (everyone, ch5).
-- Jas's ledger: Orrin's name under Edric's only if `ledger_orrin` (camp1).
+- Jas's ledger: his da's loose page is planted unconditionally in fens_arrive and named again at hush_edric; Orrin's name under Edric's only if `ledger_orrin` (camp1).
+- Hollows: from hush_arrive on, tones and blows *still* them (they sit down, unharmed); at the ringing open they get up and walk home.
 
 ## Who knows what, when
 - Clean token: Orrin sees it (prologue); said aloud only if `lot_spoken`; Ossian admits fixing the lot at mouth_arrive.
@@ -36,5 +37,8 @@ Bites: Wim forgets Pell (2); Dace forgets Corin and snuffs the lamp (3); Cantor 
 ## Gating rules
 - Camp scenes are optional per man; never call back to a camp choice without its flag (`ledger_orrin`, `hal_hands`, `fed_ilyas`, `lucan_taught`).
 - `cald_tam` is optional (`met_tam`, `promised_tam`); the Tam gate scene in cald_bell is not.
-- Optional NPC scenes (lan_npc*, stair_npc*, hush_npc*, mouth_npc1) are not yet placed in areas.js.
+- Ungated Lucan beat before the lock: stair_bell rail scene (`lucan_rail`, +2). hush_arrive walk options: Jas, Ilyas, Lucan, Hal (`walked_hal`), or alone.
+- Each anchor has its own mechanism: Hal says it and so it is true (oath, not memory); Jas shuts the ledger and says it looking at Orrin; Ilyas cites himself as the primary source (recites evidence); Lucan sings it into the office's silent rubric; companions: all four, then Tam.
+- Backdrops: hush_edric `farmhouse`; mouth_gate `threshold`; epilogue interiors `brandt_kitchen`, `barge_deck`, `reading_room`, `choir_office`, `foundry_home` (`epilogue_dawn` only outdoors). Camps keep `{bg:'camp'}` (engine picks the regional variant).
+- Once-only images: "stars go on underneath" (eve_ilyas only); "went home to Caldmere first … letting the heat out" (epi_hal only).
 - Every route scene ends unfaded except `eve_*`, which end on `{fade:'out'}`; camp5 fades back in.

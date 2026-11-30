@@ -63,6 +63,17 @@ async function playScenesUntil(page, stopMode, ms = 90000) {
   }, { stopMode, ms });
 }
 
+// The title ignores input for 350 ms after it appears (ghost-tap guard), so retry the press.
+async function pressTitle(page, name, touch = false) {
+  for (let i = 0; i < 20; i++) {
+    if (await page.evaluate(() => __t.state().mode) !== 'title') return;
+    const b = page.getByRole('button', { name }).first();
+    try { if (touch) await b.tap({ timeout: 1000 }); else await b.click({ timeout: 1000 }); } catch (e) { /* layer leaving */ }
+    await page.waitForTimeout(400);
+  }
+  throw new Error('title button ' + name + ' never took');
+}
+
 async function manualBattle(browser, base, vp) {
   const ctx = await browser.newContext(vp.touch
     ? { viewport: { width: vp.w, height: vp.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }
@@ -74,8 +85,7 @@ async function manualBattle(browser, base, vp) {
   try {
     await page.goto(base);
     await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
-    const ng = page.getByRole('button', { name: 'New Game' });
-    if (vp.touch) await ng.tap(); else await ng.click();
+    await pressTitle(page, 'New Game', vp.touch);
     await playScenesUntil(page);
     await page.evaluate(() => { __t.setAuto(false); __t.walkTo(2440); });
     await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 90000, 'exit');
@@ -111,7 +121,7 @@ async function saveRoundtrip(browser, base) {
     await page.goto(base + '?fast=1');
     await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
     await page.evaluate(() => __t.setAuto(true));
-    await page.getByRole('button', { name: 'New Game' }).click();
+    await pressTitle(page, 'New Game');
     await playScenesUntil(page);
     await page.evaluate(() => __t.walkTo(2440));
     await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 90000, 'caldmere exit');
@@ -166,7 +176,7 @@ async function saveRoundtrip(browser, base) {
     const before = await snap();
     await page.reload();
     await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title after reload');
-    await page.getByRole('button', { name: /Continue/ }).click();
+    await pressTitle(page, /Continue/);
     await until(page, () => __t.state().mode === 'road', null, 20000, 'road after continue');
     const after = await snap();
     ok('save → reload → Continue keeps state', before === after && !errors.length, before === after ? (errors[0] || '') : `before ${before.slice(0, 200)} / after ${after.slice(0, 200)}`);
@@ -183,7 +193,7 @@ async function saveRoundtrip(browser, base) {
     });
     await page.reload();
     await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
-    await page.getByRole('button', { name: /Continue/ }).click();
+    await pressTitle(page, /Continue/);
     await until(page, () => __t.state().mode === 'road' && __t.state().area === 'hushed_road', null, 20000, 'hushed road');
     await page.evaluate(() => __t.walkTo(4440));
     await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 60000, 'hushed exit');
@@ -203,7 +213,7 @@ async function saveRoundtrip(browser, base) {
     });
     await page.reload();
     await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
-    await page.getByRole('button', { name: /Continue/ }).click();
+    await pressTitle(page, /Continue/);
     await until(page, () => __t.state().mode === 'road' && __t.state().area === 'lanthorn_road', null, 20000, 'lanthorn road');
     await page.evaluate(() => __t.walkTo(2100));
     await until(page, () => { const r = __t.state().road; return r && !r.busy && r.near && r.near.type === 'shop'; }, null, 60000, 'lamp-market');

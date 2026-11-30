@@ -155,7 +155,13 @@ export async function runBattle(encId, ctx = {}) {
     // vignette + floor shade
     const g = c2.createLinearGradient(0, feetY - 40, 0, H); g.addColorStop(0, 'rgba(8,8,20,0)'); g.addColorStop(0.35, 'rgba(8,8,20,0.55)'); g.addColorStop(1, 'rgba(6,6,16,0.92)');
     c2.fillStyle = g; c2.fillRect(0, feetY - 40, W, H);
-    if (b.finale) { c2.fillStyle = `rgba(240,210,140,${0.05 + 0.04 * Math.sin(t * 2)})`; c2.fillRect(0, 0, W, H); }
+    if (b.finale) {
+      const fr = b.foes().find(f => f.ai === 'firstringer'); const fx0 = fr ? vis[fr.uid].x : W * 0.7;
+      const rg = c2.createRadialGradient(fx0, feetY * 0.55, 10, fx0, feetY * 0.55, Math.max(W, H) * 0.7);
+      rg.addColorStop(0, `rgba(255,226,150,${0.28 + 0.08 * Math.sin(t * 2.4)})`); rg.addColorStop(0.5, 'rgba(240,200,120,0.10)'); rg.addColorStop(1, 'rgba(240,200,120,0)');
+      c2.fillStyle = rg; c2.fillRect(0, 0, W, H);
+      for (let i = 0; i < 14; i++) { const a = t * 0.3 + i * 0.45; const r = (t * 60 + i * 47) % (W * 0.6); c2.fillStyle = `rgba(255,236,180,${0.5 * (1 - r / (W * 0.6))})`; c2.beginPath(); c2.arc(fx0 + Math.cos(a) * r, feetY * 0.55 + Math.sin(a) * r * 0.5, 2.5, 0, Math.PI * 2); c2.fill(); }
+    }
     // units (back to front)
     const list = b.units.filter(u => (u.side === 'hero' && u.active) || vis[u.uid].alpha > 0.01).sort((a, c) => vis[a.uid].y - vis[c.uid].y);
     const cur = b.current();
@@ -468,7 +474,7 @@ export async function runBattle(encId, ctx = {}) {
         case 'spawn': { const u = b.unit(e.uid); vis[u.uid].alpha = 1; sfx('bell'); refreshAll(); await wait(300); break; }
         case 'steal': { const u = b.unit(e.target); const p = center(u); const txt = e.item ? `Lifted: ${ITEMS[e.item].name}` : (e.empty ? 'Nothing to lift' : 'Missed the purse'); try { A.spawnFx('number', p.x, p.y - 40, { text: txt, color: e.item ? '#ffe07a' : '#c9d3e8', small: true }); } catch (er) { /* */ } sfx(e.item ? 'coin' : 'miss'); await wait(400); break; }
         case 'drop': break;
-        case 'phase': { shakeT = 0.8; flashT = 0.6; sfx('bigbell'); await wait(600); break; }
+        case 'phase': { shakeT = 0.8; flashT = 0.9; sfx('bigbell'); hint('finale', '<b>The bell has cracked.</b> Orrin\'s MP and Resonance are full, and <b>✦ Open Peal</b> is in his command list. Ring it.'); await wait(900); break; }
         case 'weak': refreshPlates(); break;
         case 'expose': { const u = b.unit(e.uid); const p = center(u); try { A.spawnFx('sparkle', p.x, p.y, {}); A.spawnFx('number', p.x, p.y - 80, { text: { broken: 'ARMOR BROKEN!', wardcrack: 'WARD CRACKED!', grounded: 'GROUNDED!', stilled: 'STILLED!' }[e.status], color: '#ffd27a', big: true }); } catch (er) { /* */ } shakeT = 0.2; sfx('crit'); refreshAll(true); await wait(350); break; }
         case 'flee': banner('Away down the road!', 'info', 900); await wait(500); break;
@@ -597,6 +603,7 @@ export async function runBattle(encId, ctx = {}) {
         { label: L.duet && L.duet.usable ? 'Duet' : 'Resonance', cls: (L.res?.usable || L.duet?.usable) ? 'glow' : '', disabled: !(L.res?.usable || L.duet?.usable),
           on: () => { if (L.duet?.usable && L.res?.usable) pushMenu('res'); else if (L.duet?.usable) finish({ type: 'duet', target: 'all' }); else chooseTarget(u, L.res.target, L.res.targets, { type: 'res' }); },
           desc: resSk ? `<b>${esc(resSk.name)}</b>: ${esc(resSk.desc)} ${L.duet?.usable ? `<br><b>${esc(SKILLS[L.duet.id].name)}</b> is ready.` : ''}<br><i>${esc(CHARS[u.id].resRule)}</i> (${Math.round(u.resonance)}%)` : '' },
+        ...(L.skills.find(x => x.id === 'peal_open' && x.usable) ? [{ label: '✦ Open Peal', cls: 'glow finale', on: () => finish({ type: 'skill', skill: 'peal_open', target: 'all' }), hover: { type: 'skill', skill: 'peal_open', target: 'all' }, desc: `<b class="bt-dname">The Open Peal</b> <span class="bt-dspd">· free, once</span><br>${esc(SKILLS.peal_open.desc)}` }] : []),
         { label: 'Flee', sub: '', disabled: !L.flee, on: () => finish({ type: 'flee' }), desc: L.flee ? 'Always works. No reward.' : 'There is no running from this.' },
       ];
     } else if (top.kind === 'skills') {
