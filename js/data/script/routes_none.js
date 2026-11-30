@@ -86,11 +86,13 @@ export default {
     { say: 'orrin', e: 'wry', t: "The bottom's the best part. It's where it got hottest." },
     { say: 'jas', e: 'grin', t: "That's founder for “you've burned it, and I love you all.”" },
     { say: 'orrin', e: 'wry', t: "It's founder for “eat it.”" },
+    { cg: 'morning_none' },
     { nar: "Five bowls. Hal holds his and doesn't start. You think he's going to say grace." },
     { say: 'hal', e: 'soft', t: "Edric." },
     { nar: "He still has it from the night. He says it like a man checking a pocket, and it's there, and he eats." },
     { nar: "Jas writes in the ledger with his bowl on his knee. *Breakfast. Terrible. Five.* Then, after some thought, *Six.* Nobody asks him who the sixth is." },
     { nar: "It's the worst porridge in Aurel. Everyone has seconds." },
+    { cg: null },
   ],
 
   banter_none: [

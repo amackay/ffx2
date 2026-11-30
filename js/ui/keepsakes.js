@@ -26,6 +26,9 @@ const CG_TITLES = {
   eve_hal: 'The Eve, with Hal', eve_jas: 'The Eve, with Jas', eve_ilyas: 'The Eve, with Ilyas', eve_lucan: 'The Eve, with Lucan',
   vigil: 'Vigil', bell_open: 'Rung Open', chair: 'The Empty Chair',
   epi_hal: 'After, with Hal', epi_jas: 'After, with Jas', epi_ilyas: 'After, with Ilyas', epi_lucan: 'After, with Lucan', epi_none: 'After, All of Us',
+  hands_lanthorn: 'Are You Afraid?', lucan_fall: 'The Iced Rail', cloak_edric: 'So It Isn\'t Empty',
+  morning_hal: 'The Heel of the Loaf', morning_jas: 'He Was Still There', morning_ilyas: 'Insufficient Data', morning_lucan: 'You Look Chosen', morning_none: 'Six',
+  heart3_ilyas: 'Good Morning, Ilyas', heart3_jas: 'In the Margin',
 };
 
 let cgMod = null;

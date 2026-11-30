@@ -96,7 +96,10 @@ export function installDriver(route) {
       const sig = JSON.stringify([s.mode, s.scene, s.dialogue && s.dialogue.text, s.choices && s.choices.length, s.road && s.road.x, s.road && s.road.busy, s.area, s.battle, s.puzzle]);
       if (sig !== D.lastSig) { D.lastSig = sig; D.lastChange = now; }
       else if (now - D.lastChange > 120000) return { status: 'fail', msg: `stalled 120s in state ${JSON.stringify(s).slice(0, 700)}` };
-      if (s.mode !== D.lastMode) { if (s.mode === 'battle') st.battles++; D.lastMode = s.mode; }
+      if (s.mode !== D.lastMode) {
+        if (s.mode === 'battle') { st.battles++; const enc = T.battle().enc; if (/^boss_/.test(enc) && window.__sbnDump) D.logs.push(`BOSS ${enc} state ${JSON.stringify({ party: T.G.party, chars: T.G.chars, inv: T.G.inv, route: T.G.route })}`); }
+        D.lastMode = s.mode;
+      }
       if (s.mode === 'title') { if (st.lines > 0) return { status: 'fail', msg: 'returned to title without reaching credits' }; return null; }
       if (s.choices && s.choices.length) {
         const best = s.choices.map(o => ({ o, sc: score(o) })).sort((a, b) => b.sc - a.sc || a.o.i - b.o.i)[0].o;
@@ -194,6 +197,8 @@ async function main() {
       else await page.click('text=New Game').catch(() => {});
       if (await page.evaluate(() => window.__t.state().mode !== 'title')) break;
     }
+    await page.evaluate(d => { window.__sbnDump = d; }, !!process.env.SBN_DUMP);
+    if (process.env.SBN_DIFF) await page.evaluate(d => { window.__t.settings.difficulty = d; }, process.env.SBN_DIFF); // e.g. SBN_DIFF=stern to exercise the retry path
     await page.evaluate(installDriver, route);
     let res;
     for (;;) {

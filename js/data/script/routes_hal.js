@@ -81,12 +81,14 @@ export default {
     { say: 'orrin', e: 'wry', t: 'Your mother does that. You told me it was dangerous.' },
     { say: 'hal', e: 'neutral', t: 'It is. She\'s cut herself eleven times. I never have.' },
     { say: 'hal', e: 'neutral', t: 'She says careful is for people with time. I\'ve always had time.' },
+    { cg: 'morning_hal' },
     { nar: 'He gives you the heel, which is the best part, and keeps the end crust, which is the worst. He has done this every morning since Caldmere. You only noticed on the Stair.' },
     { nar: 'The charcoal on the back of your hand has smudged in the night. Half of it is on his cloak. He takes your hand and turns it to the grey light.' },
     { say: 'hal', e: 'closed', t: 'Edric.' },
     { say: 'orrin', e: 'soft', t: 'You didn\'t ask.' },
     { say: 'hal', e: 'neutral', t: 'No. I read it. I\'ll have to ask by noon. I\'ll ask you.' },
     { nar: 'He doesn\'t let go of the hand. He goes on eating his crust with the other one, as if this were an ordinary way to have breakfast, and for him it now is.' },
+    { cg: null },
     { nar: 'Jas comes over, close enough to be heard, with the look of a man who has been saving something since the middle watch.' },
     { say: 'jas', e: 'grin', t: 'I had the watch. I saw nothing. I\'ve written down that I saw nothing. In detail.' },
     { say: 'hal', e: 'neutral', t: 'You saw me put my cloak on him.' },
@@ -96,6 +98,7 @@ export default {
     { say: 'hal', e: 'soft', t: 'Yes. I\'d rather.' },
     { nar: 'He puts it back round you and settles it there, the way he settles it over a chair at home, so it won\'t be empty.' },
     { say: 'hal', e: 'neutral', t: 'Eat your bread. Then the bell.' },
+    { cg: null },
   ],
 
   banter_hal: [

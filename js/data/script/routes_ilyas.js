@@ -68,6 +68,7 @@ export default {
     { music: null },
     { fade: 'in' },
     { nar: "Ilyas has fallen asleep sitting up against a stone, pen in hand, spectacles halfway down his nose. The soup bowl in his lap is empty. He ate all of it. You check twice." },
+    { cg: 'morning_ilyas' },
     { nar: "On his knee lies a new index card. He got one line onto it before sleep took him." },
     { nar: "*VAEL, Orrin. Insufficient data. Ongoing.*" },
     { nar: "You ease the pen out of his fingers. He wakes at once, the way he wakes in libraries: already arguing." },
@@ -77,6 +78,7 @@ export default {
     { say: 'ilyas', e: 'wry', t: "I'm not ill. I'm being efficient. Arguing about bread takes longer than eating it. I've done the sums. I should have done them years ago." },
     { say: 'ilyas', e: 'neutral', t: "You gave me your share last night. I noticed. I'm not doing anything about it yet. I'm noting it." },
     { say: 'orrin', e: 'wry', t: "Noted." },
+    { cg: null },
     { nar: "His hair has come out of its string in the night. He ties it back, badly. Then he holds the string out to you without looking, and lets you do it again." },
     { nar: "It takes longer than it needs to. Neither of you hurries." },
     { nar: "Jas wanders over, close enough to be heard, eating something from somebody else's pack." },
@@ -87,6 +89,7 @@ export default {
     { nar: "Jas goes away to tell Hal. Ilyas turns the card over on his knee and adds a second line, in very small letters, with his arm curled round it like a boy at his lessons." },
     { say: 'orrin', e: 'neutral', t: "What did you put?" },
     { say: 'ilyas', e: 'soft', t: "Further research required." },
+    { cg: null },
   ],
 
   banter_ilyas: [

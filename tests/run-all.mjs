@@ -62,6 +62,9 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: Math.min(PARALLEL, ROUTES.length) }, worker));
+// balance drift: defeats each route suffered (retried; a route fails only on the same fight lost 3 times)
+const drift = ROUTES.map(rt => { const r = results.find(x => x.label === rt); const m = r && r.out.match(/defeats=(\d+)( \[[^\]]*\])?/); return `${rt}:${m ? m[1] + (m[2] || '') : '?'}`; });
+console.log('defeats per route — ' + drift.join('  '));
 const failed = results.filter(r => r.code !== 0);
 console.log(failed.length ? `\n${failed.length} FAILED: ${failed.map(f => f.label).join(', ')}` : `\nall ${results.length} passed`);
 process.exit(failed.length ? 1 : 0);

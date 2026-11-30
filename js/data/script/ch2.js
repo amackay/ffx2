@@ -225,6 +225,7 @@ export default {
     { nar: 'Out on the black river, a barge-lamp slows, and drifts, and waits a long time in the dark before it finds the landing.' },
     { nar: 'The others walk on. Hal waits on the canal side of you, between you and the water.' },
     { bg: 'lanthorn' },
+    { cg: 'hands_lanthorn' },
     { say: 'hal', e: 'neutral', t: 'Are you afraid?' },
     { choice: [
       { t: '“Yes.”', aff: { hal: 1 }, route: 'hal', go: 'yes' },
@@ -242,6 +243,7 @@ export default {
     { say: 'hal', e: 'neutral', t: 'When you are, I\'ll be on this side.' },
     { label: 'end' },
     { fade: 'out' },
+    { cg: null },
     { card: ['Chapter Three', 'The Stair of Saints'] },
     { area: 'stair_road', x: 100 },
   ],

@@ -69,12 +69,14 @@ export default {
     { fade: 'in' },
     { nar: 'You wake because someone is breathing in your ear. In the Hushed Lands it\'s the only way anyone can wake you.' },
     { say: 'jas', e: 'soft', t: 'Morning. Don\'t panic. It\'s me. I\'m in your ear on purpose.' },
+    { cg: 'morning_jas' },
     { nar: 'He\'s lying on his front with the ledger open under his chin and the pencil where it fell last night. There\'s ash in his curls. His face hasn\'t been arranged yet.' },
     { say: 'orrin', e: 'neutral', t: 'Read me today\'s.' },
     { say: 'jas', e: 'wry', t: 'It\'s barely today. I\'ve only got the one line.' },
     { say: 'jas', e: 'closed', t: '“Day twenty-three. Woke up. He was still there.”' },
     { say: 'orrin', e: 'soft', t: 'That\'s all of it?' },
     { say: 'jas', e: 'neutral', t: 'It\'s a very good line. I\'ve been lying here admiring it for an hour.' },
+    { cg: null },
     { nar: 'He reaches over and picks the ash out of your hair a flake at a time, the way he counts coin when he thinks nobody is watching.' },
     { say: 'jas', e: 'neutral', t: 'Breakfast. I\'d quote you a price, but somebody watched me burn my rates. I\'m making them up as I go.' },
     { say: 'jas', e: 'grin', t: 'Porridge, one kiss. Tea, two. Tea\'s dearer. I had to find water in a country that\'s forgotten what it\'s for.' },
@@ -94,6 +96,7 @@ export default {
     { nar: 'He shuts the ledger and tucks it back inside his coat, over his heart, with the page you\'re on still warm.' },
     { say: 'jas', e: 'soft', t: 'Right. I\'ll collect now.' },
     { nar: 'He collects in advance.' },
+    { cg: null },
   ],
 
   banter_jas: [

@@ -79,13 +79,16 @@ export default {
     { say: 'lucan', e: 'neutral', t: "You're holding that spoon like a ladle of bronze. The last two fingers. Loosen them." },
     { say: 'orrin', e: 'wry', t: "It's a spoon, Lucan." },
     { say: 'lucan', e: 'neutral', t: "And you're strangling it." },
+    { cg: 'morning_lucan' },
     { nar: "He reaches over and moves your fingers, one at a time, the way he set your grip on the rope at the foot of the Stair. Then he doesn't take his hand back." },
     { nar: "Later he catches sight of himself in the polished head of your bell-hammer, and goes rigid with horror." },
     { say: 'lucan', e: 'surprised', t: "My hair. I look like a novice who's lost a bet." },
     { say: 'orrin', e: 'soft', t: "You look chosen." },
     { say: 'lucan', e: 'shy', t: "…Chosen and dishevelled. The office has no rubric for it." },
     { say: 'lucan', e: 'wry', t: "I'll write one. It'll be very short. It'll mostly be this." },
+    { cg: null },
     { nar: "He leaves his hair exactly as it is. He wears it like that all the way to the shrine, and when Jas opens his mouth, Lucan looks at him until he shuts it." },
+    { cg: null },
   ],
 
   banter_lucan: [

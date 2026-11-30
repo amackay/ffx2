@@ -320,7 +320,7 @@ function torsoDraw(c, L, hipX, hipY, shX, shY, sw, hw, lean, P) {
   // belt / sash
   c.fillStyle = L.sash || L.belt; c.fillRect(hipX - hw - 1, hipY - 8, hw * 2 + 2 + belly * 0.6, L.sash ? 7 : 4);
   if (L.sash) { c.fillStyle = shade(L.sash, -0.15); const sw2 = S(P.cloak * 6) * 3; shape(c, [T(hipX - hw, hipY - 6), T(hipX - hw - 6 - sw2, hipY + 16, 1), T(hipX - hw - 1 - sw2, hipY + 18, 1), T(hipX - hw + 4, hipY - 2)]); c.fill(); }
-  if (L.weapon === 'bellhammer') { c.fillStyle = '#c08a4a'; c.fillRect(hipX - 2, hipY - 4, 3, 14); c.fillStyle = '#e09a50'; c.fillRect(hipX - 5, hipY + 9, 9, 6); }
+  if (L.weapon === 'bellhammer') { c.save(); c.translate(hipX - 1, hipY - 6); c.rotate(0.12); bellHammer(c, 0, 16, 0.75); c.restore(); }
 }
 function skirt(c, L, hipX, hipY, legPts, P, back, t) {
   const len = Math.min(L.coatLen * 70, P.sitH === 'sit' ? 16 : P.sitH === 'kneel' ? 34 : 999), f = legPts[1], b = legPts[0];
@@ -473,8 +473,7 @@ function weapon(c, L, p, pb, P, pose, t) {
         c.fillStyle = '#7a4a2a'; c.fillRect(-1.5, -8, 3, 9);
       } else {
         c.rotate(-a - 0.1 + P.wep * 0.3);
-        c.fillStyle = '#5a3a22'; c.fillRect(-1.6, -6, 3.2, 30);
-        c.fillStyle = '#d08a44'; c.fillRect(-7, 20, 14, 9); c.fillStyle = '#f2b46a'; c.fillRect(-7, 20, 14, 2.5);
+        bellHammer(c, -6, 22);
       }
       break;
     }
@@ -483,25 +482,14 @@ function weapon(c, L, p, pb, P, pose, t) {
         // hands resting on the pommel, head grounded in front of him
         c.restore(); c.save(); c.translate((p.wx + pb.wx) / 2, (p.wy + pb.wy) / 2);
         const hl = -(p.wy + pb.wy) / 2;
-        c.fillStyle = '#3a2a20'; c.fillRect(-2.2, -6, 4.4, hl - 4);
-        c.fillStyle = '#c8a24a'; c.fillRect(-3, -8, 6, 4);
-        c.save(); c.translate(0, hl - 8);
-        c.fillStyle = '#8c9cb4'; c.fillRect(-15, -7, 30, 15); c.fillStyle = '#6c7c94'; c.fillRect(-15, 3, 30, 5); c.fillStyle = '#b8c8e0'; c.fillRect(-15, -7, 30, 3);
-        c.fillStyle = '#5a6a84'; c.beginPath(); c.moveTo(15, -5); c.lineTo(22, 0); c.lineTo(15, 6); c.fill();
-        c.restore();
+        warhammer(c, -10, hl - 8, 1);
         break;
       }
       let ang = -a + 0.25;
       if (pose === 'idle' || pose === 'walk') ang = -2.6 + P.wep * 0.15;
       if (pose === 'guard') ang = -1.9;
       c.rotate(ang);
-      c.fillStyle = '#3a2a20'; c.fillRect(-2.2, -20, 4.4, 70);
-      c.fillStyle = '#c8a24a'; c.fillRect(-2.6, -8, 5.2, 4);
-      c.save(); c.translate(0, 48);
-      c.fillStyle = '#8c9cb4'; c.fillRect(-15, -7, 30, 15); c.fillStyle = '#6c7c94'; c.fillRect(-15, 3, 30, 5);
-      c.fillStyle = '#b8c8e0'; c.fillRect(-15, -7, 30, 3);
-      c.fillStyle = '#5a6a84'; c.beginPath(); c.moveTo(-15, -5); c.lineTo(-22, 0); c.lineTo(-15, 6); c.fill();
-      c.restore();
+      warhammer(c, -22, 50, -1);
       break;
     }
     case 'knives': {
@@ -528,7 +516,14 @@ function weapon(c, L, p, pb, P, pose, t) {
         c.fillStyle = '#f2ead6'; c.beginPath(); c.moveTo(-15, -6); c.quadraticCurveTo(-7, -10, 0, -6); c.quadraticCurveTo(7, -10, 15, -6); c.lineTo(15, 5); c.quadraticCurveTo(7, 2, 0, 5); c.quadraticCurveTo(-7, 2, -15, 5); c.fill();
         c.strokeStyle = 'rgba(60,40,80,.4)'; c.lineWidth = 0.8; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-12, -3 + i * 3); c.lineTo(-3, -3 + i * 3); c.moveTo(3, -3 + i * 3); c.lineTo(12, -3 + i * 3); c.stroke(); }
       } else {
-        c.fillStyle = '#4a3a7a'; c.fillRect(-4, -2, 12, 16); c.fillStyle = '#e8e0cc'; c.fillRect(6, -1, 2, 14); c.fillStyle = '#c8a050'; c.fillRect(-4, 4, 12, 2);
+        // a closed, much-used book: leather boards, rounded spine, page block, brass corners and clasp
+        c.fillStyle = '#efe6cf'; c.fillRect(-3, -1, 12, 15);
+        c.strokeStyle = 'rgba(120,100,70,.5)'; c.lineWidth = 0.5; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(8.6, 1 + k * 4); c.lineTo(8.6, 3 + k * 4); c.stroke(); }
+        c.fillStyle = '#3e2e6a'; c.fillRect(-4, -2, 11.5, 17);
+        c.fillStyle = '#2a1e4a'; c.beginPath(); c.moveTo(-4, -2); c.quadraticCurveTo(-6.5, 6.5, -4, 15); c.lineTo(-2, 15); c.lineTo(-2, -2); c.fill();
+        c.fillStyle = '#5a4a8a'; c.fillRect(-2, -2, 9.5, 1.4);
+        c.fillStyle = '#d4a850'; c.fillRect(5.5, -2, 2, 2); c.fillRect(5.5, 13, 2, 2); c.fillRect(6.5, 5, 3.5, 3);
+        c.strokeStyle = '#d4a850'; c.lineWidth = 0.7; c.strokeRect(0, 2, 4.5, 7);
       }
       break;
     }
@@ -563,6 +558,56 @@ function weapon(c, L, p, pb, P, pose, t) {
       break;
     }
   }
+  c.restore();
+}
+
+// Orrin's founder's hammer: a short ash handle and a bronze head cast in the shape of a little bell
+function bellHammer(c, y0, yh, s = 1) {
+  c.save(); c.scale(s, s);
+  c.fillStyle = '#6a4a2e'; c.fillRect(-1.7, y0, 3.4, yh - y0); c.fillStyle = '#8a6440'; c.fillRect(-1.7, y0, 1, yh - y0);
+  c.fillStyle = '#3a2418'; c.fillRect(-2.1, y0, 4.2, 9);
+  c.save(); c.translate(0, yh);
+  c.fillStyle = '#b0742e'; c.beginPath(); c.moveTo(-3, -2); c.lineTo(3, -2); c.lineTo(4, 2); c.lineTo(-4, 2); c.fill();
+  c.fillStyle = '#d08a44'; c.beginPath(); c.moveTo(-9, -4); c.quadraticCurveTo(-10, 0, -9, 5); c.lineTo(9, 7); c.quadraticCurveTo(10, 0, 9, -6); c.closePath(); c.fill();
+  c.fillStyle = '#9a5e28'; c.beginPath(); c.moveTo(-9, 2); c.lineTo(9, 3.6); c.lineTo(9, 7); c.lineTo(-9, 5); c.fill();
+  c.fillStyle = '#f6c27a'; c.fillRect(-8.5, -3.6, 17, 1.4);
+  c.fillStyle = '#ffe2a8'; c.fillRect(8, -5, 1.6, 11);
+  c.restore(); c.restore();
+}
+// Hal's war-hammer, drawn along +y from the pommel (y0) to the head (yh). faceDir: which side the striking
+// face is on (+1 = +x). A wrapped grip, an ash haft with grain, bronze collar bands, a flared striking face
+// and a tapered peen, with bevel highlights and a few scuffs of wear.
+export function warhammer(c, y0, yh, faceDir = 1) {
+  const f = faceDir;
+  // haft
+  c.fillStyle = '#6a4a2e'; c.fillRect(-2.4, y0, 4.8, yh - y0);
+  c.fillStyle = '#8a6440'; c.fillRect(-2.4, y0, 1.4, yh - y0);
+  c.strokeStyle = 'rgba(40,24,14,.55)'; c.lineWidth = 0.6; c.beginPath(); c.moveTo(0.6, y0 + 4); c.lineTo(0.9, yh - 6); c.stroke();
+  // pommel cap and leather grip wrap
+  c.fillStyle = '#a8842e'; c.fillRect(-3.4, y0 - 3, 6.8, 4); c.fillStyle = '#e8c870'; c.fillRect(-3.4, y0 - 3, 6.8, 1.2);
+  c.fillStyle = '#3a2418'; c.fillRect(-3, y0 + 1, 6, 24);
+  c.strokeStyle = 'rgba(200,160,110,.45)'; c.lineWidth = 0.8;
+  for (let k = 0; k < 8; k++) { const y = y0 + 2 + k * 3; c.beginPath(); c.moveTo(-3, y + 2.4); c.lineTo(3, y); c.stroke(); }
+  // langet strap down the haft under the head
+  c.fillStyle = '#7a8496'; c.fillRect(-1.2, yh - 22, 2.4, 16);
+  c.save(); c.translate(0, yh);
+  // socket collar with two bronze bands
+  c.fillStyle = '#6c788c'; c.fillRect(-6, -10, 12, 20);
+  c.fillStyle = '#b8902e'; c.fillRect(-6.6, -10, 13.2, 3); c.fillRect(-6.6, 7, 13.2, 3);
+  c.fillStyle = '#f0d07a'; c.fillRect(-6.6, -10, 13.2, 1); c.fillRect(-6.6, 7, 13.2, 1);
+  // striking face side: a block that flares to a broad, bevelled face
+  c.fillStyle = '#8a97ab';
+  c.beginPath(); c.moveTo(6 * f, -8); c.lineTo(19 * f, -8); c.lineTo(23 * f, -11); c.lineTo(26 * f, -11); c.lineTo(26 * f, 11); c.lineTo(23 * f, 11); c.lineTo(19 * f, 8); c.lineTo(6 * f, 8); c.closePath(); c.fill();
+  c.fillStyle = '#5a6680'; c.beginPath(); c.moveTo(6 * f, 4); c.lineTo(19 * f, 4); c.lineTo(23 * f, 6); c.lineTo(26 * f, 6); c.lineTo(26 * f, 11); c.lineTo(23 * f, 11); c.lineTo(19 * f, 8); c.lineTo(6 * f, 8); c.closePath(); c.fill();
+  c.fillStyle = '#c8d4e6'; c.beginPath(); c.moveTo(6 * f, -8); c.lineTo(19 * f, -8); c.lineTo(23 * f, -11); c.lineTo(26 * f, -11); c.lineTo(26 * f, -9); c.lineTo(23 * f, -9); c.lineTo(19 * f, -6); c.lineTo(6 * f, -6); c.closePath(); c.fill();
+  c.fillStyle = '#dfe8f4'; c.fillRect(f > 0 ? 25 : -27, -10, 2, 20);
+  // the peen: tapering to a blunt wedge
+  c.fillStyle = '#7a879c';
+  c.beginPath(); c.moveTo(-6 * f, -7); c.lineTo(-18 * f, -4); c.lineTo(-25 * f, -1.5); c.lineTo(-25 * f, 1.5); c.lineTo(-18 * f, 4); c.lineTo(-6 * f, 7); c.closePath(); c.fill();
+  c.fillStyle = '#b8c4d8'; c.beginPath(); c.moveTo(-6 * f, -7); c.lineTo(-18 * f, -4); c.lineTo(-25 * f, -1.5); c.lineTo(-18 * f, -2.4); c.lineTo(-6 * f, -4.6); c.closePath(); c.fill();
+  // wear: scuffs on the face, a nick on the peen
+  c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(21 * f, -3); c.lineTo(24 * f, -1); c.moveTo(20 * f, 2); c.lineTo(23 * f, 3.5); c.stroke();
+  c.strokeStyle = 'rgba(30,36,50,.6)'; c.beginPath(); c.moveTo(-14 * f, -4.6); c.lineTo(-15 * f, -2.6); c.stroke();
   c.restore();
 }
 
