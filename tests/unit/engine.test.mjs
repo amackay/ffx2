@@ -271,3 +271,18 @@ test('identical foes get distinguishing labels', () => {
   const names = b.foes().map(f => f.name);
   assert.deepEqual(names, ['Grey Stray A', 'Grey Stray B']);
 });
+
+test('encounter lead: the man who claims the fight starts on the line', () => {
+  const b = battleFromGame('boss_choirkite', mkG(['orrin', 'hal', 'jas', 'ilyas', 'lucan'], 8), makeRng(2));
+  assert.ok(b.activeHeroes().some(h => h.id === 'lucan'));
+  assert.equal(b.activeHeroes().length, 3);
+});
+
+test('difficulty scales foes; bells\' favour softens blows', () => {
+  const G = mkG(['orrin', 'hal'], 5);
+  const hp = d => battleFromGame('boss_fenwarden', JSON.parse(JSON.stringify(G)), makeRng(1), { difficulty: d }).foes()[0].mhp;
+  assert.ok(hp('gentle') < hp('standard') && hp('standard') < hp('stern'));
+  const b = battleFromGame('fens_1', JSON.parse(JSON.stringify(G)), makeRng(1), { favour: true });
+  const b0 = battleFromGame('fens_1', JSON.parse(JSON.stringify(G)), makeRng(1));
+  assert.ok(b.heroes()[0].mhp > b0.heroes()[0].mhp);
+});
