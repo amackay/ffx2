@@ -65,7 +65,7 @@ export default {
     { fade: 'out' },
     { cg: null },
     { bg: 'camp' },
-    { music: null },
+    { music: 'morning' },
     { fade: 'in' },
     { nar: "Ilyas has fallen asleep sitting up against a stone, pen in hand, spectacles halfway down his nose. The soup bowl in his lap is empty. He ate all of it. You check twice." },
     { cg: 'morning_ilyas' },

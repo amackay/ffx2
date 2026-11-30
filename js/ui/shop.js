@@ -21,7 +21,7 @@ function offerEquip(id, it) {
   for (const p of who) {
     const cur = G.chars[p][slot] ? (D.ITEMS[G.chars[p][slot]] || null) : null;
     const b = button(`<span class="pi-t"><b>Equip on ${escapeHtml(nameOf(p))} now</b><small>${cur ? 'replaces ' + escapeHtml(cur.name) + (cur.stats ? ' (' + escapeHtml(statTxt(cur)) + ')' : '') : 'nothing equipped there yet'}</small></span>`, 'pick-item' + (p === who[0] ? ' primary' : ''), () => {
-      try { if (D.equip(G, p, id)) { audio.sfx('confirm'); toast(`${nameOf(p)} equips *${it.name}*`); } } catch (e) { console.warn(e); }
+      try { if (D.equip(G, p, id)) { audio.sfx('equip'); toast(`${nameOf(p)} equips *${it.name}*`); } } catch (e) { console.warn(e); }
       close();
     });
     list.append(b);

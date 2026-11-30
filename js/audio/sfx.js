@@ -110,8 +110,22 @@ export const SFX = {
     sweep(c, d, t, 0.06, 'bandpass', 1200, 800, 3, 0.3, 0.002);
   },
   coin: (c, d, w, t) => { bell(c, w, t, 83, 0, 0.4, { decay: 0.6, ratio: 3.5 }); bell(c, w, t + 0.07, 88, 0, 0.45, { decay: 1, ratio: 3.5 }); },
+  // the held route-lock card can now be dismissed: two soft harp notes, a rising fourth, very quiet
+  ready: (c, d, w, t) => { harp(c, w, t, 69, 0, 0.45, { decay: 1.4, bright: 3 }); harp(c, w, t + 0.16, 74, 0, 0.5, { decay: 2, bright: 3 }); },
+  // "the bells' favour" granted: a warm D-major bell chord rolled upward over a low hum and a swell
+  favour: (c, d, w, t) => {
+    bell(c, w, t, 62, 0, 0.45, { decay: 4.5, bright: 0.6, hum: 0.5 });
+    [74, 78, 81].forEach((n, i) => bell(c, w, t + 0.12 + i * 0.11, n, 0, 0.42, { decay: 3.2, bright: 0.7 }));
+    pad(c, w, t + 0.1, 69, 0.9, 0.7, { att: 0.35, rel: 1.4, wave: 'triangle', cut: 1800 });
+  },
+  // equip confirm: a small buckle-clink and a bright pluck
+  equip: (c, d, w, t) => {
+    sweep(c, d, t, 0.05, 'bandpass', 4200, 3000, 4, 0.35, 0.002);
+    bell(c, w, t + 0.01, 88, 0, 0.3, { decay: 0.35, ratio: 3.5, bright: 0.8 });
+    harp(c, w, t + 0.05, 81, 0, 0.5, { decay: 0.7, bright: 4 });
+  },
   page: (c, d, w, t) => { sweep(c, d, t, 0.2, 'bandpass', 2500, 5000, 0.8, 0.22, 0.06); },
 };
 
 // loudness trim per sfx (linear), set from measurement so sfx sit consistently above the music
-export const SFX_GAIN = {bell: 0.87, bigbell: 0.78, step: 14.21, confirm: 1.52, cancel: 1.74, cursor: 5.14, hit: 2.86, slash: 2.89, crit: 1.14, miss: 3.81, flame: 1.76, frost: 0.95, storm: 1.41, tone: 0.83, heal: 0.69, buff: 1.01, debuff: 1.34, down: 1.31, levelup: 0.83, chest: 0.82, save: 0.87, swap: 2.49, resonance: 0.85, peal: 0.78, hush: 2.04, door: 1.38, coin: 1.33, page: 2.17};
+export const SFX_GAIN = {ready: 0.8, favour: 0.9, equip: 1.8, bell: 0.87, bigbell: 0.78, step: 14.21, confirm: 1.52, cancel: 1.74, cursor: 5.14, hit: 2.86, slash: 2.89, crit: 1.14, miss: 3.81, flame: 1.76, frost: 0.95, storm: 1.41, tone: 0.83, heal: 0.69, buff: 1.01, debuff: 1.34, down: 1.31, levelup: 0.83, chest: 0.82, save: 0.87, swap: 2.49, resonance: 0.85, peal: 0.78, hush: 2.04, door: 1.38, coin: 1.33, page: 2.17};

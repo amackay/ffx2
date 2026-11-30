@@ -16,12 +16,21 @@ const lastSfx = {};
 function resume() { try { const r = ctx && ctx.resume && ctx.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* */ } }
 
 const LOOK_VISIBLE = 0.3, LOOK_HIDDEN = 1.6, TICK = 40;
-const lookahead = () => (typeof document !== 'undefined' && document.hidden ? LOOK_HIDDEN : LOOK_VISIBLE);
+// Adaptive lookahead: if the main thread is slow (low-end phone, heavy frames) the gap between timer
+// ticks grows, so we schedule further ahead: 1.5x the worst recent gap + 0.1 s (decaying), 0.3–2 s.
+let lastTick = 0, slowGap = 0;
+const lookahead = () => {
+  if (typeof document !== 'undefined' && document.hidden) return LOOK_HIDDEN;
+  return Math.min(2, Math.max(LOOK_VISIBLE, slowGap * 1.5 + 0.1));
+};
 const curve = (v) => { v = Math.max(0, Math.min(1, +v || 0)); return v * v; };
 
 function tick() {
   if (!ctx) return;
   try {
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (lastTick) { const gap = (nowMs - lastTick) / 1000; slowGap = gap > slowGap ? Math.min(gap, 1.2) : slowGap * 0.995; }
+    lastTick = nowMs;
     const until = ctx.currentTime + lookahead();
     if (cur) cur.pump(until);
     for (let i = old.length - 1; i >= 0; i--) if (old[i].dead < ctx.currentTime) old.splice(i, 1);

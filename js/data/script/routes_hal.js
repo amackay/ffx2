@@ -74,7 +74,7 @@ export default {
     { fade: 'out' },
     { cg: null },
     { bg: 'camp' },
-    { music: null },
+    { music: 'morning' },
     { fade: 'in' },
     { nar: 'You wake warm, which in the Hushed Lands should not be possible. Hal\'s cloak is over you. Hal is not in it.' },
     { nar: 'He is sitting an arm\'s length off in his shirtsleeves, in the cold, cutting bread on his knee. Toward himself.' },

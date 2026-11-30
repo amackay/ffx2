@@ -65,7 +65,7 @@ export default {
     { fade: 'out' },
     { cg: null },
     { bg: 'camp' },
-    { music: null },
+    { music: 'morning' },
     { fade: 'in' },
     { nar: 'You wake because someone is breathing in your ear. In the Hushed Lands it\'s the only way anyone can wake you.' },
     { say: 'jas', e: 'soft', t: 'Morning. Don\'t panic. It\'s me. I\'m in your ear on purpose.' },

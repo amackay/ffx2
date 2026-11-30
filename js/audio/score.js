@@ -626,14 +626,14 @@ export const TRACKS = {
   theme_hal: theme_hal(), theme_jas: theme_jas(), theme_ilyas: theme_ilyas(), theme_lucan: theme_lucan(), victory: victory(), sorrow: sorrow(), ending: ending(),
 };
 
-// Loudness trims (linear), from measured integrated loudness (K-weighted, gated) so that changing
-// track never jumps: everything sits at about -18.5 LUFS on the music bus, except the deliberately
-// quiet hushed (-20.5) and shrine (-20).
+// Loudness trims (linear), from measured integrated loudness (K-weighted, gated), in three tiers so
+// track changes never jump: loud (battle, boss, final, final2) -17 LUFS; most tracks -18.5; quiet
+// (camp, love, sorrow, hushed, shrine) -20.5; morning -22 (under quiet dialogue, below love).
 const TRIM = {
-  title: 1.03, caldmere: 0.97, road_fens: 1.06, lanthorn: 1.21, stair: 1.19, hushed: 1.74,
-  mouth: 1.17, camp: 1.18, love: 0.94, battle: 0.88, boss: 0.88, final: 0.69,
-  final2: 0.79, shrine: 1.58, theme_hal: 1.1, theme_jas: 1.23, theme_ilyas: 1.2, theme_lucan: 0.94,
-  victory: 0.92, sorrow: 0.95, ending: 0.91,
+  title: 1.03, caldmere: 0.97, road_fens: 1.06, lanthorn: 1.21, stair: 1.19, hushed: 1.75,
+  mouth: 1.18, camp: 0.94, love: 0.74, battle: 1.05, boss: 1.04, final: 0.83,
+  final2: 0.94, shrine: 1.5, morning: 1.18, theme_hal: 1.11, theme_jas: 1.23, theme_ilyas: 1.2,
+  theme_lucan: 0.94, victory: 0.92, sorrow: 0.75, ending: 0.91,
 };
 for (const k in TRIM) TRACKS[k].gain = TRIM[k];
 

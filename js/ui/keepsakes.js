@@ -9,7 +9,7 @@ import { pushHandler } from '../core/input.js';
 export const TRACK_TITLES = {
   title: 'Seven Bells North', caldmere: 'The Foundry Town', road_fens: 'Reed-Lamps', lanthorn: "Lamplighters' Round",
   stair: 'The Stair of Saints', hushed: 'Where Sound Goes', mouth: 'The Mouth of the World', camp: 'Kettle On',
-  love: 'Say My Name', battle: 'Hold the Line', boss: 'Bronze and Rust', final: 'The First Ringer', final2: 'Rung Open',
+  love: 'Say My Name', morning: 'Grey Dawn', battle: 'Hold the Line', boss: 'Bronze and Rust', final: 'The First Ringer', final2: 'Rung Open',
   shrine: 'The Bell Waits', theme_hal: 'What Strikes at Him', theme_jas: 'Ink in the Ledger', theme_ilyas: 'Marginalia',
   theme_lucan: 'First Voice', victory: 'Still Standing', sorrow: 'The Empty Chair', ending: 'Every Name Comes Home',
 };

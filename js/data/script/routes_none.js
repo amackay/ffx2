@@ -66,7 +66,7 @@ export default {
     { fade: 'out' },
     { cg: null },
     { bg: 'camp' },
-    { music: null },
+    { music: 'morning' },
     { fade: 'in' },
     { nar: "Somebody decides that five men who haven't slept need breakfast. Nobody agrees who should make it, so all five of you do." },
     { nar: "Out here you have to stand close to be heard. You cook in a knot round one pot, like a council of war with a ladle." },

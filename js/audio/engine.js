@@ -22,12 +22,12 @@ function impulse(ctx, secs, decay, dark) {
   return b;
 }
 
-// soft-clip curve: linear to 0.7, then smoothly approaches 0.98 — a hard guarantee against clipping
+// soft-clip curve: linear to 0.62, then smoothly approaches 0.89 (-1 dBFS) — a hard guarantee against clipping
 function clipCurve() {
   const n = 2048, c = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x);
-    const y = a < 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28);
+    const y = a < 0.62 ? a : 0.62 + 0.27 * Math.tanh((a - 0.62) / 0.27); // ceiling 0.89 = -1 dBFS
     c[i] = Math.sign(x) * y;
   }
   return c;

@@ -226,7 +226,7 @@ export function showCard(lines, ms = 2600, opts = {}) {
     let finished = false;
     const end = () => { if (finished) return; finished = true; pop(); S.advanceFn = null; lay.classList.add('out'); setTimeout(() => { lay.remove(); resolve(); }, 500 / Math.min(TS, 5)); };
     const ready = guardLayer(lay, hold ? (FAST ? 100 : 1500) : undefined);
-    if (hold) setTimeout(() => lay.classList.add('ready'), FAST ? 100 : 1500);
+    if (hold) setTimeout(() => { lay.classList.add('ready'); try { audio.sfx('ready'); } catch (e) { /* no audio */ } }, FAST ? 100 : 1500);
     const pop = pushHandler(a => { if (a === 'confirm') { if (ready()) end(); return true; } return 'block'; });
     lay.addEventListener('click', end);
     S.advanceFn = end;

@@ -119,7 +119,7 @@ export async function runBattle(encId, opts = {}) {
     if (result === 'lose' && !opts.lose) {
       losses++;
       const r = await gameOverMenu(encId, false, losses);
-      if (r === 'favour') { favour = true; restore(snap); continue; }
+      if (r === 'favour') { favour = true; try { audio.sfx('favour'); } catch (e) { /* no audio */ } restore(snap); continue; }
       if (r === 'retry') { restore(snap); try { if (S.retryHook) S.retryHook(G, encId); } catch (e) { /* review-tool hook */ } continue; }
       if (r === 'title') throw new Jump({ title: true });
       if (r && r.load) throw new Jump({ load: r.load });

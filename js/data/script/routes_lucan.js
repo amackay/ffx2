@@ -64,7 +64,7 @@ export default {
     { fade: 'out' },
     { cg: null },
     { bg: 'camp' },
-    { music: null },
+    { music: 'morning' },
     { fade: 'in' },
     { nar: "You wake with a weight on your shoulder. Lucan is asleep against you, mouth a little open, hair everywhere, folded up like a dropped coat." },
     { nar: "He wakes all at once. You watch him remember where he is, and begin to straighten, one vertebra at a time, into the First Voice." },
