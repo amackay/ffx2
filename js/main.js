@@ -89,6 +89,7 @@ async function main() {
     S.ended = false;
     const choice = await runTitle();
     await fade('out', 500);
+    ui.querySelectorAll('.title-layer').forEach(l => l.remove());   // never let the title show through scene one
     try {
       if (choice.newGame) { newGame(); await session({ scene: 'prologue_open' }); }
       else if (choice.load && load(choice.load)) await session({ road: G.area, x: G.x });

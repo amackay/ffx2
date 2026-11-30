@@ -21,7 +21,7 @@ export function runTitle() {
     onFirstGesture(() => audio.music('title'));
     const lay = layer('title-layer', 30);
     const bells = Array.from({ length: 7 }, (_, i) => `<span style="--i:${i}">${bellIcon(true)}</span>`).join('');
-    const logo = html('div', 'logo', `<div class="logo-bells">${bells}</div><h1 class="logo-t">Seven Bells <span>North</span></h1><div class="logo-sub">a pilgrimage in seven rings</div>`);
+    const logo = html('div', 'logo', `<div class="logo-bells">${bells}</div><h1 class="logo-t">Seven Bells <span>North</span></h1><div class="logo-sub">one road · five men · seven bells</div>`);
     const menu = el('div', 'title-menu');
     const latest = latestSlot();
     const items = [];

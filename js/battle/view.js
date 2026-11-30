@@ -95,7 +95,7 @@ export async function runBattle(encId, ctx = {}) {
   const vis = new Proxy({}, { get(o, k) { if (!(k in o) && typeof k === 'string') { const u = b.unit(k); o[k] = { pose: 'idle', poseT: 0, dx: 0, alpha: u && (u.active || u.side === 'foe') ? 1 : 0, flash: 0, x: 0, y: 0, scale: 1, shake: 0 }; } return o[k]; } });
   for (const u of b.units) void vis[u.uid];
   let shakeT = 0, flashT = 0, targetSel = null, hoverUid = null, t0 = performance.now(), last = t0, frameN = 0;
-  let layout = {}, drawnSet = new Set();
+  let layout = {}, drawnSet = new Set(), stilledN = 0;
 
   function computeLayout() {
     const { W, H } = V();
@@ -174,7 +174,7 @@ export async function runBattle(encId, ctx = {}) {
       const v = vis[u.uid];
       if (u.side === 'hero' && !u.active) { v.alpha = Math.max(0, v.alpha - dt * 4); if (v.alpha <= 0) return; }
       if (u.side === 'hero' && u.active && v.alpha < 1) v.alpha = Math.min(1, Math.max(0.05, v.alpha) + dt * 4);
-      if (u.side === 'foe' && u.hp <= 0) v.alpha = Math.max(0, v.alpha - dt * 1.4);
+      if (u.side === 'foe' && u.hp <= 0) v.alpha = Math.max(0, v.alpha - dt * (v.stilled ? 0.6 : 1.4));
       if (v.poseT > 0) { v.poseT -= dt; if (v.poseT <= 0) v.pose = 'idle'; }
       v.dx *= Math.pow(0.002, dt);
       const pose = u.hp <= 0 ? 'down' : (v.pose !== 'idle' ? v.pose : (b.has(u, 'guard') || b.has(u, 'cover') ? 'guard' : 'idle'));
@@ -450,7 +450,12 @@ export async function runBattle(encId, ctx = {}) {
           refreshAll(); await wait(120); break;
         }
         case 'delay': { const u = b.unit(e.uid); const p = center(u); try { A.spawnFx('number', p.x, p.y - 64, { text: 'Delayed', color: '#c6b6ff', small: true }); } catch (er) { /* */ } refreshQueue(); await wait(120); break; }
-        case 'down': { const u = b.unit(e.uid); vis[u.uid].pose = 'down'; sfx('down'); refreshAll(); await wait(300); break; }
+        case 'down': {
+          const u = b.unit(e.uid); vis[u.uid].pose = 'down';
+          if (e.stilled) { vis[u.uid].stilled = true; stilledN++; sfx('bell'); const p = center(u); try { A.spawnFx('sparkle', p.x, p.y, {}); A.spawnFx('number', p.x, p.y - 30, { text: 'Stilled', color: '#d8dde8', small: true }); } catch (er) { /* */ } if (logLines.length) { logLines[logLines.length - 1] += ' <span class="dmg">— stilled</span>'; renderIdle(); } }
+          else sfx('down');
+          refreshAll(); await wait(300); break;
+        }
         case 'revive': { const u = b.unit(e.uid); vis[u.uid].pose = 'idle'; refreshAll(); await wait(200); break; }
         case 'swap': {
           const o = b.unit(e.out), i = b.unit(e.in); sfx('swap');
@@ -514,7 +519,7 @@ export async function runBattle(encId, ctx = {}) {
     let valid = targets;
     if (all) valid = targetType === 'foes' ? b.livingFoes().map(f => f.uid) : b.activeHeroes().filter(h => h.hp > 0).map(h => h.uid);
     if (!valid.length) return;
-    const def = targetType === 'foe' ? (bestFoe(u, action) || valid[0]) : targetType === 'ally' ? lowestAlly() || valid[0] : valid[0];
+    const def = targetType === 'foe' ? (bestFoe(u, action) || valid[0]) : targetType === 'ally' ? (sensibleAlly(u, action) || valid[0]) : valid[0];
     previewAction = { ...action, target: def };
     targetSel = { valid, all, cursor: def, done: tgt => finish({ ...action, target: tgt === 'all' ? 'all' : tgt }), action };
     pushMenu('target', { targetType, all });
@@ -524,6 +529,18 @@ export async function runBattle(encId, ctx = {}) {
     let best = null, bv = -1;
     for (const f of b.livingFoes()) { const v = b.expect(u, f, sk).dmg; if (v > bv) { bv = v; best = f.uid; } }
     return best;
+  }
+  // Sensible default ally: cleanse → the afflicted (the Unnamed first); buffs → someone without it; heals → lowest HP%.
+  function sensibleAlly(u, action) {
+    const sk = action.type === 'item' ? ITEMS[action.item] : b.skillOf(u, action);
+    const line = b.activeHeroes().filter(x => x.hp > 0);
+    if (sk?.cleanse) {
+      const order = ['unnamed', 'hushed', 'slow', 'rust'];
+      for (const st of order) { const h = line.find(x => b.has(x, st)); if (h) return h.uid; }
+    }
+    if (sk && sk.kind === 'buff' && sk.status) { const st = sk.status[0].id; const h = line.filter(x => x !== u && !b.has(x, st)).sort((a, c) => c.str + c.mag - a.str - a.mag)[0]; if (h) return h.uid; }
+    if (sk && sk.mpHeal && !sk.heal) { const h = line.filter(x => x.mmp).sort((a, c) => a.mp / a.mmp - c.mp / c.mmp)[0]; if (h) return h.uid; }
+    return lowestAlly();
   }
   function lowestAlly() { const h = b.activeHeroes().filter(x => x.hp > 0).sort((a, c) => a.hp / a.mhp - c.hp / c.mhp)[0]; return h?.uid; }
 
@@ -741,7 +758,7 @@ export async function runBattle(encId, ctx = {}) {
       const box = el('div', 'bt-results');
       const items = Object.entries(out.items).map(([k, n]) => `<li>${esc(ITEMS[k]?.name || k)} ×${n}</li>`).join('');
       box.innerHTML = `<div class="bt-rpanel"><h2>Victory</h2>
-        <div class="bt-rgrid"><div><span>XP</span><b>${out.xp}</b></div><div><span>Coin</span><b>${out.coin}</b></div>${out.chimes ? `<div><span>Chimes</span><b>+${out.chimes}</b></div>` : ''}</div>
+        ${stilledN ? `<p class="bt-rnote">${stilledN === 1 ? 'One of the forgotten was' : `${stilledN} of the forgotten were`} stilled — gently, and not for ever.</p>` : ''}<div class="bt-rgrid"><div><span>XP</span><b>${out.xp}</b></div><div><span>Coin</span><b>${out.coin}</b></div>${out.chimes ? `<div><span>Chimes</span><b>+${out.chimes}</b></div>` : ''}</div>
         ${items ? `<ul class="bt-ritems">${items}</ul>` : ''}
         <div class="bt-rmen">${(G.party || []).map(id => { const c = G.chars[id]; if (!c) return ''; return `<div class="bt-rman ${ups[id] ? 'up' : ''}"><img src="${portrait(id, 48)}" alt=""><b>${esc(CHARS[id].name)}</b><span>Lv ${c.lv}${ups[id] ? ' ▲' : ''}</span>${ups[id] ? '<em>Level up! +Chime</em>' : ''}</div>`; }).join('')}</div>
         ${canSpend() ? '<p class="bt-rnote">Unspent Chimes: ring new bells on the Carillon (menu) — or let the bells choose.</p><button class="bt-cbtn bt-rspend">Let the bells choose</button>' : ''}

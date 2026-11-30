@@ -8,33 +8,26 @@ import { FAST } from '../core/view.js';
 
 // [kind, text]: h = heading, n = name/line, s = small line, gap = spacer, big = title
 export const CREDITS = [
+  ['s', 'For a friend, who asked for exactly this.'],
+  ['gap'],
   ['big', 'Seven Bells North'],
-  ['s', 'a pilgrimage in seven rings'],
+  ['s', 'one road · five men · seven bells'],
   ['gap'],
-  ['h', 'Written, drawn, scored and wired'],
-  ['n', 'in a single long day and a night'],
-  ['s', 'by a small company of very determined machines'],
+  ['h', 'Walking north'],
+  ['n', 'Orrin Vael, the Toll'],
+  ['n', 'Haldane “Hal” Brandt'],
+  ['n', 'Jasko “Jas” Marrow'],
+  ['n', 'Ilyas Venn'],
+  ['n', 'Lucan Ashby'],
+  ['h', 'And those who waited, and remembered'],
+  ['n', 'Old Tam Corrow'],
+  ['n', 'Edric Brandt'],
+  ['n', 'Precentor Ossian Maudlin'],
   ['gap'],
-  ['h', 'Story & Script'], ['n', 'The Writers\' Table'],
-  ['h', 'Battle & the Carillon'], ['n', 'The Battle Hall'],
-  ['h', 'Portraits, Figures & Skies'], ['n', 'The Lamp Painters'],
-  ['h', 'Music & Bells'], ['n', 'The Founders\' Choir'],
-  ['s', 'every note synthesised in your browser, live'],
-  ['h', 'Roads, Menus & Glue'], ['n', 'The Spine'],
+  ['h', 'Story, art, music and code'],
+  ['n', 'made in one day, for you'],
+  ['s', 'every bell you heard was rung live, in your browser'],
   ['gap'],
-  ['h', 'Starring'],
-  ['n', 'Orrin Vael, the Toll'], ['n', 'Haldane Brandt'], ['n', 'Jasko Marrow'], ['n', 'Ilyas Venn'], ['n', 'Lucan Ashby'],
-  ['s', 'with Old Tam Corrow, Precentor Ossian Maudlin, and Edric, remembered'],
-  ['gap'],
-  ['h', 'Made with'],
-  ['n', 'a canvas, a speaker, and no libraries at all'],
-  ['gap'],
-  ['h', 'Special thanks'],
-  ['n', 'to everyone who ever kept a chair for someone'],
-  ['gap'],
-  ['h', 'For a friend'],
-  ['n', 'who deserved a better game, and a gayer one'],
-  ['gap'], ['gap'],
   ['n', 'Every name comes home.'],
 ];
 
@@ -53,7 +46,9 @@ export function runCredits() {
     const route = G.route && G.route !== 'none' ? G.route : null;
     if (route) roll.append(html('div', 'cr-s', `This road was walked with ${escapeHtml({ hal: 'Hal', jas: 'Jas', ilyas: 'Ilyas', lucan: 'Lucan' }[route])}.`));
     else if (G.route === 'none') roll.append(html('div', 'cr-s', 'This road was walked with all of them.'));
-    roll.append(html('div', 'cr-end', 'Thank you for playing.'));
+    roll.append(el('div', 'cr-gap'));
+    roll.append(html('div', 'cr-s cr-made', 'Made with Claude'));
+    roll.append(html('div', 'cr-end', 'Thank you for walking north.'));
     lay.append(roll);
     const skip = button('Skip', 'tool cr-skip', () => end());
     lay.append(skip);

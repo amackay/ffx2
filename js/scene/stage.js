@@ -23,7 +23,8 @@ export function onBg() { resetCast(); }
 // c = a {say:...} command
 export function onSay(c) {
   if (c.say === 'orrin') { speakerKey = 'orrin'; orrinOn = true; return; }
-  const look = c.say === 'npc' ? (c.look || null) : c.say;
+  let look = c.say === 'npc' ? (c.look || null) : c.say;
+  if (look && A.FIGURE_IDS && !A.FIGURE_IDS.includes(look) && A.FIGURE_IDS.includes(look.replace(/_.*$/, ''))) look = look.replace(/_.*$/, '');
   if (!look || NO_FIGURE.has(look)) { speakerKey = null; return; }
   const key = c.say === 'npc' ? 'npc:' + (c.name || look) : c.say;
   const i = cast.findIndex(m => m.key === key);
@@ -67,12 +68,21 @@ export function drawStage(c, bg, w, h, t) {
   // back-most first
   people.sort((a, b) => (b.back ? 1 : 0) - (a.back ? 1 : 0));
   if (camp) { try { A.drawProp(c, 'campfire', fireX, feet, sc * 0.9, t); } catch (e) { /* */ } }
+  // in the grey Hushed Lands the world is pale: give people a soft dark ground so they keep their contrast
+  const pale = /hush/.test(bg);
   for (const p of people) {
     const appear = p.born ? Math.min(1, (now - p.born) / 350) : 1;
     const dim = speakerKey && !p.speaking;
     c.save();
     c.globalAlpha = appear;
-    if (dim) c.filter = 'brightness(0.78) saturate(0.9)';
+    if (pale) {
+      const hh = 170 * sc;
+      const g = c.createRadialGradient(p.x, feet - hh * 0.5, 4, p.x, feet - hh * 0.5, hh * 0.62);
+      g.addColorStop(0, 'rgba(24,24,34,0.32)'); g.addColorStop(1, 'rgba(24,24,34,0)');
+      c.fillStyle = g; c.fillRect(p.x - hh, feet - hh * 1.2, hh * 2, hh * 1.3);
+    }
+    if (pale) c.filter = dim ? 'contrast(1.12) brightness(0.92)' : 'contrast(1.15)';
+    else if (dim) c.filter = 'brightness(0.78) saturate(0.9)';
     const s = sc * (p.back ? 0.92 : 1);
     try { A.drawFigure(c, p.look, p.x, feet - (p.back ? 4 : 0), s, { pose: 'idle', t: t * 0.9 + p.x * 0.01, facing: p.facing }); } catch (e) { /* */ }
     c.restore();

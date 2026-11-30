@@ -3,7 +3,7 @@
 
 export const ENCOUNTERS = {
   tut_1: { chapter: 0, enemies: ['stray', 'stray'], backdrop: 'caldmere', music: 'battle',
-    intro: 'Grey Strays. They flinch from a true note — try Orrin\'s Tone.', teach: 'hollow' },
+    intro: 'Grey Strays — someone\'s neighbours, forgotten. A true note stills them: try Orrin\'s Tone.', teach: 'hollow' },
 
   fens_1: { chapter: 1, enemies: ['reedwight', 'boglamp', 'reedwight'], backdrop: 'fens', music: 'battle',
     intro: 'The Bog-Lamp is Swift: blows slide off it. Jas\'s knives never miss.', teach: 'swift' },
@@ -34,9 +34,11 @@ export const ENCOUNTERS = {
     outro: 'The banners fold. The wind drops. Lucan lowers his bow, and doesn\'t look at anyone.' },
 
   hush_1: { chapter: 4, enemies: ['hollow', 'hollow', 'hollow'], backdrop: 'hushed', music: 'battle',
-    intro: 'Hollows. Only a true Tone bites deep. Keep Orrin on the line.', teach: 'hollow' },
-  hush_2: { chapter: 4, enemies: ['hollowhound', 'hollow', 'hollowhound'], backdrop: 'hushed', music: 'battle', teach: 'mixed' },
-  hush_3: { chapter: 4, enemies: ['stillbell', 'hollowhound'], backdrop: 'hushed', music: 'battle', teach: 'mixed' },
+    intro: 'Hollows — people the Hush took. A true Tone stills them; then everyone can lay them gently down.', teach: 'hollow' },
+  hush_2: { chapter: 4, enemies: ['hollowhound', 'hollow', 'hollowhound'], backdrop: 'hushed', music: 'battle', teach: 'mixed',
+    intro: 'Somebody\'s dogs, still walking at their master\'s side. Still them kindly.' },
+  hush_3: { chapter: 4, enemies: ['stillbell', 'hollowhound'], backdrop: 'hushed', music: 'battle', teach: 'mixed',
+    intro: 'A cracked bell that tries to ring. Break its iron, still its silence.' },
   hush_echo: { chapter: 4, enemies: ['wisp', 'hollow'], backdrop: 'hushed', music: 'battle', echo: true },
   boss_nameless: { chapter: 4, enemies: ['nameless'], backdrop: 'hushed', music: 'boss', boss: true, bonusChimes: 2,
     intro: 'It forgets for you: your blessings, your rising note. Only Tones bite.',

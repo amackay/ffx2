@@ -192,7 +192,31 @@ async function saveRoundtrip(browser, base) {
     await page.waitForTimeout(800);
     const st = await page.evaluate(() => ({ area: __t.state().area, mode: __t.state().mode, toast: (window.__toasts || []).join(' | ') }));
     ok('hushed_road exit refused before camping', st.area === 'hushed_road' && st.mode === 'road' && /camp/i.test(st.toast), `${st.area} ${st.mode} “${st.toast}”`);
-  } catch (e) { ok('save roundtrip / exit refusal', false, e.message.split('\n')[0]); }
+
+    // 4. Lanthorn Lamp-Market: open with Enter, buy with a click
+    await page.evaluate(() => {
+      const G = JSON.parse(JSON.stringify(__t.G));
+      Object.assign(G, { area: 'lanthorn_road', chapter: 2, x: 1950, coin: 200 });
+      for (const e of ['lan_1']) G.cleared[e] = true;
+      G.flags['trig:lan_arrive'] = true;
+      localStorage.setItem('sbn.save.v1.3', JSON.stringify({ v: 1, meta: { chapter: 2, area: 'lanthorn_road', areaName: 'Lanthorn', playMs: G.playMs, time: Date.now() + 120000, lv: 1 }, G }));
+    });
+    await page.reload();
+    await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
+    await page.getByRole('button', { name: /Continue/ }).click();
+    await until(page, () => __t.state().mode === 'road' && __t.state().area === 'lanthorn_road', null, 20000, 'lanthorn road');
+    await page.evaluate(() => __t.walkTo(2100));
+    await until(page, () => { const r = __t.state().road; return r && !r.busy && r.near && r.near.type === 'shop'; }, null, 60000, 'lamp-market');
+    await page.keyboard.press('Enter');
+    await page.locator('.shop-box').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(450);
+    const b1 = await page.evaluate(() => ({ coin: __t.G.coin, tonic: __t.G.inv.tonic || 0 }));
+    await page.locator('.shop-list .item-row').first().getByRole('button', { name: /Buy/ }).click();
+    await page.waitForTimeout(200);
+    const a1 = await page.evaluate(() => ({ coin: __t.G.coin, tonic: __t.G.inv.tonic || 0 }));
+    await page.keyboard.press('Escape');
+    ok('Lanthorn Lamp-Market opens and sells', a1.coin < b1.coin && a1.tonic === b1.tonic + 1, `coin ${b1.coin}→${a1.coin}`);
+  } catch (e) { ok('save roundtrip / exit refusal / shops', false, e.message.split('\n')[0]); }
   if (errors.length) ok('no console errors (save tests)', false, errors[0]);
   await ctx.close();
 }

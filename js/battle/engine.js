@@ -239,13 +239,13 @@ export function createBattle(opts) {
       if (t.id === 'hal') addRes(t, amount / t.mhp * 100 * (covering ? 1.5 : 0.9) + (covering ? 4 : 0), ev);
     }
     if (t.hp <= 0) knockDown(t, ev);
-    else if (t.side === 'foe' && t.ai === 'firstringer' && !t.mem.phase2 && t.hp <= t.mhp * 0.5) phase2(t, ev);
+    else if (t.side === 'foe' && t.ai === 'firstringer' && !t.mem.phase2 && t.hp <= t.mhp * 0.55) phase2(t, ev);
   }
   function knockDown(t, ev) {
     t.hp = 0; t.st = {}; if (t.side === 'hero') t.resonance = Math.min(t.resonance, 50);
-    ev.push({ t: 'down', uid: t.uid });
+    ev.push({ t: 'down', uid: t.uid, stilled: t.side === 'foe' && t.tags.includes('hollow') });
     if (t.side === 'foe') {
-      if (t.boss) { const adds = units.filter(x => x.mem.summoned === t.uid && x.hp > 0); if (adds.length) { ev.push({ t: 'text', text: 'With their Precentor fallen, the vergers lower their halberds and step back.', kind: 'info' }); for (const a of adds) { a.hp = 0; a.st = {}; ev.push({ t: 'down', uid: a.uid }); } } }
+      if (t.boss) { const adds = units.filter(x => x.mem.summoned === t.uid && x.hp > 0); if (adds.length) { ev.push({ t: 'text', text: 'With the Precentor fallen, his censers sink to the stones and go out.', kind: 'info' }); for (const a of adds) { a.hp = 0; a.st = {}; ev.push({ t: 'down', uid: a.uid }); } } }
       if (t.drop && R() < t.drop.chance) { b.loot[t.drop.item] = (b.loot[t.drop.item] || 0) + 1; ev.push({ t: 'drop', uid: t.uid, item: t.drop.item }); }
     }
   }
@@ -256,6 +256,7 @@ export function createBattle(opts) {
     ev.push({ t: 'phase', uid: t.uid });
     ev.push({ t: 'text', text: 'The Ringer\'s bell cracks. Its silence has a shape now — a Hollow shape. Orrin, the rope is in your hands: ring it open.', kind: 'boss' });
     const o = b.byId('orrin'); if (o && !o.skills.includes('peal_open')) o.skills.push('peal_open');
+    if (o && o.hp > 0) { o.mp = o.mmp; o.resonance = 100; ev.push({ t: 'mp', uid: o.uid, amount: o.mmp }); ev.push({ t: 'res', uid: o.uid, value: 100, full: true }); }
   }
 
   function heal(c, t, amt, ev) {
@@ -311,7 +312,8 @@ export function createBattle(opts) {
         nu.mhp = nu.hp = Math.round(nu.mhp * 0.6); nu.str = Math.round(nu.str * 0.75); nu.mag = Math.round(nu.mag * 0.75); nu.mem.summoned = u.uid; nu.xp = Math.round(nu.xp * 0.4); nu.coin = Math.round(nu.coin * 0.4); nu.drop = null;
         setCtr(nu, delayOf(nu, 3)); labelFoes(); ev.push({ t: 'spawn', uid: nu.uid });
       }
-      if (n <= 0) ev.push({ t: 'text', text: 'No one else answers the Precentor\'s call.', kind: 'info' });
+      if (n > 0) ev.push({ t: 'text', text: 'Censers rise around the Precentor, swinging. Their incense heals and wards him — bring them down.', kind: 'telegraph' });
+      else ev.push({ t: 'text', text: 'No one else answers the Precentor\'s call.', kind: 'info' });
       return;
     }
     if (sk.forget) {
@@ -361,7 +363,7 @@ export function createBattle(opts) {
         }
         let amt = r.dmg;
         if (sk.target === 'foes' && u.side === 'foe' && t.side === 'hero' && units.some(x => x.side === 'hero' && inPlay(x) && has(x, 'cover') && x !== t)) amt = Math.round(amt * 0.5);
-        if (sk.finale) amt = Math.max(amt, Math.round(t.mhp * 0.3));
+        if (sk.finale) amt = Math.max(amt, Math.round(t.mhp * 0.4));
         if (r.weak && u.side === 'hero') weakHits++;
         dealDamage(u, t, amt, ev, r);
         if (u.side === 'hero' && r.crit && u.id === 'lucan') addRes(u, 18, ev);

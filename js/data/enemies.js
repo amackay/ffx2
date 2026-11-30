@@ -60,20 +60,20 @@ export const ENEMIES = {
     tags: ['airborne'], weak: ['storm'], boss: true, ai: 'choirkite', moves: [['b_dive', 1]], steal: 'quick_rope',
     desc: 'A vast bird of torn choir-banners, riding the wind off the Highchoir.' }),
   // ---- Ch4 Hushed lands ----
-  hollow: E('Hollow', 'hollow', 11, { hp: 0.7 }, { tags: ['hollow'], moves: [['e_grey', 2], ['e_claw', 2]], steal: 'balm', desc: 'A man who has forgotten what he was. Grey, faceless, patient.' }),
-  hollowhound: E('Hollowhound', 'hollowhound', 11, { hp: 0.5, spd: 1.35 }, { tags: ['swift', 'hollow'], moves: [['e_bite', 2]], steal: 'tonic', desc: 'Somebody\'s dog. Nobody\'s dog now.' }),
-  stillbell: E('Stillbell', 'stillbell', 12, { hp: 1.1, def: 1.35, spd: 0.75 }, { tags: ['armored', 'hollow'], moves: [['e_heavy', 1], ['e_shatter', 1]], drop: { item: 'bellsalt', chance: 0.3 }, steal: 'bellsalt', desc: 'A cracked bell that walks. It cannot ring. It tries.' }),
-  nameless: E('The Nameless', 'nameless', 13, { hp: 1.85, mag: 0.98, xp: 4, coin: 4, boss: 1 }, {
+  hollow: E('Hollow', 'hollow', 11, { hp: 0.45 }, { tags: ['hollow'], moves: [['e_grey', 2], ['e_claw', 2]], steal: 'balm', desc: 'A man who has forgotten what he was. Grey, faceless, patient.' }),
+  hollowhound: E('Hollowhound', 'hollowhound', 11, { hp: 0.27, spd: 1.35 }, { tags: ['swift', 'hollow'], moves: [['e_bite', 2]], steal: 'tonic', desc: 'Somebody\'s dog. Nobody\'s dog now.' }),
+  stillbell: E('Stillbell', 'stillbell', 12, { hp: 0.7, def: 1.35, spd: 0.75 }, { tags: ['armored', 'hollow'], moves: [['e_heavy', 1], ['e_shatter', 1]], drop: { item: 'bellsalt', chance: 0.3 }, steal: 'bellsalt', desc: 'A cracked bell that walks. It cannot ring. It tries.' }),
+  nameless: E('The Nameless', 'nameless', 13, { hp: 1.6, mag: 1.0, xp: 4, coin: 4, boss: 1 }, {
     tags: ['hollow'], deepHollow: true, boss: true, ai: 'nameless', moves: [['b_greyhand', 1]], steal: 'grey_thread',
     desc: 'A tall Hollow in rotted Toll vestments. Hal can\'t stop looking at its hands.' }),
   // ---- Ch5 The Mouth ----
   verger: E('Verger', 'verger', 13, { hp: 1.0, def: 1.3, spd: 0.85 }, { tags: ['armored'], weak: ['storm'], moves: [['e_halberd', 3], ['e_heavy', 1]], drop: { item: 'strong_tonic', chance: 0.25 }, steal: 'tonic', desc: 'A soldier of the Order. He believes he is keeping you safe.' }),
   cantor: E('Cantor', 'cantor', 13, { hp: 0.85 }, { tags: ['warded'], weak: ['frost'], moves: [['e_chant', 2], ['e_mend', 1], ['e_shush', 1]], steal: 'draught', desc: 'An Order chanter. His voice is a wall.' }),
   censer: E('Censer', 'censer', 13, { hp: 0.7, spd: 1.15 }, { tags: ['airborne'], weak: ['frost'], resist: ['flame'], moves: [['e_smoke', 2], ['e_flicker', 1]], steal: 'balm', desc: 'A brass censer swinging on no chain at all.' }),
-  ossian: E('Precentor Ossian', 'ossian', 15, { hp: 1.4, mag: 1.1, res: 1.1, xp: 4, coin: 5, boss: 1 }, {
+  ossian: E('Precentor Ossian', 'ossian', 15, { hp: 1.0, mag: 1.02, res: 1.1, xp: 4, coin: 5, boss: 1 }, {
     tags: [], boss: true, ai: 'ossian', moves: [['b_censure', 1]], steal: 'strong_tonic',
     desc: 'Gentle, grandfatherly, sincere. He believes forgetting is mercy.' }),
-  firstringer: E('The First Ringer', 'firstringer', 16, { hp: 2.8, mag: 1.25, str: 1.0, xp: 0, coin: 0, boss: 1 }, {
+  firstringer: E('The First Ringer', 'firstringer', 16, { hp: 2.3, mag: 1.25, str: 1.0, xp: 0, coin: 0, boss: 1 }, {
     tags: [], boss: true, ai: 'firstringer', moves: [['b_greytoll', 1]], final: true,
     desc: 'The Hush wearing a voice. A robed shape of grey silence with a bell for a head.' }),
 };

@@ -104,6 +104,7 @@ function installDriver(route) {
         if (s.puzzle.phase === 'input') { if (s.puzzle.input === 0) st.puzzles++; key(String(s.puzzle.phrase[s.puzzle.input] + 1)); }
         return null;
       }
+      if (s.mode === 'menu' && document.querySelector('.chime-confirm .auto-choose')) { document.querySelector('.chime-confirm .auto-choose').click(); return null; }
       if (s.mode === 'menu') {
         // spend chimes through the real Carillon UI: tab -> "Let the bells choose" -> close
         // (modals ignore input for 350ms after opening, so each step repeats until it has taken effect)

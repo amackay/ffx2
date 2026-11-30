@@ -24,7 +24,7 @@ export const SKILLS = {
   peal_rime: { name: 'Rime Peal', desc: 'The Third Bell\'s note: frost rings out over every foe.', mp: 12, rank: 4, target: 'foes', kind: 'mag', power: 1.35, elem: 'frost', fx: 'peal', sfx: 'peal' },
   peal_gale: { name: 'Gale Peal', desc: 'The Fourth Bell\'s note: storm over every foe, and Slow.', mp: 14, rank: 4, target: 'foes', kind: 'mag', power: 1.35, elem: 'storm', status: [{ id: 'slow', turns: 2, chance: 0.6 }], fx: 'peal', sfx: 'peal' },
   peal_true: { name: 'True Peal', desc: 'The Fifth Bell\'s note: a perfectly true tone. Massive Tone damage to one foe.', mp: 14, rank: 4, target: 'foe', kind: 'mag', power: 3.0, elem: 'tone', hint: 'Bites Hollows', fx: 'peal', sfx: 'peal' },
-  peal_open: { name: 'The Open Peal', desc: 'Ring the Last Bell open. Hold the note. Everything forgotten comes home.', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 9, elem: 'tone', finale: true, fx: 'peal', sfx: 'bigbell' },
+  peal_open: { name: 'The Open Peal', desc: 'Free, once, when the Ringer cracks: ring the Last Bell open. Hold the note. Everything forgotten comes home.', mp: 0, rank: 2, target: 'foes', kind: 'mag', power: 9, elem: 'tone', finale: true, fx: 'peal', sfx: 'bigbell' },
 
   // ---- Hal: vanguard ----
   sunder: { name: 'Sunder', desc: 'A slow, two-handed blow that splits plate. Ignores armor.', mp: 0, rank: 4, target: 'foe', kind: 'phys', power: 1.35, pierce: true, hint: 'Breaks armor', fx: 'hit', sfx: 'crit' },
@@ -93,6 +93,7 @@ export const SKILLS = {
   e_halberd: { name: 'Halberd', mp: 0, rank: 3, target: 'foe', kind: 'phys', power: 1.1, fx: 'slash', sfx: 'slash' },
   e_chant: { name: 'Plainchant', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.6, elem: 'storm', fx: 'storm', sfx: 'storm' },
   e_mend: { name: 'Absolution', mp: 0, rank: 3, target: 'ally', kind: 'heal', power: 1.2, fx: 'heal', sfx: 'heal' },
+  e_incense: { name: 'Incense', mp: 0, rank: 3, target: 'ally', kind: 'heal', power: 0.5, status: [{ id: 'ward', turns: 1 }], fx: 'heal', sfx: 'heal' },
   e_smoke: { name: 'Holy Smoke', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.5, elem: 'flame', status: [{ id: 'rust', turns: 2, chance: 0.4 }], fx: 'flame', sfx: 'flame' },
 
   // ---- Boss skills ----
@@ -107,8 +108,8 @@ export const SKILLS = {
   b_forget: { name: 'Forget', mp: 0, rank: 3, target: 'foes', kind: 'util', forget: true, fx: 'hush', sfx: 'hush' },
   b_greyhand: { name: 'Grey Hand', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 1.3, status: [{ id: 'hushed', turns: 2, chance: 0.35 }], fx: 'hush', sfx: 'hush' },
   b_echo: { name: 'Toll\'s Echo', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.9, fx: 'tone', sfx: 'bell' },
-  b_benediction: { name: 'Benediction', mp: 0, rank: 3, target: 'self', kind: 'heal', power: 1.2, status: [{ id: 'ward', turns: 2, self: true }], fx: 'heal', sfx: 'heal' },
-  b_summon: { name: 'Call the Vergers', mp: 0, rank: 3, target: 'none', kind: 'util', summon: 'verger', fx: 'sparkle', sfx: 'bell' },
+  b_benediction: { name: 'Benediction', mp: 0, rank: 3, target: 'self', kind: 'heal', power: 0.7, status: [{ id: 'ward', turns: 2, self: true }], fx: 'heal', sfx: 'heal' },
+  b_summon: { name: 'Raise the Censers', mp: 0, rank: 3, target: 'none', kind: 'util', summon: 'censer', count: 2, fx: 'sparkle', sfx: 'bell' },
   b_sermon: { name: 'Sermon', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 0.7, status: [{ id: 'hushed', turns: 2, chance: 0.6 }], fx: 'hush', sfx: 'hush' },
   b_censure: { name: 'Censure', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 1.35, fx: 'tone', sfx: 'tone' },
   b_litany: { name: 'Litany', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.95, fx: 'tone', sfx: 'bell' },

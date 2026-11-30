@@ -20,12 +20,13 @@ function act(b, u, skill, extra = {}) {
 }
 
 const OSSIAN_LINES = [
-  '"Every grief you carry, child, the bell can carry for you."',
-  '"Your mothers do not weep for the Tolls. Is that not kindness?"',
-  '"I rang my own brother into the quiet. I sleep very well."',
-  '"Remembering is a wound. I am only closing it."',
-  '"Put down the rope, Orrin. Nobody will miss you. That is the gift."',
-];
+  '"I remember every one of them, child, so that you need not."',
+  '"Aldo sang off-key. Tobiah was afraid of horses. I carry them all. Let me carry you."',
+  '"I am not angry with you. I was never angry with any of them."',
+  '"Forgetting is a mercy. I have watched what remembering does to mothers."',
+  '"Put down the rope, child. I will hold your name. I always have."',
+  '"I chose Edric for his laugh. I can still hear it. That is my burden, not yours."',
+]
 
 export function chooseEnemyAction(b, u) {
   const n = u.mem.n = (u.mem.n ?? -1) + 1;
@@ -58,9 +59,9 @@ export function chooseEnemyAction(b, u) {
       return act(b, u, k === 1 ? 'b_echo' : 'b_greyhand');
     }
     case 'ossian': {
-      const vergers = b.livingFoes().filter(f => f.id === 'verger').length;
+      const censers = b.livingFoes().filter(f => f.mem.summoned === u.uid).length;
       const say = n % 2 === 0 ? OSSIAN_LINES[(n / 2) % OSSIAN_LINES.length] : null;
-      if ((n === 1 || n % 6 === 1) && vergers === 0) return act(b, u, 'b_summon', { say });
+      if ((n === 1 || n % 5 === 1) && censers === 0) return act(b, u, 'b_summon', { say });
       if (u.hp < u.mhp * 0.6 && !u.mem.healedRecently && n % 3 === 0) { u.mem.healedRecently = 3; return act(b, u, 'b_benediction', { say }); }
       if (u.mem.healedRecently) u.mem.healedRecently--;
       const k = n % 3;
@@ -80,6 +81,11 @@ export function chooseEnemyAction(b, u) {
       if (p2) return act(b, u, k === 0 ? 'b_unmake' : k === 2 ? 'b_greytoll' : 'b_silence');
       return act(b, u, k === 0 ? 'b_silence' : k === 3 ? 'b_greytoll' : 'b_silence');
     }
+  }
+  // summoned censers swing their incense over the Precentor (heal + Ward) — knock them out of the air
+  if (u.mem.summoned) {
+    const lord = b.unit(u.mem.summoned);
+    if (lord && b.unitAlive(lord) && (lord.hp < lord.mhp * 0.95 || !b.has(lord, 'ward')) && n % 2 === 0) return { type: 'skill', skill: 'e_incense', target: lord.uid };
   }
   // generic
   let skill = pickW(b.rng, u.moves);

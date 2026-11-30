@@ -6,10 +6,10 @@ import { S, Jump } from '../core/game.js';
 import { A, audio } from '../core/deps.js';
 import { view, canvas, TS, FAST } from '../core/view.js';
 import { held, pushHandler } from '../core/input.js';
-import { el, layer, button, fade, toast, bellIcon, sleep } from '../ui/dom.js';
+import { el, html, layer, button, fade, toast, bellIcon, sleep, guardLayer, navHandler } from '../ui/dom.js';
 import { runScene, giveItems } from '../core/script.js';
 import { runBattle } from './battle.js';
-import { openMenu, openSaveMenu, anyBuyable } from '../ui/menu.js';
+import { openMenu, openSaveMenu, anyBuyable, autoSpendAll } from '../ui/menu.js';
 import { openShop } from '../ui/shop.js';
 
 const SPEED = 290;          // logical px / s (walking); running is RUN x this
@@ -198,7 +198,15 @@ export function runRoad(areaId, startX) {
         case 'exit': return guard(async () => {
           if (o.need && !o.back && !flag(o.need)) { toast(o.needMsg || 'The way isn\'t open yet.'); return; }
           if (o.to) { audio.sfx('door'); await fade('out', 450); return { kind: 'area', area: o.to, x: o.atX ?? 100 }; }
-          if (o.scene) return runScene(o.scene);
+          if (o.scene) {
+            if (anyBuyable()) {
+              const pick = await chimeConfirm();
+              if (pick === 'carillon') { await openMenu('carillon'); return; }
+              if (pick === 'auto') { const n = autoSpendAll(); if (n) toast(`The bells chose ${n} node${n === 1 ? '' : 's'} for the company.`, 2200, 'gold'); }
+              if (!pick) return;
+            }
+            return runScene(o.scene);
+          }
         });
       }
     }
@@ -362,6 +370,28 @@ export function runRoad(areaId, startX) {
     };
 
     fade('in', 500);
+  });
+}
+
+// Gentle reminder before a bell (boss) exit while chimes are unspent.
+// Resolves 'carillon' | 'auto' | 'go' | null (cancelled).
+function chimeConfirm() {
+  return new Promise(resolve => {
+    const prevMode = S.mode; S.mode = 'menu';
+    const lay = layer('sub-modal modal chime-confirm', 80);
+    const box = el('div', 'panel pick-box confirm');
+    const done = v => { pop(); lay.remove(); S.mode = prevMode; resolve(v); };
+    box.append(html('p', '', 'You have Chimes to spend in the Carillon. Go on anyway?'),
+      el('div', 'go-row', [
+        button('Open the Carillon', '', () => done('carillon')),
+        button('Let the bells choose', 'primary auto-choose', () => done('auto')),
+        button('Go on', 'ghost', () => done('go')),
+      ]));
+    lay.append(box);
+    const ready = guardLayer(lay), nav = navHandler(box, ready);
+    lay.addEventListener('click', e => { if (e.target === lay) done(null); });
+    const pop = pushHandler(a => { if (a === 'cancel' || a === 'menu') { done(null); return true; } return nav(a) || 'block'; });
+    requestAnimationFrame(() => box.querySelector('.auto-choose')?.focus({ preventScroll: true }));
   });
 }
 
