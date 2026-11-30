@@ -63,7 +63,7 @@ export default {
     { say: 'orrin', e: 'neutral', t: 'What are you writing?' },
     { say: 'jas', e: 'neutral', t: '“Haldane, Warden. Ate four bowls. Said nine words. Three were no.”' },
     { say: 'jas', e: 'wry', t: 'You I haven\'t decided on. You\'re a difficult entry.' },
-    { nar: 'He slides a loose page from the back, soft as cloth, written in a hand that isn\'t his.' },
+    { nar: 'He slides the loose page from the back, the one in a hand that isn\'t his.' },
     { say: 'jas', e: 'neutral', t: 'My da\'s. One name on it. I can read it fine. Watch.' },
     { nar: 'His lips move. Then he looks up at the fire, and something goes out of his face, like a fish slipping off a hook.' },
     { say: 'jas', e: 'closed', t: 'And it\'s gone. Every time. You try.' },

@@ -13,7 +13,7 @@ export default {
     { say: 'hal', e: 'neutral', t: 'Why?' },
     { say: 'jas', e: 'wry', t: 'So they can write down what you\'re doing with them.' },
     { nar: 'By the gate-clerk\'s booth a man sits on a mooring bollard with six books on his knees. Indigo robe, spectacles, hair tied back with what looks like string. Ink to the wrist.' },
-    { nar: 'He finishes his paragraph before he looks up. Then he looks at you for a long time, the way you\'d check a casting for bubbles.' },
+    { nar: 'He finishes his paragraph before he looks up. Then he looks you over, the way you\'d check a casting for bubbles.' },
     { say: 'ilyas', e: 'neutral', t: 'You\'re the Toll.' },
     { say: 'orrin', e: 'wry', t: 'Is it the soot?' },
     { say: 'ilyas', e: 'neutral', t: 'The soot, the Warden on your windward side, and the gate-clerk, who has told everyone since breakfast. I\'d like to say it was mainly the soot.' },
@@ -180,7 +180,7 @@ export default {
     { nar: 'The Index comes down in a long dry avalanche of drawers. When the dust settles, the floor is ankle-deep in names.' },
     { nar: 'One drawer has split open at the bottom of the heap. It holds a single sheet of vellum, brown as tea.' },
     { say: 'ilyas', e: 'neutral', t: 'The charter. The Order\'s founding charter. Holloway owes me a pie.' },
-    { nar: 'He holds it to the lamp. His face changes. There is nothing on it. No ink. Only lines pressed into the skin, as if someone wrote with a dry pen.' },
+    { nar: 'He holds it to the lamp, and his face changes. No ink. Only lines pressed into the skin, as if someone wrote with a dry pen.' },
     { say: 'ilyas', e: 'closed', t: 'Indented, never inked. They wrote it so it couldn\'t be read, and couldn\'t be lost. Of course they did.' },
     { nar: 'He lays a sheet of thin paper over it and starts rubbing with a stub of graphite. His hand is shaking. The letters come up grey and broken.' },
     { choice: [
