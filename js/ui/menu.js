@@ -210,6 +210,8 @@ const RENDER = {
       grid.append(card);
     }
     body.append(grid);
+    const names = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(n => G.flags['name_' + n]).length;
+    if (names) body.append(html('div', 'lost-names', `<span class="sc">Lost names</span> <b>${names}</b>/9 <span class="muted">${names === 9 ? '· every one of them, remembered' : '· found by the road'}</span>`));
     body.append(el('p', 'hint', G.route ? (G.route === 'none' ? 'You kept your own counsel. They walk with you all the same.' : 'Your heart has chosen its road.') : 'Bonds grow from what you say and where you sit at night.'));
   },
 

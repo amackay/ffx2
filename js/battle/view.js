@@ -64,6 +64,7 @@ export async function runBattle(encId, ctx = {}) {
   const host = ctx.layer || ctx.ui || document.body;
   const root = el('div', 'bt-root');
   let running = true, onKey = null, onResize = null;
+  const timers = new Set();
   try {
   root.innerHTML = `
     <div class="bt-top"><div class="bt-queue" aria-label="Turn order"></div>
@@ -84,6 +85,7 @@ export async function runBattle(encId, ctx = {}) {
 
   // ---------- timing ----------
   const speedK = () => (FAST ? 20 : 1) * (settings.battleSpeed || 1);
+  const later = (f, ms) => { const id = setTimeout(() => { timers.delete(id); if (running) f(); }, ms); timers.add(id); return id; };
   let yieldN = 0;
   // ?fast=1: no waiting at all, but yield to the event loop now and then so tests can poll window.__battle.
   const wait = ms => {
@@ -104,17 +106,18 @@ export async function runBattle(encId, ctx = {}) {
     const topH = 62;
     const feetY = H - bottomH - (portrait ? 18 : 12);
     const avail = Math.max(90, feetY - topH - 46);
-    const s = Math.max(0.5, Math.min(portrait ? 1.15 : 1.05, avail / 175));
+    const s = Math.max(0.5, Math.min(portrait ? (W < 500 ? 0.98 : 1.1) : 1.05, avail / 175));
     const heroes = b.activeHeroes().sort((a, c) => a.slot - c.slot);
-    const hs = portrait ? [[0.30, 40], [0.17, 0], [0.12, 160]] : [[0.29, 26], [0.20, 0], [0.11, 50]];
-    heroes.forEach((u, i) => { const v = vis[u.uid]; const [fx, dy] = hs[i] || hs[0]; v.x = W * fx; v.y = feetY - dy * s; v.scale = s * (1 - Math.min(dy, 120) / 600); });
+    const hs = portrait ? [[0.36, 24], [0.15, 0], [0.26, 150]] : [[0.30, 26], [0.19, 0], [0.10, 52]];
+    const depthK = portrait ? Math.min(1, avail / 380) : 1;
+    heroes.forEach((u, i) => { const v = vis[u.uid]; const [fx, dy0] = hs[i] || hs[0]; const dy = dy0 * depthK; v.x = W * fx; v.y = feetY - dy * s; v.scale = s * (1 - Math.min(dy, 120) / 600); });
     const foes = b.foes().filter(f => f.hp > 0 || vis[f.uid].alpha > 0.02);
     const n = foes.length;
     const fsl = portrait
       ? (n <= 1 ? [[0.70, 10]] : n === 2 ? [[0.66, 0], [0.84, 120]] : n === 3 ? [[0.64, 0], [0.87, 50], [0.73, 175]] : [[0.62, 0], [0.86, 40], [0.70, 170], [0.90, 210]])
       : (n <= 1 ? [[0.72, 10]] : n === 2 ? [[0.67, 28], [0.83, 0]] : n === 3 ? [[0.66, 34], [0.80, 0], [0.90, 60]] : [[0.62, 30], [0.74, 0], [0.86, 40], [0.93, 70]]);
     foes.forEach((u, i) => {
-      const v = vis[u.uid]; const [fx, dy] = fsl[Math.min(i, fsl.length - 1)];
+      const v = vis[u.uid]; const [fx, dy0] = fsl[Math.min(i, fsl.length - 1)]; const dy = dy0 * depthK;
       const sz = esize(u.look);
       const maxH = u.boss ? avail * 0.86 : 170 * s;
       const maxW = u.boss ? W * 0.42 : W * (portrait ? 0.24 : 0.17);
@@ -386,7 +389,7 @@ export async function runBattle(encId, ctx = {}) {
   let bannerTimer = null;
   function banner(text, kind = 'act', ms = 900) {
     bannerEl.innerHTML = `<span class="bt-b ${kind}">${esc(text)}</span>`; bannerEl.classList.add('on');
-    clearTimeout(bannerTimer); bannerTimer = setTimeout(() => bannerEl.classList.remove('on'), Math.max(300, ms / speedK()));
+    clearTimeout(bannerTimer); bannerTimer = later(() => bannerEl.classList.remove('on'), Math.max(300, ms / speedK()));
   }
   G.seen = G.seen || {};
   // First-time hints: one at a time, docked at the top of the bottom panel (never over the foes or the toggles).
@@ -402,7 +405,7 @@ export async function runBattle(encId, ctx = {}) {
     hintsEl.innerHTML = `<div class="bt-htext">${hintOn.html}</div><button class="bt-x" aria-label="Dismiss hint">✕</button>`;
     hintsEl.hidden = false;
     hintsEl.querySelector('.bt-x').onclick = e => { e.stopPropagation(); nextHint(); };
-    hintTimer = setTimeout(nextHint, settings.auto ? 6000 : 16000);
+    hintTimer = later(nextHint, settings.auto ? 6000 : 16000);
   }
 
   // ---------- event playback ----------
@@ -423,7 +426,7 @@ export async function runBattle(encId, ctx = {}) {
             const who = e.duet ? ['orrin', b.route] : [u.id];
             const ci = el('div', 'bt-cutin' + (e.duet ? ' duet' : ''), `<div class="bt-ciband">${who.map(id => `<img src="${portrait(id, 128)}" alt="">`).join('')}<div class="bt-cit"><small>${e.duet ? 'Duet' : 'Resonance'}</small>${esc(e.name.replace(/^Duet: /, ''))}</div></div>`);
             ci.style.animationDuration = Math.max(0.3, 1.5 / speedK()) + 's';
-            root.append(ci); setTimeout(() => ci.remove(), Math.max(300, 1500 / speedK()));
+            root.append(ci); later(() => ci.remove(), Math.max(300, 1500 / speedK()));
             await wait(e.duet ? 1300 : 1000);
           }
           sfx(e.kind === 'guard' ? 'buff' : e.sfx);
@@ -782,16 +785,20 @@ export async function runBattle(encId, ctx = {}) {
       const sp = box.querySelector('.bt-rspend');
       if (sp) sp.onclick = e => { e.stopPropagation(); const n = autoSpend(G); sfx(n ? 'bell' : 'cancel'); sp.disabled = true; sp.textContent = n ? `${n} bell${n === 1 ? '' : 's'} rung` : 'Nothing to ring yet'; };
       resultsKey = done;
-      if (settings.auto || FAST) setTimeout(() => { if (resultsKey === done) done(); }, FAST ? 20 : 2600);
+      if (settings.auto || FAST) later(() => { if (resultsKey === done) done(); }, FAST ? 20 : 2600);
       setTimeout(() => box.querySelector('.bt-rgo').focus(), 50);
     });
   }
   } finally {
-    running = false;
     if (onKey) window.removeEventListener('keydown', onKey, true);
     if (onResize) { window.removeEventListener('resize', onResize); window.removeEventListener('orientationchange', onResize); }
+    // fade the battle away, then leave nothing behind: no DOM, no timers, no fx, no painted stage
+    if (!FAST && root.isConnected) { root.style.transition = 'opacity 0.25s'; root.style.opacity = '0'; await new Promise(r => setTimeout(r, 260)); }
+    running = false;
+    for (const id of timers) clearTimeout(id); timers.clear();
     root.remove();
-    try { A.updateFx(10); } catch (e) { /* clear fx */ }
+    try { if (A.clearFx) A.clearFx(); else A.updateFx(1e6); } catch (e) { /* */ }
+    try { c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, canvas.width, canvas.height); } catch (e) { /* */ }
     if (window.__battle && window.__battle.battle === b) window.__battle = { over: b.over || 'aborted', summary: () => b.summary() };
   }
 }

@@ -74,9 +74,16 @@ Commands are plain objects:
 {route:'hal'}                             // set G.route
 {puzzle:'bell2', win:'label'}             // bell-phrase puzzle
 {credits:true}                            // roll credits, return to title
+{cg:'kiss_jas'} / {cg:null}               // full-stage illustration (drawCG from js/art/cg.js, CG_IDS) with a 600 ms
+                                          //   crossfade over the staged scene; {cg:null} or any {bg} returns to it; unknown ids ignored
+{pose:{orrin:'sit', jas:'sit'}}           // persistent figure poses for cast members (keys: speaker ids, npc look or 'npc:<name>');
+                                          //   value null resets to idle; all poses reset on a bg change
+{close:true} / {close:false}              // Orrin and the principal other figure stand/sit shoulder to shoulder (and back)
 ```
 Expressions (all portraits must support): `neutral, smile, soft, grin, sad, angry, surprised, wry, hurt, shy, determined, closed` (closed = eyes closed).
 Speaker ids: `orrin, hal, jas, ilyas, lucan, ossian, tam, edric` + generic looks `monk, bargeman, elder, guard, scholar, innkeep, child`→ no: adults only, so `youth` is not used.
+Staging defaults: Orrin stands left, the current speaker and up to two recent others right; camp two-handers
+(called `campN_<man>`, `night_*`, `eve_*`) default to both men sitting close by the fire.
 Text markup: `*emphasis*` renders italic. `{pause}` is not supported — keep lines short instead (≤ 220 chars per box).
 The interpreter must support **skip** (hold to fast-forward; a Skip Scene button jumps to the next
 choice/battle while still applying set/aff/join/give/learn/route) and a backlog.

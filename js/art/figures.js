@@ -7,15 +7,15 @@ const S = Math.sin, Co = Math.cos;
 
 // ------------------------------------------------------------------ looks
 const LOOK = {
-  orrin: { skin: '#f1c9a5', sk2: '#cf9474', hair: '#c2602c', hair2: '#7e3418', hairStyle: 'tousled', eye: '#1c2a2a', height: 1.0, stubble: 1,
+  orrin: { idleStyle: 'hammer', skin: '#f1c9a5', sk2: '#cf9474', hair: '#c2602c', hair2: '#7e3418', hairStyle: 'tousled', eye: '#1c2a2a', height: 1.0, stubble: 1,
     shirt: '#2e7a78', coat: '#7c4b2a', coat2: '#5c3520', coatLen: 0.62, pants: '#3a3036', boots: '#4a2e1e', belt: '#2a1c14', weapon: 'bellhammer', accent: '#e09a50', rim: '#9fe0d8' },
-  hal: { skin: '#d9a47e', sk2: '#ad7458', hair: '#3a2a22', hair2: '#1e1410', hairStyle: 'crop', beard: 1, eye: '#1a1a22', build: 1.2, height: 1.16,
+  hal: { idleStyle: 'rest', skin: '#d9a47e', sk2: '#ad7458', hair: '#3a2a22', hair2: '#1e1410', hairStyle: 'crop', beard: 1, eye: '#1a1a22', build: 1.2, height: 1.16,
     shirt: '#4a566e', coat: '#8c9cb4', coat2: '#6c7c94', armor: 1, cloak: '#2c3a58', cloak2: '#1e2840', coatLen: 0.4, pants: '#3a4256', boots: '#5a6680', belt: '#3a2a20', weapon: 'warhammer', accent: '#c8a24a', rim: '#a8c4ff' },
-  jas: { skin: '#bd7d55', sk2: '#8d5536', hair: '#21161a', hair2: '#0e0809', hairStyle: 'curls', eye: '#1a1010', build: 0.9, height: 0.97, stubble: 1,
+  jas: { idleStyle: 'hip', skin: '#bd7d55', sk2: '#8d5536', hair: '#21161a', hair2: '#0e0809', hairStyle: 'curls', eye: '#1a1010', build: 0.9, height: 0.97, stubble: 1,
     shirt: '#ece2cc', coat: '#34283a', coat2: '#241c2a', vest: 1, coatLen: 0.12, sash: '#c4362c', pants: '#2c2630', boots: '#3a2620', belt: '#c4362c', weapon: 'knives', accent: '#f0c050', earring: 1, rim: '#ffb08a' },
-  ilyas: { skin: '#c78d64', sk2: '#9a6244', hair: '#171a24', hair2: '#07080d', hairStyle: 'tail', beard: 1, eye: '#1a1010', glasses: 1, build: 0.94, height: 1.0,
+  ilyas: { idleStyle: 'book', skin: '#c78d64', sk2: '#9a6244', hair: '#171a24', hair2: '#07080d', hairStyle: 'tail', beard: 1, eye: '#1a1010', glasses: 1, build: 0.94, height: 1.0,
     shirt: '#e4dccb', coat: '#3c3c8c', coat2: '#2a2a66', coatLen: 0.7, trim: '#c8a050', pants: '#2a2a50', boots: '#2a2030', belt: '#c8a050', weapon: 'book', accent: '#c8a050', rim: '#b0a8ff' },
-  lucan: { skin: '#f7ddca', sk2: '#d9a896', hair: '#eed58e', hair2: '#b98f4c', hairStyle: 'quiff', eye: '#1a2030', build: 1.02, height: 1.03, upright: 1,
+  lucan: { idleStyle: 'behind', skin: '#f7ddca', sk2: '#d9a896', hair: '#eed58e', hair2: '#b98f4c', hairStyle: 'quiff', eye: '#1a2030', build: 1.02, height: 1.03, upright: 1,
     shirt: '#f4efe4', coat: '#f4efe4', coat2: '#d6cfc2', trim: '#d8a840', coatLen: 0.55, pants: '#e8e2d4', boots: '#8a6a40', belt: '#d8a840', weapon: 'bow', quiver: 1, accent: '#d8a840', rim: '#ffe6a0' },
   tam: { skin: '#c98d66', sk2: '#9a6248', hair: '#e8e4dc', hair2: '#aaa49a', hairStyle: 'bald', beard: 2, eye: '#1a1410', build: 1.25, tall: 0.96,
     shirt: '#6a5a4a', coat: '#5a3a24', coat2: '#3a2416', apron: 1, coatLen: 0.55, pants: '#3a3430', boots: '#2a2018', belt: '#2a1c14', bareArms: 1, rim: '#ffb070' },
@@ -69,6 +69,26 @@ const at = (x, y, a, L) => [x + S(a) * L, y + Co(a) * L];
 
 // pose -> joint angles. Angles: 0 = straight down, + = swing forward (toward facing).
 function poseOf(pose, t, L) {
+  const brr = S(t * 2.2) * 0.5 + 0.5;
+  if (pose === 'sit') {
+    // seated on the ground, knees up, forearms resting on the knees
+    return { lean: 0.14, bob: brr * 0.8, head: 0.04, hipX: -4, legs: [[2.1, 2.42], [1.98, 2.3]], arms: [[0.66, 0.62], [0.74, 0.5]], wep: 0, glow: 0, crouch: 0, cloak: 0.04, sitH: 'sit', noWep: L && L.weapon !== 'book' };
+  }
+  if (pose === 'kneel') {
+    // one knee down, a hand on the raised knee
+    return { lean: 0.08, bob: brr * 0.8, head: 0.06, hipX: 0, legs: [[0.06, 1.62], [1.42, 1.42]], arms: [[0.18, 0.3], [0.95, -0.15]], wep: 0, glow: 0, crouch: 0, cloak: 0.06, sitH: 'kneel' };
+  }
+  if (pose === 'idle' && L && L.idleStyle) {
+    const b = brr;
+    const base = { lean: 0, bob: b * 1.2, head: 0, hipX: 0, legs: [[-0.07, 0.03], [0.1, 0.05]], wep: 0, glow: 0, crouch: 0, cloak: 0.06 + b * 0.04 };
+    switch (L.idleStyle) {
+      case 'rest': return Object.assign(base, { arms: [[0.3 + b * 0.02, 0.1], [0.36, 0.02]], rest: 1, legs: [[-0.12, 0.03], [0.14, 0.05]] });
+      case 'hammer': return Object.assign(base, { arms: [[0.06 + b * 0.03, 0.22], [0.16, -0.12]], head: -0.03 });
+      case 'hip': return Object.assign(base, { hipX: 2.5, lean: -0.05, head: 0.04, legs: [[-0.2, 0.02], [0.26, 0.24]], arms: [[0.1 + b * 0.03, 0.25], [0.7, -1.15]] });
+      case 'book': return Object.assign(base, { arms: [[0.08 + b * 0.03, 0.2], [0.22, 1.75]], head: 0.06 });
+      case 'behind': return Object.assign(base, { lean: -0.04, head: -0.06, arms: [[-0.52, 0.5], [-0.46, 0.42]], slung: 1, legs: [[-0.05, 0.02], [0.07, 0.03]] });
+    }
+  }
   if (pose === 'attack' && L && L.weapon === 'bow') {
     const k = S(t * 3) * 0.04;
     return { lean: -0.04, bob: 0, head: -0.05, hipX: 2, legs: [[-0.3, 0.1], [0.32, 0.15]], arms: [[1.15 + k, 1.75], [1.55, 0.04]], wep: 0, glow: 0, crouch: 3, cloak: 0.2 };
@@ -144,7 +164,9 @@ function _drawFigure(ctx, who, x, y, scale = 1, o = {}) {
     ctx.rotate(-Math.PI / 2 + 0.06);
     body(ctx, L, { lean: 0, bob: 0, head: 0.3, hipX: 0, legs: [[0.1, 0.2], [-0.05, 0.1]], arms: [[0.4, 0.3], [0.1, 0.5]], wep: 0, glow: 0, crouch: 0, cloak: 0.1 }, t, 'down');
   } else {
-    body(ctx, L, poseOf(pose, t, L), t, pose);
+    const P = poseOf(pose, t, L);
+    if (fin(o.lean)) { const ln = clamp(o.lean, -1, 1); P.lean += ln * 0.22; P.head += ln * 0.14; }
+    body(ctx, L, P, t, pose);
   }
   ctx.restore();
 }
@@ -152,7 +174,7 @@ function _drawFigure(ctx, who, x, y, scale = 1, o = {}) {
 function body(c, L, P, t, pose) {
   const bw = L.build || 1, tall = L.tall || 1;
   const legL = 36.5 * tall, shinL = 35.5 * tall;
-  const hipY = -(legL + shinL) + P.crouch + P.bob * 0.5;
+  const hipY = P.sitH === 'sit' ? -18 + P.bob * 0.3 : P.sitH === 'kneel' ? -(shinL + 1) + P.bob * 0.3 : -(legL + shinL) + P.crouch + P.bob * 0.5;
   const hipX = P.hipX;
   const torsoH = 44 * tall;
   const lean = P.lean + (L.stoop ? 0.18 : 0) - (L.upright ? 0.03 : 0);
@@ -192,6 +214,12 @@ function body(c, L, P, t, pose) {
     for (let i = 0; i < 4; i++) { c.fillRect(-4 + i * 2.6, -18, 1.5, 9); }
     c.fillStyle = '#d8a840'; c.fillRect(-5, 20, 10, 3); c.restore();
   }
+  if (P.slung && L.weapon === 'bow') {
+    c.save(); c.translate(shX - 6, shY + 26); c.rotate(0.45 + lean);
+    c.strokeStyle = '#6a4424'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(-7, -38); c.quadraticCurveTo(7, 0, -7, 38); c.stroke();
+    c.strokeStyle = 'rgba(240,235,220,.8)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-7, -38); c.lineTo(-7, 38); c.stroke();
+    c.restore();
+  }
   if (L.hairStyle === 'tail' || L.hairStyle === 'long') hairBack(c, L, hdX, hdY, headR, t, P);
 
   // back arm
@@ -210,7 +238,7 @@ function body(c, L, P, t, pose) {
   headDraw(c, L, hdX, hdY, headR, lean + P.head, t, pose);
   // front arm + weapon
   arm(c, L, armPts[1], armW, false, P, pose, t);
-  weapon(c, L, armPts[1], armPts[0], P, pose, t);
+  if (!P.noWep && !(P.slung && L.weapon === 'bow')) weapon(c, L, armPts[1], armPts[0], P, pose, t);
   hand(c, L, armPts[1], false, armW);
   if (L.weapon === 'knives') hand(c, L, armPts[0], false, armW);
   if (P.glow > 0) {
@@ -295,7 +323,7 @@ function torsoDraw(c, L, hipX, hipY, shX, shY, sw, hw, lean, P) {
   if (L.weapon === 'bellhammer') { c.fillStyle = '#c08a4a'; c.fillRect(hipX - 2, hipY - 4, 3, 14); c.fillStyle = '#e09a50'; c.fillRect(hipX - 5, hipY + 9, 9, 6); }
 }
 function skirt(c, L, hipX, hipY, legPts, P, back, t) {
-  const len = L.coatLen * 70, f = legPts[1], b = legPts[0];
+  const len = Math.min(L.coatLen * 70, P.sitH === 'sit' ? 16 : P.sitH === 'kneel' ? 34 : 999), f = legPts[1], b = legPts[0];
   const fl = S(t * 2.4) * 2 + P.cloak * 10;
   const col = back ? shade(L.coat2 || L.coat, -0.15) : (L.apron && L.apronCol ? L.apronCol : L.coat);
   c.fillStyle = col;
@@ -451,6 +479,18 @@ function weapon(c, L, p, pb, P, pose, t) {
       break;
     }
     case 'warhammer': {
+      if (P.rest) {
+        // hands resting on the pommel, head grounded in front of him
+        c.restore(); c.save(); c.translate((p.wx + pb.wx) / 2, (p.wy + pb.wy) / 2);
+        const hl = -(p.wy + pb.wy) / 2;
+        c.fillStyle = '#3a2a20'; c.fillRect(-2.2, -6, 4.4, hl - 4);
+        c.fillStyle = '#c8a24a'; c.fillRect(-3, -8, 6, 4);
+        c.save(); c.translate(0, hl - 8);
+        c.fillStyle = '#8c9cb4'; c.fillRect(-15, -7, 30, 15); c.fillStyle = '#6c7c94'; c.fillRect(-15, 3, 30, 5); c.fillStyle = '#b8c8e0'; c.fillRect(-15, -7, 30, 3);
+        c.fillStyle = '#5a6a84'; c.beginPath(); c.moveTo(15, -5); c.lineTo(22, 0); c.lineTo(15, 6); c.fill();
+        c.restore();
+        break;
+      }
       let ang = -a + 0.25;
       if (pose === 'idle' || pose === 'walk') ang = -2.6 + P.wep * 0.15;
       if (pose === 'guard') ang = -1.9;
@@ -1022,11 +1062,15 @@ const EN = {
     c.fillStyle = 'rgba(220,224,232,.6)'; for (let i = 0; i < 20; i++) { const k = (t * 0.2 + i / 20) % 1; c.fillRect(S(i * 7) * 140, -k * 300, 3 * (1 - k), 3 * (1 - k)); }
   },
   wisp(c, t, p, hov) {
-    const y = -36 - hov * 0.6;
+    // a small drifting light: soft halo, bright core, a short comet tail and a couple of orbiting sparks
+    const y = -38 - hov * 0.6 + S(t * 1.7) * 3, x = S(t * 0.9) * 4;
     const pc = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter';
-    glow(c, 0, y, 34, '#a8d8ff', 0.6); glow(c, 0, y, 10, '#ffffff', 0.9, 1);
-    for (let i = 0; i < 5; i++) { const a = t * 2 + i * TAU / 5; glow(c, Co(a) * 16, y + S(a) * 8, 5, '#d0f0ff', 0.7); }
+    for (let i = 1; i <= 5; i++) glow(c, x - i * 4 - S(t * 2) * 2, y + i * 2.5, 9 - i, '#9fd4ff', 0.35 * (1 - i / 6));
+    glow(c, x, y, 24, '#8cc8ff', 0.45);
+    glow(c, x, y, 8, '#ffffff', 0.95, 1);
+    for (let i = 0; i < 2; i++) { const a = t * 2.4 + i * Math.PI; glow(c, x + Co(a) * 13, y + S(a) * 5, 3.2, '#e8f6ff', 0.75); }
     c.globalCompositeOperation = pc;
+    const k = (t * 0.8) % 1; c.fillStyle = `rgba(255,255,255,${0.8 * (1 - k)})`; c.fillRect(x + 6, y - 10 - k * 8, 1.4, 1.4);
   },
 };
 
@@ -1034,7 +1078,7 @@ const EN = {
 function _drawProp(ctx, kind, x, y, scale = 1, t = 0, opts = {}) {
   const c = ctx;
   c.save(); c.translate(x, y); c.scale(scale, scale);
-  if (kind !== 'wisp' && kind !== 'bell_big') { c.fillStyle = 'rgba(0,0,0,.28)'; ellipse(c, 0, 0, 26, 5); c.fill(); }
+  if (kind !== 'wisp' && kind !== 'bell_big' && kind !== 'heart' && kind !== 'barge_stall') { c.fillStyle = 'rgba(0,0,0,.28)'; ellipse(c, 0, 0, 26, 5); c.fill(); }
   switch (kind) {
     case 'chest': case 'chest_open': {
       const open = kind === 'chest_open';
@@ -1116,6 +1160,56 @@ function _drawProp(ctx, kind, x, y, scale = 1, t = 0, opts = {}) {
       break;
     }
     case 'wisp': EN.wisp(c, t, 'idle', 10 + S(t * 2) * 6); break;
+    case 'trace': {
+      // a low wayside cairn with a faint shimmer: something someone left behind
+      c.fillStyle = '#5a5a66'; for (const [x, y, rx, ry] of [[-10, -6, 12, 7], [9, -6, 10, 6], [0, -16, 10, 6], [2, -25, 7, 5], [1, -32, 4, 3]]) { ellipse(c, x, y, rx, ry); c.fill(); }
+      c.fillStyle = 'rgba(255,255,255,.18)'; for (const [x, y, rx] of [[-12, -9, 6], [-2, -19, 5], [0, -27, 3]]) { ellipse(c, x, y, rx, 2); c.fill(); }
+      c.fillStyle = '#e8dcc0'; c.fillRect(-3, -14, 7, 5); c.fillStyle = '#7a6a54'; c.fillRect(-2, -13, 5, 0.8);
+      const pc = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter';
+      const f = 0.6 + 0.4 * S(t * 2.2);
+      glow(c, 0, -22, 26, '#bfe0ff', 0.28 * f);
+      for (let i = 0; i < 4; i++) { const k = (t * 0.35 + i / 4) % 1; glow(c, S(i * 2.3 + t) * 7, -30 - k * 34, 3, '#e8f4ff', 0.8 * S(k * Math.PI)); }
+      c.globalCompositeOperation = pc;
+      break;
+    }
+    case 'heart': {
+      // a small lantern floating at chest height whose flame is shaped like a heart; a soft warm halo
+      const by = -64 + S(t * 1.6) * 4, sw = S(t * 1.1) * 0.06;
+      c.save(); c.translate(0, by); c.rotate(sw);
+      const pc = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter';
+      glow(c, 0, 4, 34 + S(t * 5) * 2, '#ffb070', 0.45);
+      c.globalCompositeOperation = pc;
+      c.strokeStyle = '#6a4a2a'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-7, -9); c.quadraticCurveTo(0, -18, 7, -9); c.stroke();
+      c.fillStyle = '#4a3220'; c.fillRect(-9, -9, 18, 3); c.fillRect(-8, 15, 16, 3);
+      c.fillStyle = 'rgba(255,232,190,.35)'; c.fillRect(-8, -6, 16, 21);
+      c.strokeStyle = '#4a3220'; c.lineWidth = 1.2; c.strokeRect(-8, -6, 16, 21);
+      const fl = 1 + S(t * 9) * 0.06;
+      c.save(); c.translate(0, 5); c.scale(fl, fl);
+      c.fillStyle = '#ff8a5a'; c.beginPath(); c.moveTo(0, 6); c.bezierCurveTo(-7, 0, -6, -6, -2.6, -5.6); c.quadraticCurveTo(-0.6, -5.4, 0, -3); c.quadraticCurveTo(0.6, -5.4, 2.6, -5.6); c.bezierCurveTo(6, -6, 7, 0, 0, 6); c.fill();
+      c.fillStyle = '#ffe6b0'; c.beginPath(); c.moveTo(0, 3.6); c.bezierCurveTo(-3.4, 0.4, -3, -3, -1.3, -2.8); c.quadraticCurveTo(0, -2.4, 0, -1.2); c.quadraticCurveTo(0, -2.4, 1.3, -2.8); c.bezierCurveTo(3, -3, 3.4, 0.4, 0, 3.6); c.fill();
+      c.restore();
+      c.restore();
+      c.fillStyle = 'rgba(255,170,100,.12)'; ellipse(c, 0, 0, 16, 3); c.fill();
+      break;
+    }
+    case 'barge_stall': {
+      // a trader's barge moored at the bank: prow, awning, crates, a lantern
+      c.fillStyle = '#3a2a1e'; c.beginPath(); c.moveTo(-60, -20); c.lineTo(56, -20); c.quadraticCurveTo(76, -22, 82, -40); c.lineTo(72, -6); c.lineTo(-54, -2); c.closePath(); c.fill();
+      c.fillStyle = '#5a3e28'; c.fillRect(-58, -24, 120, 5);
+      c.fillStyle = '#2a4a5a'; c.fillRect(-60, -6, 132, 6);
+      c.fillStyle = '#4a3020'; c.fillRect(-46, -74, 4, 52); c.fillRect(34, -74, 4, 52);
+      for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#2a6a6a' : '#e8dcc4'; c.beginPath(); c.moveTo(-50 + i * 15, -80); c.lineTo(-35 + i * 15, -80); c.lineTo(-35 + i * 15, -70); c.quadraticCurveTo(-42.5 + i * 15, -64, -50 + i * 15, -70); c.fill(); }
+      c.fillStyle = '#3a2818'; c.fillRect(-52, -84, 96, 5);
+      c.fillStyle = '#7a5a34'; c.fillRect(-36, -44, 22, 20); c.fillRect(-12, -38, 18, 14); c.fillStyle = '#c8a050'; c.fillRect(-36, -36, 22, 2);
+      c.fillStyle = '#6a8a4a'; circle(c, 14, -30, 6); c.fill(); c.fillStyle = '#c84a3a'; circle(c, 22, -28, 4); c.fill();
+      const sw2 = S(t * 1.4) * 0.1;
+      c.save(); c.translate(30, -66); c.rotate(sw2);
+      c.fillStyle = '#2a1a10'; c.fillRect(-1, 0, 2, 5); c.fillRect(-6, 5, 12, 3); c.fillStyle = '#ffd890'; c.fillRect(-5, 8, 10, 10);
+      const pc = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; glow(c, 0, 13, 36 + S(t * 7) * 3, '#ffb060', 0.55); c.globalCompositeOperation = pc;
+      c.restore();
+      c.fillStyle = 'rgba(255,200,140,.12)'; c.fillRect(-60, 2, 130, 4);
+      break;
+    }
     case 'bell_big': {
       const sw = (opts.swing || 0) * S(t * 3) * 0.35, g = opts.glow || 0, hue = opts.hue != null ? opts.hue : 38;
       c.fillStyle = '#3a2a20'; c.fillRect(-60, -170, 120, 10); c.fillRect(-56, -170, 8, 170); c.fillRect(48, -170, 8, 170);

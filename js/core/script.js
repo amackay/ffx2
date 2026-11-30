@@ -4,12 +4,12 @@ import { SCRIPTS } from '../data/script/index.js';
 import { G, addAff, join, leave, autosave, maxStats } from './state.js';
 import { S, Jump } from './game.js';
 import { A, D, audio } from './deps.js';
-import { wrap, TS } from './view.js';
+import { wrap, TS, ui } from './view.js';
 import { openDialogue, closeDialogue, showLine, showChoices, showCard, hideBox } from '../ui/dialogue.js';
 import { fade, sleep, toast, getFader } from '../ui/dom.js';
 import { runBattle } from '../scene/battle.js';
 import { runPuzzle } from '../scene/puzzle.js';
-import { drawStage, resolveBg, onBg, onSay, onNar, resetCast } from '../scene/stage.js';
+import { drawStage, resolveBg, onBg, onSay, onNar, resetCast, setPoses, setClose, setCg, clearCg, drawCg, enterIntimate, leaveIntimate } from '../scene/stage.js';
 
 let skipping = false;
 let depth = 0;
@@ -63,7 +63,7 @@ function sceneDraw(prevDraw) {
       const g = ctx.createLinearGradient(0, h * 0.5, 0, h);
       g.addColorStop(0, 'rgba(8,9,20,0)'); g.addColorStop(1, 'rgba(8,9,20,0.45)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      if (S.mode === 'scene') drawStage(ctx, bg, w, h, t);
+      if (S.mode === 'scene') { drawStage(ctx, bg, w, h, t); drawCg(ctx, w, h, t); }
     } else if (prevDraw) prevDraw(ctx, w, h, t, dt);
     else { ctx.fillStyle = '#0d1020'; ctx.fillRect(0, 0, w, h); }
   };
@@ -84,7 +84,7 @@ export async function runScene(id, opts = {}) {
   finally {
     depth--;
     if (depth === 0) {
-      closeDialogue(); skipping = false; S.skipping = false;
+      closeDialogue(); skipping = false; S.skipping = false; clearCg(); onBg();
       S.sceneId = null;
     }
   }
@@ -112,7 +112,10 @@ async function execInner(id) {
     if (S.pendingJump) { const j = S.pendingJump; S.pendingJump = null; throw new Jump(j); }
     const c = cmds[pc++];
     if (!c || typeof c !== 'object') continue;
-    if (c.bg !== undefined) { if (c.bg !== S.bg) onBg(); S.bg = c.bg; }
+    if (c.bg !== undefined) { if (c.bg !== S.bg) onBg(); S.bg = c.bg; clearCg(); }
+    if (c.cg !== undefined) await setCg(c.cg);
+    if (c.pose) setPoses(c.pose);
+    if (c.close !== undefined) setClose(c.close);
     if (c.music !== undefined) audio.music(c.music);
     if (c.sfx && !skipping) audio.sfx(c.sfx);
     applyState(c);
@@ -152,13 +155,21 @@ async function execInner(id) {
     if (c.fade) { if (!skipping) await fade(c.fade, c.ms || 700); else await fade(c.fade, 60); continue; }
     if (c.wait) { if (!skipping) { hideBox(true); await sleep(c.wait); } continue; }
     if (c.shake) { if (!skipping) shake(c.shake); continue; }
-    if (c.call) { if (/^(night|eve|anchor|epi)_/.test(c.call)) resetCast(); const r = await exec(c.call); if (r.kind !== 'end') return r; continue; }
+    if (c.call) {
+      if (/^(night|eve|anchor|epi)_|^camp\d+_/.test(c.call)) resetCast();
+      const two = /^(night|eve)_|^camp\d+_/.test(c.call);   // two-handers: both men sit close by the fire
+      if (two) enterIntimate();
+      let r; try { r = await exec(c.call); } finally { if (two) leaveIntimate(); } if (r.kind !== 'end') return r; continue; }
     if (c.battle) {
       skipping = false; S.skipping = false;
       hideBox(true);
       const savedDraw = S.draw, savedMode = S.mode;
       const r = await runBattle(c.battle, { lose: !!c.lose, boss: c.boss });
       S.draw = savedDraw; S.mode = savedMode;
+      // leave nothing of the battle on screen before the story continues: drop any stray battle DOM and
+      // let two frames of the scene repaint the stage first
+      ui.querySelectorAll('.battle-root, .bt-root, .bt-results').forEach(n => n.remove());
+      await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
       if (r === 'lose' && c.lose) pc = jump(c.lose);
       continue;
     }

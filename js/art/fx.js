@@ -142,15 +142,16 @@ const DRAW = {
     for (const p of f.p) { const a = p[0] * TAU, d = outQ(u) * (120 + p[1] * 300); glow(c, Math.cos(a) * d, Math.sin(a) * d * 0.6, 8, '#fff0c0', (1 - u)); }
   },
   hush(c, f, u) {
+    // a soft grey quiet: colour drains in a feathered pool, pale wisps drift up, one faint ripple
     c.translate(f.x, f.y);
-    const r = 30 + outQ(u) * 70, a = Math.sin(u * Math.PI);
-    // desaturate what's under the puff
+    const r = 26 + outQ(u) * 44, a = Math.sin(u * Math.PI);
     c.globalCompositeOperation = 'saturation';
-    c.fillStyle = `rgba(128,128,128,${a})`;
-    circle(c, 0, 0, r); c.fill();
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, `rgba(128,128,128,${0.85 * a})`); g.addColorStop(0.6, `rgba(128,128,128,${0.4 * a})`); g.addColorStop(1, 'rgba(128,128,128,0)');
+    c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2);
     c.globalCompositeOperation = 'source-over';
-    for (const p of f.p) { const ang = p[0] * TAU, d = r * (0.3 + p[1] * 0.6); c.fillStyle = rgba('#c8c8d0', a * 0.35); circle(c, Math.cos(ang) * d, Math.sin(ang) * d * 0.7 - u * 14, 10 + p[2] * 16); c.fill(); }
-    c.strokeStyle = rgba('#e0e0e8', a * 0.5); c.lineWidth = 1.5; c.setLineDash([3, 5]); circle(c, 0, 0, r * 1.05); c.stroke(); c.setLineDash([]);
+    for (const p of f.p.slice(0, 6)) { const ang = p[0] * TAU, d = r * (0.2 + p[1] * 0.5); glow(c, Math.cos(ang) * d, Math.sin(ang) * d * 0.5 - u * 26 * (0.5 + p[2]), 8 + p[2] * 8, '#dcdce4', a * 0.22); }
+    c.strokeStyle = rgba('#e4e4ec', a * 0.22 * (1 - u)); c.lineWidth = 1.2; ellipse(c, 0, 0, r * 1.1, r * 0.5); c.stroke();
   },
   sparkle(c, f, u) {
     c.translate(f.x, f.y); add(c);

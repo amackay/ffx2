@@ -69,6 +69,8 @@ export function installDriver(route) {
       if (s.ended) {
         const want = route === 'none' ? 'none' : route;
         if (T.G.route !== want && !(want === 'none' && T.G.route == null)) return { status: 'fail', msg: `reached credits on route ${T.G.route}, wanted ${want}` };
+        // every route walks past all nine lost names and stops for each (completionist run)
+        if (!T.G.flags.names_all) return { status: 'fail', msg: 'credits reached without names_all (found ' + [1,2,3,4,5,6,7,8,9].filter(n => T.G.flags['name_' + n]).join(',') + ')' };
         return { status: 'ended' };
       }
       if (s.battleError) return { status: 'fail', msg: `battle module threw in ${T.battle().enc}` };
@@ -91,7 +93,8 @@ export function installDriver(route) {
         const r = s.road;
         if (!st.areas.includes(r.area)) { st.areas.push(r.area); D.logs.push(`area ${r.area} (aff ${JSON.stringify(s.aff)})`); }
         const todo = r.objects.filter(o => o.x >= r.x - 100 && (
-          (o.type === 'npc' && !D.visited.has(r.area + o.i)) || (o.type === 'chest' && !o.done) ||
+          (o.type === 'npc' && !o.hidden && !D.visited.has(r.area + o.i)) || (o.type === 'chest' && !o.done) ||
+          ((o.type === 'heart' || o.type === 'trace') && !o.hidden && !o.done && !D.visited.has(r.area + o.i)) ||
           (o.type === 'camp' && !o.done) || (o.type === 'exit' && !o.back))).sort((a, b) => a.x - b.x);
         const tgt = todo[0];
         if (!tgt) { T.walkTo(r.length); return null; }

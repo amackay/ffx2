@@ -1642,8 +1642,12 @@ SCENES.farmhouse = {
       const wx = w * 0.16, ww = Math.min(110, w * 0.18);
       c.fillStyle = '#a8a8a6'; c.fillRect(wx, gy - 210, ww, 120);
       c.strokeStyle = '#5a5a5c'; c.lineWidth = 5; c.strokeRect(wx, gy - 210, ww, 120); c.lineWidth = 3; c.beginPath(); c.moveTo(wx + ww / 2, gy - 210); c.lineTo(wx + ww / 2 + 8, gy - 150); c.stroke();
-      // a charred rafter across the open sky
-      c.fillStyle = '#3a3a3c'; c.save(); c.translate(w * 0.62, wallTop + 20); c.rotate(0.22); c.fillRect(-w * 0.5, -6, w, 12); c.restore();
+      // what is left of the roof: a gable truss on the left, two short charred joists jutting from the wall top
+      const gx = Math.max(60, w * 0.12), gt = wallTop - 70;
+      c.strokeStyle = '#3a3a3c'; c.lineWidth = 9; c.lineCap = 'butt';
+      c.beginPath(); c.moveTo(gx - 70, wallTop + 30); c.lineTo(gx + 40, gt); c.lineTo(gx + 120, wallTop - 6); c.stroke();
+      c.lineWidth = 6; c.beginPath(); c.moveTo(gx - 30, wallTop + 8); c.lineTo(gx + 100, wallTop + 8); c.moveTo(gx + 40, gt); c.lineTo(gx + 40, wallTop + 8); c.stroke();
+      for (const [x, ang, len] of [[w * 0.55, -0.35, 70], [w * 0.8, -0.28, 54]]) { c.save(); c.translate(x, wallTop + 58); c.rotate(ang); c.fillStyle = '#3a3a3c'; c.fillRect(0, -5, len, 10); c.fillStyle = '#2a2a2c'; c.beginPath(); c.moveTo(len, -5); c.lineTo(len + 10, -2); c.lineTo(len + 4, 2); c.lineTo(len + 9, 5); c.lineTo(len, 5); c.fill(); c.restore(); }
       // hearth on the left, cold
       c.fillStyle = '#5a5a5c'; c.fillRect(w * 0.02, gy - 120, 90, 120); c.fillStyle = '#2a2a2c'; c.beginPath(); c.moveTo(w * 0.02 + 18, gy); c.lineTo(w * 0.02 + 18, gy - 60); c.arc(w * 0.02 + 45, gy - 60, 27, Math.PI, 0); c.lineTo(w * 0.02 + 72, gy); c.fill();
       flagstones(c, e, gy - 6, h, '#7a7a7a', '#3a3a3c', R);

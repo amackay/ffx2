@@ -16,7 +16,7 @@ const SPEED = 290;          // logical px / s (walking); running is RUN x this
 const RUN = 1.8;
 const SPACING = 78;         // between party members
 const NEAR = 78;            // interaction radius
-const PROMPT = { npc: 'Talk', echo: 'Fight the echo', chest: 'Open', camp: 'Rest', save: 'Ring the save-bell', shop: 'Browse', exit: 'Go' };
+const PROMPT = { trace: 'Something by the road', heart: 'A quiet word', npc: 'Talk', echo: 'Fight the echo', chest: 'Open', camp: 'Rest', save: 'Ring the save-bell', shop: 'Browse', exit: 'Go' };
 
 export function areaName(id) { return (AREAS[id] && AREAS[id].name) || id; }
 
@@ -126,10 +126,17 @@ export function runRoad(areaId, startX) {
     canvas.addEventListener('pointerdown', onTap);
 
     // ---------- logic ----------
+    // side content: `if` hides an object; a heart disappears once its scene has run
+    function hidden(o) {
+      if (o.if) { try { if (!o.if(G)) return true; } catch (e) { return true; } }
+      if (o.type === 'heart' && flag(o.scene)) return true;
+      if (o.type === 'heart' && o.man && !G.party.includes(o.man)) return true;
+      return false;
+    }
     function isInteractive(o) {
-      if (o.gone) return false;
+      if (o.gone || hidden(o)) return false;
       switch (o.type) {
-        case 'npc': case 'camp': case 'save': case 'shop': case 'exit': case 'echo': return true;
+        case 'npc': case 'camp': case 'save': case 'shop': case 'exit': case 'echo': case 'heart': case 'trace': return true;
         case 'chest': return !G.opened[o.id];
         default: return false;
       }
@@ -167,7 +174,7 @@ export function runRoad(areaId, startX) {
       if (!o || busy) return;
       P.facing = o.x >= P.x ? 1 : -1;
       switch (o.type) {
-        case 'npc': return guard(() => sceneFrom(o.scene));
+        case 'npc': case 'heart': case 'trace': return guard(() => sceneFrom(o.scene));
         case 'echo': return guard(() => fight(o, true));
         case 'chest': return guard(async () => {
           G.opened[o.id] = true; audio.sfx('chest');
@@ -311,11 +318,17 @@ export function runRoad(areaId, startX) {
       for (const o of objs) {
         const sx = o.x - camX;
         if (sx < -220 || sx > w + 220) continue;
+        if (o.if && hidden(o)) continue;
         try {
           switch (o.type) {
+            case 'heart': if (!hidden(o)) drawSide(c, 'heart', sx, gy, fs, t + o.i, false); break;
+            case 'trace': drawSide(c, 'trace', sx, gy, fs, t + o.i, flag(o.scene)); break;
             case 'npc': shadow(sx, 26 * fs);
               if (o.enemy) A.drawEnemy(c, o.look, sx, gy, fs * 0.85, { pose: 'idle', t: t + o.i, facing: o.x > P.x ? -1 : 1 });
-              else A.drawFigure(c, (o.sprite && (A.PORTRAIT_IDS || []).includes(o.sprite)) ? o.sprite : o.look, sx, gy, fs, { pose: 'idle', t: t + o.i, facing: o.x > P.x ? -1 : 1 });
+              else {
+                if (o.pair) A.drawFigure(c, (A.PORTRAIT_IDS || []).includes(o.pair) ? o.pair : o.look, sx + 46 * fs, gy - 2, fs * 0.96, { pose: 'idle', t: t + o.i + 1.3, facing: -1 });
+                A.drawFigure(c, (o.sprite && (A.PORTRAIT_IDS || []).includes(o.sprite)) ? o.sprite : o.look, sx, gy, fs, { pose: 'idle', t: t + o.i, facing: o.x > P.x ? -1 : 1 });
+              }
               break;
             case 'foe': if (foeLive(o)) { const es = A.enemySize(o.look) || { w: 120 }; shadow(sx, es.w * 0.36 * fs); A.drawEnemy(c, o.look, sx, gy, fs * 0.85, { pose: 'idle', t: t + o.i, facing: -1 }); } break;
             case 'echo': if (!o.gone) { c.save(); c.globalAlpha = 0.65 + 0.25 * Math.sin(t * 2 + o.i); A.drawEnemy(c, o.look || 'wisp', sx, gy - 10 + Math.sin(t * 1.7) * 6, fs * 0.75, { pose: 'idle', t, facing: -1 }); c.restore(); } break;
@@ -346,6 +359,7 @@ export function runRoad(areaId, startX) {
       const o = !busy && S.mode === 'road' ? near : null;
       if (!o) { prompt.classList.remove('show'); actBtn.classList.remove('show'); return; }
       let label = PROMPT[o.type] || 'Look';
+      if (o.type === 'heart' && o.man) label = `A quiet word with ${({ hal: 'Hal', jas: 'Jas', ilyas: 'Ilyas', lucan: 'Lucan' })[o.man] || o.man}`;
       if (o.type === 'npc' && o.name) label = `Talk to ${o.name}`;
       if (o.type === 'exit' && o.label) label = o.label;
       if (o.type === 'shop' && o.name) label = o.name;
@@ -363,7 +377,7 @@ export function runRoad(areaId, startX) {
       get info() {
         return { area: areaId, x: Math.round(P.x), length: len, busy, near: near && { type: near.type, x: near.x, i: near.i },
           objects: objs.map(o => ({ i: o.i, type: o.type, x: o.x, scene: o.scene || null, enc: o.enc || null, back: !!o.back,
-            done: o.type === 'foe' ? !foeLive(o) : o.type === 'chest' ? !!G.opened[o.id] : o.type === 'trigger' ? flag(trigKey(o)) : o.type === 'camp' ? flag(o.scene + '_done') : !!o.gone })) };
+            hidden: hidden(o), done: o.type === 'heart' || o.type === 'trace' ? flag(o.scene) : o.type === 'foe' ? !foeLive(o) : o.type === 'chest' ? !!G.opened[o.id] : o.type === 'trigger' ? flag(trigKey(o)) : o.type === 'camp' ? flag(o.scene + '_done') : !!o.gone })) };
       },
       walkTo(x) { if (!busy) { target = { x: clamp(x, 40, len - 40), obj: null }; } },
       interact(i) { if (i != null) { const o = objs[i]; if (o && Math.abs(o.x - P.x) < NEAR + 10) interact(o); } else interact(near); },
@@ -393,6 +407,24 @@ function chimeConfirm() {
     const pop = pushHandler(a => { if (a === 'cancel' || a === 'menu') { done(null); return true; } return nav(a) || 'block'; });
     requestAnimationFrame(() => box.querySelector('.auto-choose')?.focus({ preventScroll: true }));
   });
+}
+
+// Heart / trace markers: art's prop when it has one, else a soft glowing mote.
+function drawSide(c, kind, x, gy, fs, t, dim) {
+  if ((A.PROP_IDS || []).includes(kind)) { c.save(); if (dim) c.globalAlpha = 0.45; A.drawProp(c, kind, x, gy, fs, t); c.restore(); return; }
+  const y = gy - 46 * fs + Math.sin(t * 1.6) * 5 * fs;
+  const col = kind === 'heart' ? '255,150,170' : '255,226,160';
+  const a = dim ? 0.3 : 0.85;
+  c.save();
+  const g = c.createRadialGradient(x, y, 1, x, y, 28 * fs);
+  g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.35, `rgba(${col},${a * 0.35})`); g.addColorStop(1, `rgba(${col},0)`);
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, 28 * fs, 0, 7); c.fill();
+  c.fillStyle = `rgba(255,250,240,${dim ? 0.4 : 0.95})`;
+  if (kind === 'heart') {
+    const r = 5 * fs; c.beginPath(); c.moveTo(x, y + r * 1.2); c.bezierCurveTo(x - r * 2.2, y - r * 0.4, x - r * 0.9, y - r * 2, x, y - r * 0.6); c.bezierCurveTo(x + r * 0.9, y - r * 2, x + r * 2.2, y - r * 0.4, x, y + r * 1.2); c.fill();
+  } else { c.beginPath(); c.arc(x, y, 3.2 * fs, 0, 7); c.fill(); }
+  c.fillStyle = 'rgba(5,6,14,0.25)'; c.beginPath(); c.ellipse(x, gy + 2, 14 * fs, 3 * fs, 0, 0, 7); c.fill();
+  c.restore();
 }
 
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }

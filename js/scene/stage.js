@@ -18,8 +18,45 @@ export function resolveBg(id) {
   }
   return id;
 }
+let poses = {};           // {who|npc-key|look: pose} from {pose:{...}}; reset on bg change
+let closeMode = null;     // {close:true|false}; null = default (intimate scenes sit close)
+let intimate = 0;         // >0 while inside a two-hander (campN_<man>, night_*, eve_*)
 export function resetCast() { cast = []; speakerKey = null; orrinOn = true; }
-export function onBg() { resetCast(); }
+export function onBg() { resetCast(); poses = {}; closeMode = null; }
+export function setPoses(obj) { for (const [k, v] of Object.entries(obj || {})) { if (v == null) delete poses[k]; else poses[k] = String(v); } }
+export function setClose(v) { closeMode = v == null ? null : !!v; }
+export function enterIntimate() { intimate++; }
+export function leaveIntimate() { intimate = Math.max(0, intimate - 1); }
+
+// ---------- CG illustrations ({cg:'id'}) ----------
+let cgMod = null, cgTried = false, cgId = null, cgShownAt = 0, cgPrev = null, cgHiddenAt = 0;
+export async function setCg(id) {
+  if (id && !cgMod && !cgTried) { cgTried = true; try { cgMod = await import('../art/cg.js'); } catch (e) { console.warn('[stage] art/cg.js not available yet'); } }
+  if (id && (!cgMod || typeof cgMod.drawCG !== 'function' || (Array.isArray(cgMod.CG_IDS) && !cgMod.CG_IDS.includes(id)))) { console.warn('[stage] unknown cg', id); id = null; }
+  if (id === cgId) return;
+  if (cgId) { cgPrev = cgId; cgHiddenAt = performance.now(); }
+  cgId = id || null; cgShownAt = performance.now();
+  document.body.classList.toggle('cg-on', !!cgId);
+}
+export function clearCg() { if (cgId) setCg(null); }
+// Draws the CG layer (with a 600 ms crossfade) over the staged scene. Returns true when the CG fully covers it.
+export function drawCg(c, w, h, t) {
+  const now = performance.now();
+  let covered = false;
+  if (cgPrev && now - cgHiddenAt < 600) {
+    c.save(); c.globalAlpha = 1 - (now - cgHiddenAt) / 600;
+    try { cgMod.drawCG(c, cgPrev, w, h, t); } catch (e) { /* */ }
+    c.restore();
+  } else cgPrev = null;
+  if (cgId) {
+    const a = Math.min(1, (now - cgShownAt) / 600);
+    c.save(); c.globalAlpha = a;
+    try { cgMod.drawCG(c, cgId, w, h, t); } catch (e) { /* */ }
+    c.restore();
+    covered = a >= 1;
+  }
+  return covered;
+}
 // c = a {say:...} command
 export function onSay(c) {
   if (c.say === 'orrin') { speakerKey = 'orrin'; orrinOn = true; return; }
@@ -61,10 +98,19 @@ export function drawStage(c, bg, w, h, t) {
   // positions: Orrin left, others right (speaker nearest the middle)
   const lx = portrait ? 0.24 : (n <= 1 ? 0.33 : 0.27);
   const rx = portrait ? [0.7, 0.88] : n <= 1 ? [0.66] : n === 2 ? [0.6, 0.75] : [0.57, 0.69, 0.81];   // clear of the portrait card
-  const fireX = w * (portrait ? 0.49 : (n <= 1 ? 0.5 : 0.44));
+  let fireX = w * (portrait ? 0.49 : (n <= 1 ? 0.5 : 0.44));
   const people = [];
-  people.push({ look: 'orrin', x: w * lx, facing: 1, speaking: speakerKey === 'orrin', born: 0 });
-  others.forEach((m, i) => people.push({ look: m.look, x: w * rx[i], facing: -1, speaking: speakerKey === m.key, born: m.born, back: i > 0 }));
+  const close = closeMode == null ? (intimate > 0 && n >= 1) : (closeMode && n >= 1);
+  const poseOf = (key, look) => poses[key] || poses[look] || (intimate > 0 ? 'sit' : 'idle');
+  people.push({ look: 'orrin', x: w * lx, facing: 1, speaking: speakerKey === 'orrin', born: 0, pose: poseOf('orrin', 'orrin') });
+  others.forEach((m, i) => people.push({ look: m.look, x: w * rx[i], facing: -1, speaking: speakerKey === m.key, born: m.born, back: i > 0, pose: poseOf(m.key, m.look) }));
+  if (close) {
+    // shoulder to shoulder, leaning in a little; the fire (if any) to one side
+    const mid = portrait ? 0.58 : 0.55, gap = portrait ? 0.21 : 0.1;
+    people[0].x = w * (mid - gap / 2); people[0].lean = 0.08;
+    people[1].x = w * (mid + gap / 2); people[1].lean = 0.08;
+    fireX = w * (portrait ? 0.2 : 0.3);
+  }
   // back-most first
   people.sort((a, b) => (b.back ? 1 : 0) - (a.back ? 1 : 0));
   if (camp) { try { A.drawProp(c, 'campfire', fireX, feet, sc * 0.9, t); } catch (e) { /* */ } }
@@ -84,7 +130,7 @@ export function drawStage(c, bg, w, h, t) {
     if (pale) c.filter = dim ? 'contrast(1.12) brightness(0.92)' : 'contrast(1.15)';
     else if (dim) c.filter = 'brightness(0.78) saturate(0.9)';
     const s = sc * (p.back ? 0.92 : 1);
-    try { A.drawFigure(c, p.look, p.x, feet - (p.back ? 4 : 0), s, { pose: 'idle', t: t * 0.9 + p.x * 0.01, facing: p.facing }); } catch (e) { /* */ }
+    try { A.drawFigure(c, p.look, p.x, feet - (p.back ? 4 : 0), s, { pose: p.pose || 'idle', t: t * 0.9 + p.x * 0.01, facing: p.facing, lean: p.lean || 0 }); } catch (e) { /* */ }
     c.restore();
   }
   if (camp) {

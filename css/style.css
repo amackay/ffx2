@@ -491,3 +491,11 @@ body[data-mode="scene"] .road-hud * { pointer-events: none !important; }
 body.portrait .btn.node .nb { display: none; }
 body.portrait .btn.node { padding: 6px 8px; }
 body.portrait .dlg-layer.right .dlg-next { right: 136px; }
+
+.lost-names { margin-top: 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line-soft); background: rgba(255,240,210,.035); font-size: 17px; }
+.lost-names .sc { color: var(--gold); margin-right: 6px; }
+.lost-names b { font-weight: normal; color: var(--gold-hi); font-size: 20px; }
+body.compact .lost-names { font-size: 18px; }
+
+/* while a CG illustration is up, let it breathe through the box */
+body.cg-on .dlg.panel { background: linear-gradient(180deg, rgba(27,29,60,.78), rgba(16,18,42,.84)); }
