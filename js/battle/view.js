@@ -85,8 +85,8 @@ export async function runBattle(encId, ctx = {}) {
   const wait = ms => new Promise(r => setTimeout(r, Math.max(0, ms / speedK())));
 
   // ---------- visual state ----------
-  const vis = {};
-  for (const u of b.units) vis[u.uid] = { pose: 'idle', poseT: 0, dx: 0, alpha: u.active ? 1 : 0, flash: 0, x: 0, y: 0, scale: 1, shake: 0 };
+  const vis = new Proxy({}, { get(o, k) { if (!(k in o) && typeof k === 'string') { const u = b.unit(k); o[k] = { pose: 'idle', poseT: 0, dx: 0, alpha: u && (u.active || u.side === 'foe') ? 1 : 0, flash: 0, x: 0, y: 0, scale: 1, shake: 0 }; } return o[k]; } });
+  for (const u of b.units) void vis[u.uid];
   let shakeT = 0, flashT = 0, targetSel = null, hoverUid = null, t0 = performance.now(), running = true, last = t0;
   let layout = {};
 
