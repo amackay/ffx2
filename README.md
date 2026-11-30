@@ -44,5 +44,10 @@ npm test                        # script lint, engine unit tests, and a headless
 See `docs/` for the design bible, architecture, outline, research memo; `decisions.md` for the big calls; `credits.md` for credits.
 
 ## Known issues
-_(kept current; see status.md)_
-- Tested in headless Chromium only. Safari/Firefox should work but are unverified.
+- Built and tested in headless Chromium only. Safari and Firefox have had a careful code audit (and a lint that guards it), but nobody has yet played on a real Safari, Firefox or phone. Expected to work on Safari 15+, Firefox 78+, Chrome/Edge 88+.
+- On an iPhone with the ring/silent switch set to silent, the game is silent too (iOS's rule for web audio). Flip the switch for music.
+- iOS lets you pinch-zoom the page even though the game asks it not to.
+- On Firefox and Safari before 16, the Carillon's three strands lose their row alignment (cosmetic).
+- Older iPads may stutter briefly when a new backdrop is first drawn.
+- If the browser blocks storage (private browsing), the game runs but cannot save, and says so on the title screen.
+- Nobody has listened to the music with human ears: it was composed and balanced by measurement.

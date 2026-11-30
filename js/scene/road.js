@@ -1,7 +1,7 @@
 // Side-on road exploration.
 // runRoad(areaId, x) -> Promise<{kind:'area', area, x} | {kind:'credits'}>
 import { AREAS } from '../data/areas.js';
-import { G, autosave, healAll, flag, setFlag } from '../core/state.js';
+import { G, autosave, healAll, flag, setFlag, storageOK } from '../core/state.js';
 import { S, Jump } from '../core/game.js';
 import { A, audio } from '../core/deps.js';
 import { view, canvas, TS, FAST } from '../core/view.js';
@@ -201,7 +201,7 @@ export function runRoad(areaId, startX) {
         });
         case 'save': return guard(async () => {
           healAll(); autosave(); audio.sfx('save');
-          toast('The save-bell hums. Saved — and everyone is restored.');
+          toast(storageOK ? 'The save-bell hums. Saved — and everyone is restored.' : 'The save-bell hums. Everyone is restored — but this browser won\'t keep saves.');
           await openSaveMenu('save');
         });
         case 'shop': return guard(() => openShop(o.shop, o.name));

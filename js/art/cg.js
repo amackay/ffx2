@@ -36,10 +36,14 @@ function _draw(ctx, id, w, h, t) {
   let S = cache.get(key);
   if (!S) {
     S = { bg: makeCanvas(w * sc, h * sc), fg: makeCanvas(w * sc, h * sc) };
+    // a canvas the browser refused (iOS canvas-memory cap) is dropped rather than throwing every frame
+    if (S.bg && !S.bg.getContext('2d')) S.bg = null;
+    if (S.fg && !S.fg.getContext('2d')) S.fg = null;
     if (S.bg) { const c = S.bg.getContext('2d'); c.scale(sc, sc); D.bg(c, w, h, rng(hashStr(id))); }
     if (S.fg) { const c = S.fg.getContext('2d'); c.scale(sc, sc); c.save(); toStage(c, w, h); const Z = D.zoom || 1, zc = D.zc || [500, 330]; c.translate(zc[0], zc[1]); c.scale(Z, Z); c.translate(-zc[0], -zc[1]); D.fig(c, rng(hashStr(id) + 1)); c.restore(); }
     cache.set(key, S);
-    while (cache.size > 3) cache.delete(cache.keys().next().value);
+    // evicted bitmaps are freed now, not at the next GC (iOS counts uncollected canvases against its cap)
+    while (cache.size > 3) { const k0 = cache.keys().next().value, o = cache.get(k0); for (const cv of [o.bg, o.fg]) if (cv) { cv.width = 0; cv.height = 0; } cache.delete(k0); }
   }
   ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
   if (S.bg) ctx.drawImage(S.bg, 0, 0, w, h);

@@ -22,11 +22,12 @@
   --r: 14px;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; }
+html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; overscroll-behavior: none; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iOS: no landscape text inflation */
 body {
   color: var(--parch); font-family: var(--serif); font-size: 16px;
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
-  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-touch-callout: none;
 }
 #game { position: fixed; inset: 0; display: grid; place-items: center; box-sizing: border-box; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: radial-gradient(ellipse at 50% 40%, #171b3a 0%, #090b18 75%); }
@@ -75,7 +76,7 @@ h2, h3 { font-weight: normal; margin: 0; }
   border: 1px solid var(--line); border-radius: var(--r);
   box-shadow: 0 10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,240,210,.07), inset 0 0 0 4px rgba(10,12,28,.35);
 }
-.modal { display: grid; place-items: center; background: rgba(6, 7, 18, .55); backdrop-filter: blur(3px); animation: fadein .2s ease; }
+.modal { display: grid; place-items: center; background: rgba(6, 7, 18, .55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fadein .2s ease; }
 .modal.out, .menu-layer.out { animation: fadeout .2s ease forwards; }
 @keyframes fadein { from { opacity: 0; } }
 @keyframes fadeout { to { opacity: 0; } }
@@ -189,7 +190,7 @@ body.portrait .btn.choice { font-size: 21px; }
 .logo-t span { font-style: italic; color: var(--gold-hi); }
 .logo-sub { margin-top: 12px; font-variant: small-caps; letter-spacing: .32em; color: var(--parch-dim); font-size: 17px; }
 .title-menu { display: flex; flex-direction: column; gap: 10px; width: 330px; }
-.btn.tbtn { flex-direction: column; font-size: 21px; padding: 10px 20px; min-height: max(var(--tap), 54px); animation: rise .6s ease backwards; letter-spacing: .04em; background: rgba(14, 16, 36, .62); backdrop-filter: blur(2px); }
+.btn.tbtn { flex-direction: column; font-size: 21px; padding: 10px 20px; min-height: max(var(--tap), 54px); animation: rise .6s ease backwards; letter-spacing: .04em; background: rgba(14, 16, 36, .62); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .btn.tbtn small { font-size: 13px; color: var(--muted); letter-spacing: 0; }
 .btn.tbtn.primary { background: linear-gradient(180deg, rgba(138, 90, 44, .9), rgba(93, 58, 30, .9)); }
 .title-foot { position: absolute; bottom: 14px; font-size: 13px; color: var(--muted); letter-spacing: .06em; font-variant: small-caps; }
@@ -303,7 +304,7 @@ body.portrait .party-grid { grid-template-columns: 1fr; }
 .btn.node.locked { opacity: .5; }
 .btn.node.sel { outline: 2px solid var(--parch); outline-offset: 1px; }
 @keyframes glowp { 50% { box-shadow: 0 0 22px rgba(243,207,134,.45); } }
-.node-detail { position: sticky; bottom: -26px; z-index: 3; backdrop-filter: blur(6px); background: rgba(14,16,36,.94) !important; box-shadow: 0 -10px 24px rgba(8,9,22,.6); margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: rgba(0,0,0,.25); border: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 64px; }
+.node-detail { position: sticky; bottom: -26px; z-index: 3; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); background: rgba(14,16,36,.94) !important; box-shadow: 0 -10px 24px rgba(8,9,22,.6); margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: rgba(0,0,0,.25); border: 1px solid var(--line-soft); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 64px; }
 .nd-name { font-size: 18px; color: var(--gold-hi); width: 100%; }
 .nd-desc { flex: 1; color: var(--parch-dim); font-size: 15px; }
 .nd-note { font-size: 14px; color: var(--muted); font-style: italic; }
@@ -464,7 +465,7 @@ body.compact .pause-list .btn small { font-size: 15px; }
 .btn.tool.pause-btn { font-size: 18px; width: var(--tap); padding: 0; }
 
 /* carillon: effect line under each node, detail panel above the strands (never covering them) */
-.node-detail { position: static !important; box-shadow: none !important; margin: 0 0 14px !important; backdrop-filter: none !important; }
+.node-detail { position: static !important; box-shadow: none !important; margin: 0 0 14px !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .btn.node .nn { display: flex; flex-direction: column; }
 .btn.node .ne { font-size: 12.5px; color: var(--muted); line-height: 1.2; margin-top: 1px; }
 .btn.node.owned .ne, .btn.node.buyable .ne { color: var(--parch-dim); }
@@ -576,8 +577,14 @@ body.portrait .choices { margin-bottom: 22px; }
 .title-foot { left: 16px; right: 16px; text-align: center; line-height: 1.4; }
 
 /* choices: each man's heart in his own colour; locked route options greyed with a note */
-.btn.choice.route { border-color: color-mix(in srgb, var(--man, var(--rose)) 60%, transparent); }
-.btn.choice.route.sel, .btn.choice.route:hover { border-color: var(--man, var(--rose)); box-shadow: 0 0 18px color-mix(in srgb, var(--man, var(--rose)) 30%, transparent); }
+/* (color-mix inside var() is invalid at computed time where unsupported — Safari < 16.2, Firefox < 113 —
+   which would reset the border to currentColor: give those browsers plain fallbacks) */
+.btn.choice.route { border-color: var(--man, var(--rose)); }
+.btn.choice.route.sel, .btn.choice.route:hover { border-color: var(--man, var(--rose)); box-shadow: 0 0 0 1px var(--man, var(--rose)); }
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .btn.choice.route { border-color: color-mix(in srgb, var(--man, var(--rose)) 60%, transparent); }
+  .btn.choice.route.sel, .btn.choice.route:hover { border-color: var(--man, var(--rose)); box-shadow: 0 0 18px color-mix(in srgb, var(--man, var(--rose)) 30%, transparent); }
+}
 .btn.choice.locked { opacity: .5; cursor: not-allowed; border-style: dashed; }
 .btn.choice.locked .heart { opacity: .5; filter: grayscale(.6) !important; }
 .lock-note { display: block; font-size: 14px; font-style: italic; color: var(--muted); margin-top: 2px; }

@@ -16,6 +16,10 @@ function freshState() {
 
 export const G = freshState();
 
+// Can this browser keep saves at all? (localStorage access throws when storage is blocked, e.g. Safari with
+// "Block All Cookies", some private / embedded modes.) Everything still runs without it; the title says so.
+export const storageOK = (() => { try { const k = 'sbn.probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; } catch (e) { return false; } })();
+
 const SETTINGS_KEY = 'sbn.settings.v1';
 export const settings = { textSpeed: 1, battleSpeed: 1, music: 0.7, sfx: 0.8, auto: false, skipRead: false, difficulty: 'standard' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { /* ignore */ }

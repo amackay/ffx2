@@ -27,6 +27,13 @@ if (fs.existsSync(path.join(ROOT, 'tests', 'lint-script.mjs'))) {
   if (r.code !== 0) console.log(r.out.split('\n').slice(-30).join('\n'));
   results.push(r);
 }
+{
+  process.stdout.write('compat lint … ');
+  const r = await run(process.execPath, ['tests/compat-lint.mjs'], 'compat');
+  console.log(r.code === 0 ? `ok in ${r.secs}s` : 'FAILED');
+  if (r.code !== 0) console.log(r.out.split('\n').slice(-30).join('\n'));
+  results.push(r);
+}
 const unitDir = path.join(ROOT, 'tests', 'unit');
 if (fs.existsSync(unitDir)) {
   process.stdout.write('unit tests … ');

@@ -17,23 +17,38 @@ const MAX_CACHE = 4;
 function renderScale(ctx) {
   try { const m = ctx.getTransform(); return clamp(Math.round(Math.hypot(m.a, m.b) * 4) / 4, 1, 2); } catch (e) { return 1; }
 }
+// Free an evicted scene's bitmaps now rather than at the next GC: iOS Safari caps the total canvas memory
+// of a page (a few hundred MB) and counts unreachable-but-uncollected canvases against it.
+function releaseScene(s) {
+  const drop = cv => { if (cv && cv.width) { cv.width = 0; cv.height = 0; } };
+  drop(s.sky); for (const P of s.parts) drop(P.img);
+}
 function getScene(ctx, id, w, h) {
   const sc = renderScale(ctx);
   const key = id + '|' + w + '|' + h + '|' + sc;
   let s = cache.get(key);
   if (s) { cache.delete(key); cache.set(key, s); return s; }
   s = build(id, w, h, sc);
+  if (s.lost) {
+    // the browser refused a canvas (over its memory cap): drop every cached scene and rebuild at 1x
+    releaseScene(s);
+    for (const o of cache.values()) releaseScene(o);
+    cache.clear();
+    s = build(id, w, h, 1);
+  }
   cache.set(key, s);
-  while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
+  while (cache.size > MAX_CACHE) { const k = cache.keys().next().value; releaseScene(cache.get(k)); cache.delete(k); }
   return s;
 }
+const ctx2d = cv => (cv && cv.getContext('2d')) || null;
 function build(id, w, h, sc) {
   const def = SCENES[id] || SCENES.fens;
   const gy = Math.round(GROUND_Y(h));
   const env = { w, h, gy, id };
   const seed = hashStr(id);
-  const sky = makeCanvas(w * sc, h * sc);
-  if (sky) { const c = sky.getContext('2d'); c.scale(sc, sc); def.sky(c, env, rng(seed)); }
+  let lost = false;
+  let sky = makeCanvas(w * sc, h * sc);
+  if (sky) { const c = ctx2d(sky); if (c) { c.scale(sc, sc); def.sky(c, env, rng(seed)); } else { lost = true; sky = null; } }
   const parts = [];
   let n = 0;
   const layers = def.layers(env);
@@ -47,10 +62,11 @@ function build(id, w, h, sc) {
     const top = clamp(Math.floor(gy - L.top), 0, h);
     const bot = L.bottom != null ? clamp(Math.ceil(gy + L.bottom), top + 1, h) : (hasGround && !L.ground && !L.fixed && L.p < 1) ? clamp(gy + 2, top + 1, h) : h;
     const cw = L.fixed ? w : TW + PAD;
-    const cv = L.itemsOnly ? makeCanvas(1, 1) : makeCanvas(cw * sc, (bot - top) * sc);
+    let cv = L.itemsOnly ? makeCanvas(1, 1) : makeCanvas(cw * sc, (bot - top) * sc);
     const items = [];
-    if (cv) {
-      const c = cv.getContext('2d');
+    const c = ctx2d(cv);
+    if (cv && !c) { lost = true; cv = null; }
+    if (c) {
       c.scale(sc, sc); c.translate(0, -top);
       const R = rng(seed + n * 7919);
       L.draw(c, env, R, items);
@@ -60,13 +76,14 @@ function build(id, w, h, sc) {
     if (L.itemsOnly) { parts.push({ img: null, p: L.p, top, hgt: bot - top, items, fixed: !!L.fixed, cw }); continue; }
     if (L.fixed && onlyFixedSoFar && sky && cv && def.mergeFixed !== false) {
       const c = sky.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, top * sc); c.restore();
+      cv.width = 0; cv.height = 0;   // merged: free it now
       parts.push({ img: null, p: L.p, top, hgt: bot - top, items, fixed: true, cw });
       continue;
     }
     onlyFixedSoFar = false;
     parts.push({ img: cv, p: L.p, top, hgt: bot - top, items, fixed: !!L.fixed, cw });
   }
-  return { sky, parts, env, def, sc };
+  return { sky, parts, env, def, sc, lost };
 }
 
 function _drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {

@@ -24,6 +24,7 @@ const game = document.getElementById('game');
 //  landscape: H = 540 (440 when the usable height is < 500 CSS px, i.e. phones), W = H*aspect clamped to [4/3 H, 20/9 H]
 //  portrait:  W = 540 (440 when the usable width is < 500 CSS px),  H = W/aspect clamped to [4/3 W, 2.04 W]
 // Usable size excludes the safe-area insets.
+const MAX_CANVAS_PX = 16e6;
 export function layout() {
   const cs = getComputedStyle(game);
   const iw = Math.max(200, window.innerWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
@@ -33,7 +34,10 @@ export function layout() {
   if (aspect >= 1) { H = ih < 500 ? 440 : 540; W = Math.round(Math.min(H * 20 / 9, Math.max(H * 4 / 3, H * aspect))); }
   else { W = iw < 500 ? 440 : 540; H = Math.round(Math.min(W * 2.04, Math.max(W * 4 / 3, W / aspect))); }
   const scale = Math.min(iw / W, ih / H);
-  const dpr = Math.min(window.devicePixelRatio || 1, TOUCH ? 1.5 : 2);
+  let dpr = Math.min(window.devicePixelRatio || 1, TOUCH ? 1.5 : 2);
+  // iOS Safari refuses canvases over ~16.7M px (4096^2); stay under it on very large / very dense screens
+  const px = W * H * scale * scale * dpr * dpr;
+  if (px > MAX_CANVAS_PX) dpr *= Math.sqrt(MAX_CANVAS_PX / px);
   Object.assign(view, { W, H, scale, dpr, k: scale * dpr, portrait: aspect < 1 });
   const cw = Math.round(W * scale), ch = Math.round(H * scale);
   wrap.style.width = cw + 'px'; wrap.style.height = ch + 'px';
@@ -59,9 +63,12 @@ export function layout() {
 let dprMq = null;
 function watchDpr() {
   if (!window.matchMedia) return;
-  if (dprMq) dprMq.removeEventListener('change', layout);
-  dprMq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
-  dprMq.addEventListener('change', layout);
+  try {
+    // (Safari < 14 has only the old addListener API on MediaQueryList)
+    if (dprMq) { if (dprMq.removeEventListener) dprMq.removeEventListener('change', layout); else dprMq.removeListener(layout); }
+    dprMq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    if (dprMq.addEventListener) dprMq.addEventListener('change', layout); else dprMq.addListener(layout);
+  } catch (e) { /* zoom / monitor changes then wait for the next resize */ }
 }
 export function resetTransform() { ctx.setTransform(view.k, 0, 0, view.k, 0, 0); }
 window.addEventListener('resize', layout);
@@ -69,3 +76,16 @@ window.addEventListener('resize', layout);
 ui.addEventListener('scroll', () => { if (ui.scrollTop || ui.scrollLeft) { ui.scrollTop = 0; ui.scrollLeft = 0; } });
 wrap.addEventListener('scroll', () => { if (wrap.scrollTop || wrap.scrollLeft) { wrap.scrollTop = 0; wrap.scrollLeft = 0; } });
 window.addEventListener('orientationchange', () => setTimeout(layout, 120));
+// iOS Safari < 16 has no overscroll-behavior: a drag on a non-scrolling part of the UI rubber-bands the
+// whole page. There (only), cancel touchmoves that no scrollable panel or slider would consume.
+if (!(window.CSS && CSS.supports && CSS.supports('overscroll-behavior', 'none'))) {
+  const canScroll = n => {
+    for (; n && n !== document.body && n.nodeType === 1; n = n.parentNode) {
+      if (n.tagName === 'INPUT') return true;
+      const cs = getComputedStyle(n);
+      if ((/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight) || (/(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth)) return true;
+    }
+    return false;
+  };
+  document.addEventListener('touchmove', e => { if (e.touches.length === 1 && e.cancelable && !canScroll(e.target)) e.preventDefault(); }, { passive: false });
+}

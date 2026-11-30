@@ -57,4 +57,8 @@ window.addEventListener('blur', () => { for (const k in held) held[k] = false; }
 window.addEventListener('pointerdown', gesture, { capture: true });
 window.addEventListener('touchstart', gesture, { capture: true, passive: true });
 window.addEventListener('touchend', gesture, { capture: true, passive: true });
+// iOS/Safari only treat touchend / pointerup / click (not touchstart or a touch pointerdown) as the user
+// activation that may start or resume an AudioContext; listening to them too makes the unlock reliable
+window.addEventListener('pointerup', gesture, { capture: true, passive: true });
+window.addEventListener('click', gesture, { capture: true, passive: true });
 export function clearHandlers() { stack.length = 0; for (const k in held) held[k] = false; }

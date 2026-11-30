@@ -1,8 +1,8 @@
 // Title screen. Resolves with {newGame:true} | {load:slot}.
 import { S } from '../core/game.js';
 import { A, audio } from '../core/deps.js';
-import { hasSave, latestSlot, readSlot, fmtTime } from '../core/state.js';
-import { el, html, button, layer, fadeInstant, fade, bellIcon, escapeHtml, guardLayer, navHandler } from './dom.js';
+import { hasSave, latestSlot, readSlot, fmtTime, storageOK } from '../core/state.js';
+import { el, html, button, layer, fadeInstant, fade, bellIcon, escapeHtml, guardLayer, navHandler, toast } from './dom.js';
 import { pushHandler, onFirstGesture } from '../core/input.js';
 import { openSaveMenu, settingsPanel, CHAPTERS, confirmBox, DIFFS } from './menu.js';
 import { FAST, TOUCH } from '../core/view.js';
@@ -38,6 +38,7 @@ function newGameBox(hasSave, offerSkip, onGo, askDiff = false) {
   function close() { pop(); lay.remove(); }
 }
 
+let storageWarned = false;
 export function runTitle() {
   return new Promise(resolve => {
     S.mode = 'title'; S.bg = 'title';
@@ -101,5 +102,6 @@ export function runTitle() {
       const p2 = pushHandler(a => { if (a === 'cancel' || a === 'menu') { close(); return true; } return nav2(a) || 'block'; });
     }
     fadeInstant(true); fade('in', FAST ? 50 : 900);
+    if (!storageOK && !storageWarned) { storageWarned = true; setTimeout(() => toast('This browser isn\'t letting the game save (private browsing or blocked site data). You can play — but progress won\'t be kept when the page closes.', 7000), FAST ? 0 : 1200); }
   });
 }
