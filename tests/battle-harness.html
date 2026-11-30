@@ -75,7 +75,10 @@ if (!qs.has('idle')) go();
 if (qs.get('selftest') === 'duet') (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const b = () => window.__battle && window.__battle.battle;
-  for (let i = 0; i < 200; i++) { await sleep(100); const cur = b()?.current(); if (cur && cur.side === 'hero' && ['orrin', qs.get('route')].includes(cur.id) && document.querySelector('.bt-cbtn')) break; }
+  for (let i = 0; i < 300; i++) {
+    await sleep(100); const cur = b()?.current(); const g = [...document.querySelectorAll('.bt-cbtn')].find(x => x.textContent.trim() === 'Guard');
+    if (cur && cur.side === 'hero' && g) { if (['orrin', qs.get('route')].includes(cur.id)) break; await sleep(350); g.click(); }
+  }
   await sleep(300);
   const btn = [...document.querySelectorAll('.bt-cbtn')].find(x => x.textContent.includes('Resonance')); btn.click(); await sleep(400);
   const names = [...document.querySelectorAll('.bt-clist .bt-cbtn')].map(x => x.textContent);
