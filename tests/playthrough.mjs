@@ -4,7 +4,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 
 const ROOT = process.env.SBN_ROOT ? path.resolve(process.env.SBN_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,7 +42,7 @@ function serve() {
 
 // The decision loop runs inside the page (no round-trip per line) and returns every ~2.5s so the
 // node side can check console errors. It only uses the public test hooks and real key presses.
-function installDriver(route) {
+export function installDriver(route) {
   const MEN = ['hal', 'jas', 'ilyas', 'lucan'];
   const T = window.__t;
   const score = o => {
@@ -64,6 +64,7 @@ function installDriver(route) {
     visited: new Set(), exitTries: {}, ms: {}, lastSig: '', lastChange: performance.now(), lastMode: '', lastNudge: 0, logs: [], tPrev: performance.now(),
     step() {
       const st = D.stats, s = T.state(), now = performance.now();
+      if (D.pre) { const r = D.pre(s, now); if (r) return r; }   // hook for tests/shots.mjs
       D.ms[s.mode] = (D.ms[s.mode] || 0) + (now - D.tPrev); D.tPrev = now; for (const k in D.ms) st.modeSecs[k] = Math.round(D.ms[k] / 100) / 10;
       if (s.ended) {
         const want = route === 'none' ? 'none' : route;
@@ -196,4 +197,4 @@ async function main() {
   }
   process.exit(ok ? 0 : 1);
 }
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) main();

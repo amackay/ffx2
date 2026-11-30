@@ -86,7 +86,7 @@ export async function runBattle(encId, opts = {}) {
       const bl = layer('battle-root', 12);
       try {
         result = await mod.runBattle(encId, {
-          G, settings, view, canvas, ctx, ui, layer: bl, audio, art: A, data: D, fast: FAST, timeScale: TS,
+          G, settings, view, canvas, ctx, ui, layer: bl, audio, art: A, data: D, fast: FAST || !!S.battleFast, timeScale: TS,
           boss: !!opts.boss || /^boss_/.test(encId), canLose: !!opts.lose,
         });
       } catch (e) {

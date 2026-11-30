@@ -258,7 +258,7 @@ export function runRoad(areaId, startX) {
       if (dir) {
         P.facing = dir; P.walking = true;
         P.running = held.run || padRun || !!(target && target.run);
-        let step = SPEED * (P.running ? RUN : 1) * dt;
+        let step = SPEED * (P.running ? RUN : 1) * (S.walkMul || 1) * dt;
         if (target && !(held.left || held.right || padDir)) step = Math.min(step, Math.abs(target.x - P.x));
         let nx = P.x + dir * step;
         // foes block the road
@@ -285,7 +285,7 @@ export function runRoad(areaId, startX) {
         let acc = 0;
         for (let i = 1; i < trail.length; i++) { acc += Math.abs(trail[i] - trail[i - 1]); if (acc > SPACING * 6 + 60) { trail.length = i + 1; break; } }
       }
-      const fspeed = SPEED * RUN * 1.25 * dt;
+      const fspeed = SPEED * RUN * 1.25 * (S.walkMul || 1) * dt;
       fol.forEach((f, i) => {
         let want = trailAt((i + 1) * SPACING);
         // don't stand on top of chests, people, shops…

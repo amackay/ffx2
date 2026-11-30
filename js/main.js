@@ -117,6 +117,8 @@ window.__t = {
     if (S.choices) o.choices = S.choices;
     if (S.advanceFn) o.canAdvance = true;
     if (S.road) o.road = S.road.info;
+    if (S.innerScene) o.inner = S.innerScene;
+    if (S.bg) o.bg = S.bg;
     if (S.puzzle) o.puzzle = { id: S.puzzle.id, phase: S.puzzle.phase, phrase: S.puzzle.phrase, attempts: S.puzzle.attempts, input: S.puzzle.input.length };
     if (S.mode === 'battle') o.battle = window.__t.battle();
     return o;
@@ -140,6 +142,9 @@ window.__t = {
   },
   setSpeed(n) { settings.battleSpeed = n; saveSettings(); },
   setAuto(b) { settings.auto = !!b; saveSettings(); },
+  // review tooling (tests/shots.mjs): speed up walking / battles without ?fast visuals
+  setTravel(mul) { S.walkMul = +mul || 1; },
+  setBattleFast(b) { S.battleFast = !!b; },
   chimesReady() { return anyBuyable(); },
   puzzlePress(i) { if (S.puzzle && S.puzzle.press) S.puzzle.press(i); },
   scripts: loadedFiles,

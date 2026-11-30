@@ -66,9 +66,9 @@ function analyze(buf, from = 0) {
   const wr = wins.map((s) => Math.sqrt(s / win));
   return { rms: Math.sqrt(sum / Math.max(1, n)), peak, nan, clipped, minWinRms: Math.min(...wr.filter((x) => x !== undefined)), maxWinRms: Math.max(...wr) };
 }
-async function renderTrack(id, secs = 20, startBeat = 0, solo = -1) {
+async function renderTrack(id, secs = 20, startBeat = 0, solo = -1, sr = 44100) {
   stats.active = 0; stats.peak = 0;
-  const ctx = new OfflineAudioContext(2, Math.floor(44100 * secs), 44100);
+  const ctx = new OfflineAudioContext(2, Math.floor(sr * secs), sr);
   const mix = createMixer(ctx);
   const def = audioDev.tracks[id];
   const c = compile(def);
@@ -79,6 +79,7 @@ async function renderTrack(id, secs = 20, startBeat = 0, solo = -1) {
   p.pump(0.4);
   for (let t = 0.25; t < secs; t += 0.25) ctx.suspend(t).then(() => { p.pump(t + 0.4); ctx.resume(); });
   const buf = await ctx.startRendering();
+  window.__buf = buf;
   return { id, ...analyze(buf, 0.1), loops: p.loops, cpuMs: Math.round(performance.now() - t0), notes: stats.total, peakActive: stats.peak };
 }
 async function renderSfx(id, secs = 3) {
@@ -86,6 +87,7 @@ async function renderSfx(id, secs = 3) {
   const mix = createMixer(ctx);
   SFX[id](ctx, [mix.sfxIn], [mix.sfxIn, mix.sfxRevIn], 0.02);
   const buf = await ctx.startRendering();
+  window.__buf = buf;
   return { id, ...analyze(buf) };
 }
 window.lab = { renderTrack, renderSfx, analyze, audio, audioDev };

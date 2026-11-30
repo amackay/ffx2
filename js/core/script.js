@@ -98,6 +98,10 @@ export async function runScene(id, opts = {}) {
 }
 
 async function exec(id) {
+  const outer = S.innerScene; S.innerScene = id;
+  try { return await execInner(id); } finally { S.innerScene = outer; }
+}
+async function execInner(id) {
   const cmds = SCRIPTS[id];
   if (!cmds) { console.warn('[script] missing scene', id); toast(`(scene “${id}” not written yet)`); return { kind: 'end' }; }
   const labels = {};
