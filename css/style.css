@@ -544,3 +544,33 @@ body.compact .btn.toggle-row small { font-size: 15px; }
 .card-layer.hold.ready .card-cue { opacity: 1; animation: cuepulse 2.4s ease-in-out infinite; }
 @keyframes cuepulse { 50% { color: var(--gold-hi); } }
 body.compact .card-cue { font-size: max(16px, var(--fmin2, 15px)); }
+
+/* ---------- phone text floors (scale-compensated; see view.js --fmin1/--fmin2) ---------- */
+body.compact .hint, body.compact .btn.tool, body.compact .btn.tbtn small, body.compact .title-foot, body.compact .hud-coin,
+body.compact .menu-foot, body.compact .pc-role, body.compact .pc-lv, body.compact .bar, body.compact .pc-stats span,
+body.compact .bar-v small, body.compact .eq-k, body.compact .chip, body.compact .strand-d, body.compact .btn.node .nc,
+body.compact .btn.node .ne, body.compact .nd-note, body.compact .it-n, body.compact .slot-date, body.compact .set-k small,
+body.compact .pi-t small, body.compact .bond-lv, body.compact .log-n, body.compact .bar-l, body.compact .who-ch,
+body.compact .cg-name, body.compact .pz-k, body.compact .pz-n, body.compact .toggle-row small, body.compact .pause-list .btn small,
+body.compact .card-cue { font-size: var(--fmin2); }
+body.compact .btn.node, body.compact.portrait .btn.node, body.compact .it-desc, body.compact .slot-sub, body.compact .nd-desc,
+body.compact .bond-line, body.compact .strand-h .sc, body.compact .eq-row, body.compact .toast, body.compact .btn.mini,
+body.compact .btn.seg-b, body.compact .log-line, body.compact .it-name, body.compact .set-k, body.compact .slot-place,
+body.compact .btn.road-prompt, body.compact .btn.nav-btn, body.compact .purse, body.compact .chimes, body.compact .pz-msg,
+body.compact .btn.hud-menu, body.compact .hud-area, body.compact .pick-box.confirm p, body.compact .keep-count,
+body.compact .end-line, body.compact .pc-stats b, body.compact .bar-v { font-size: var(--fmin1); }
+body.compact .bar { grid-template-columns: auto 1fr auto; }
+body.compact .pc-stats { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+/* touch targets for the small action buttons */
+html.touch .btn.mini { min-height: var(--tap); }
+
+/* carillon: the three strands always fit; node names wrap instead of pushing the third column off */
+.strands { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.btn.node { min-width: 0; }
+.btn.node .nn { min-width: 0; overflow-wrap: anywhere; }
+body.compact .btn.node .nc { display: none; }
+body.compact .node-detail { position: sticky !important; top: -18px; z-index: 4; background: #141734 !important; box-shadow: 0 8px 18px rgba(8,9,22,.6) !important; }
+/* portrait phones: choices sit low, over the dialogue box, so the staged faces stay visible */
+body.portrait .choice-layer { align-items: flex-end; }
+body.portrait .choices { margin-bottom: 22px; }
+.title-foot { left: 16px; right: 16px; text-align: center; line-height: 1.4; }

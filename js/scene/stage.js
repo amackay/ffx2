@@ -69,7 +69,7 @@ export function onSay(c) {
   const i = cast.findIndex(m => m.key === key);
   const m = i >= 0 ? cast.splice(i, 1)[0] : { key, look, born: performance.now() };
   cast.unshift(m);
-  cast.length = Math.min(cast.length, 3);
+  cast.length = Math.min(cast.length, 4);
   speakerKey = key;
 }
 export function onNar() { speakerKey = null; }
@@ -112,19 +112,29 @@ export function drawStage(c, bg, w, h, t) {
   // feet stand on the ground line, but never under the dialogue box
   const feet = Math.min(gy + 6, measureBox(h) - 8);
   const avail = feet - h * (portrait ? 0.2 : 0.1);
-  const sc = Math.max(0.7, Math.min(portrait ? 1.35 : 1.45, avail / 180));
-  const others = cast.slice(0, portrait ? 2 : 3);
+  // camps (outside the two-handers): the whole company sits in a ring, in a stable order, whoever speaks
+  const ring = camp && intimate === 0;
+  let others;
+  if (ring) {
+    const byKey = new Map(cast.map(m => [m.key, m]));
+    others = G.party.filter(id => id !== 'orrin').slice(0, 4).map(id => byKey.get(id) || { key: id, look: id, born: 0 });
+    for (const m of cast) if (!others.includes(m) && others.length < 4) others.push(m);   // a visiting npc
+  } else others = cast.slice(0, 4);
+  if (portrait && !ring) others = others.slice(0, 3);
   const n = others.length;
+  const crowd = n >= 3;
+  const sc = Math.max(0.6, Math.min(portrait ? 1.35 : 1.45, avail / 180)) * (crowd ? (portrait ? 0.74 : 0.86) : 1);
   const now = performance.now();
-  // positions: Orrin left, others right (speaker nearest the middle)
-  const lx = portrait ? 0.24 : (n <= 1 ? 0.33 : 0.27);
-  const rx = portrait ? [0.7, 0.88] : n <= 1 ? [0.66] : n === 2 ? [0.6, 0.75] : [0.57, 0.69, 0.81];   // clear of the portrait card
-  let fireX = w * (portrait ? 0.49 : (n <= 1 ? 0.5 : 0.44));
+  // positions: Orrin left, others right (speaker nearest the middle), clear of the portrait card
+  const lx = portrait ? (crowd ? 0.14 : 0.24) : (n <= 1 ? 0.33 : n >= 4 ? 0.2 : 0.27);
+  const spread = (a, b) => others.map((_, i) => n === 1 ? (a + b) / 2 : a + (b - a) * i / (n - 1));
+  const rx = portrait ? (n <= 2 ? [0.7, 0.88] : spread(0.4, 0.9)) : n <= 1 ? [0.66] : n === 2 ? [0.6, 0.75] : spread(n >= 4 ? 0.46 : 0.57, 0.84);
+  let fireX = w * (portrait ? (crowd ? 0.27 : 0.49) : (n <= 1 ? 0.5 : n >= 4 ? 0.33 : 0.44));
   const people = [];
   const close = closeMode == null ? (intimate > 0 && n >= 1) : (closeMode && n >= 1);
-  const poseOf = (key, look) => poses[key] || poses[look] || (intimate > 0 ? 'sit' : 'idle');
+  const poseOf = (key, look) => poses[key] || poses[look] || (intimate > 0 || ring ? 'sit' : 'idle');
   people.push({ look: 'orrin', x: w * lx, facing: 1, speaking: speakerKey === 'orrin', born: 0, pose: poseOf('orrin', 'orrin') });
-  others.forEach((m, i) => people.push({ look: m.look, x: w * rx[i], facing: -1, speaking: speakerKey === m.key, born: m.born, back: i > 0, pose: poseOf(m.key, m.look) }));
+  others.forEach((m, i) => people.push({ look: m.look, x: w * rx[i], facing: -1, speaking: speakerKey === m.key, born: m.born, back: !ring && i > 0, pose: poseOf(m.key, m.look) }));
   if (close) {
     // shoulder to shoulder, leaning in a little; the fire (if any) to one side
     const mid = portrait ? 0.58 : 0.55, gap = portrait ? 0.21 : 0.1;

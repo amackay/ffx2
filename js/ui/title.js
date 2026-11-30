@@ -42,6 +42,8 @@ export function runTitle() {
     };
     onFirstGesture(() => audio.music('title'));
     const lay = layer('title-layer', 30);
+    const splash = document.getElementById('splash');
+    if (splash) { splash.classList.add('gone'); setTimeout(() => splash.remove(), 700); }
     const bells = Array.from({ length: 7 }, (_, i) => `<span style="--i:${i}">${bellIcon(true)}</span>`).join('');
     const done5 = ENDINGS.map(e => meta.routes.includes(e[0]));
     const pips = done5.some(Boolean) ? `<div class="end-pips" title="${done5.filter(Boolean).length} of 5 endings">${done5.map((d, i) => `<i class="${d ? 'on' : ''}" title="${d ? ENDINGS[i][1] : '?'}"></i>`).join('')}</div>` : '';

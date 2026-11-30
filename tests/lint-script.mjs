@@ -16,7 +16,7 @@ const imp = async (rel) => import(pathToFileURL(join(ROOT, rel)).href);
 const tryImp = async (rel, pick, fallback) => { try { return pick(await imp(rel)); } catch (e) { console.log(`(note) could not import ${rel}: ${e.message}; using fallback`); return fallback; } };
 
 // ---- vocabularies ---------------------------------------------------------------------------
-const CMD = new Set(['bg', 'music', 'sfx', 'card', 'nar', 'say', 'e', 't', 'name', 'look', 'choice', 'label', 'goto', 'if', 'go',
+const CMD = new Set(['bg', 'music', 'sfx', 'card', 'hold', 'nar', 'say', 'e', 't', 'name', 'look', 'choice', 'label', 'goto', 'if', 'go',
   'set', 'aff', 'join', 'leave', 'give', 'coin', 'battle', 'lose', 'boss', 'fade', 'ms', 'wait', 'shake', 'call', 'learn', 'route',
   'puzzle', 'win', 'credits', 'area', 'x', 'cg', 'pose', 'close']);
 const OPT = new Set(['t', 'aff', 'set', 'go', 'if', 'route', 'give']);

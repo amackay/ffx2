@@ -206,7 +206,7 @@ export default {
     { nar: 'You lie on your back and count what you can hear. Your own breath. Jas\'s pencil, once. Nothing else.' },
     { nar: 'After a long while you sit up. Nobody is asleep. Nobody is pretending very hard.' },
     { fade: 'out' },
-    { card: ['Tonight decides who Orrin turns to.', 'This cannot be changed.'] },
+    { card: ['Tonight decides who Orrin turns to.', 'This cannot be changed.'], hold: true },
     { fade: 'in' },
     { nar: 'Out here, to be heard, you have to be close enough to touch.' },
     { choice: [
