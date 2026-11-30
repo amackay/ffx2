@@ -29,7 +29,7 @@ Every thirty years the Hush comes down the Bell Road: a grey quiet that eats sou
 - A conditional-turn battle system with a visible, previewable turn queue, free swaps, enemy tags, Resonance moves and route Duets; 22 enemy kinds, six bosses, three difficulty settings.
 - No random encounters: foes stand on the road where you can see them. Optional echoes if you want to train.
 - A short, skippable bell-ringing puzzle at each shrine.
-- Optional side content: three "quiet word" scenes with each man as your bond grows, nine *lost names* to find by the roadside (they come home in the ending), wayside characters, shops and gear.
+- Optional side content: three "quiet word" scenes with each man as your bond grows, nine *lost names* to find by the roadside (they come home in the ending), wayside characters, a letter from the Precentor, shops and gear.
 - Twenty-six illustrated moments: each route's first kiss, morning after, last night and epilogue, the finale, and a handful of gestures along the road.
 - **Keepsakes** on the title screen after your first ending: a gallery of illustrations you have seen, a jukebox, and the endings you have reached. New Game can then skip text you have already read.
 - All art drawn in code (Canvas 2D); all music and sound synthesised live (WebAudio): 21 tracks built on one seven-note bell motif, including a theme for each man.
