@@ -70,6 +70,19 @@ async function go() {
 }
 document.getElementById('go').onclick = go;
 if (!qs.has('idle')) go();
+// ?selftest=swap : swap a reserve in through the real menu and check he is drawn (and the bench man is not).
+if (qs.get('selftest') === 'swap') (async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 100 && !document.querySelector('.bt-cbtn'); i++) await sleep(100);
+  await sleep(400);
+  const btn = [...document.querySelectorAll('.bt-cbtn')].find(b => b.textContent.trim() === 'Swap'); btn.click(); await sleep(400);
+  document.querySelector('.bt-clist .bt-cbtn').click(); await sleep(1200);
+  const b = window.__battle.battle, drawn = window.__battle.drawn();
+  const line = b.activeHeroes().map(h => h.uid), bench = b.reserves().map(h => h.uid);
+  const ok = line.every(u => drawn.includes(u)) && bench.every(u => !drawn.includes(u));
+  window.__selftest = ok ? 'PASS' : 'FAIL line=' + line + ' bench=' + bench + ' drawn=' + drawn;
+  console.log('[selftest swap]', window.__selftest);
+})();
 </script>
 </body>
 </html>

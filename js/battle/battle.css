@@ -182,3 +182,17 @@
 .bt-root.compact .bt-chip .now-l { display: none; }
 .bt-root.compact .bt-chip.now { box-shadow: 0 0 0 3px rgba(255, 227, 161, 0.5), 0 0 14px rgba(255, 210, 120, 0.8); }
 .bt-root:not(.portrait) .bt-hintbar { position: absolute; left: 10px; bottom: calc(100% + 8px); width: min(46%, 520px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+
+/* ---- round 3: landscape command area = buttons + info card; exposure badges ---- */
+.bt-root:not(.portrait) .bt-party { flex: 0 0 40%; }
+.bt-root:not(.portrait) .bt-cmd { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 6px 8px; }
+.bt-root:not(.portrait) .bt-chead { grid-column: 1 / -1; }
+.bt-root:not(.portrait) .bt-clist { grid-column: 1; align-content: start; }
+.bt-root:not(.portrait) .bt-clist.main { grid-template-columns: repeat(3, 1fr); }
+.bt-root:not(.portrait) .bt-clist.list { grid-template-columns: 1fr; max-height: calc(var(--tapH) * 3 + 12px); }
+.bt-root:not(.portrait) .bt-desc { grid-column: 2; grid-row: 2; align-self: stretch; overflow-y: auto; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(227, 189, 107, 0.2); max-height: calc(var(--tapH) * 3 + 12px); }
+.bt-root:not(.portrait) .bt-log { grid-column: 1 / -1; }
+.bt-dname { color: var(--gold2); font-weight: normal; }
+.bt-dmp { font: 600 max(12px, var(--mf, 0px)) system-ui, sans-serif; color: #a9cfff; }
+.bt-dspd { opacity: 0.65; font-style: italic; }
+.bt-tag.exposed { background: #7a3a08; border-color: #ffd27a; color: #fff0c8; box-shadow: 0 0 10px rgba(255, 180, 80, 0.8); animation: btpulse 1s infinite; }

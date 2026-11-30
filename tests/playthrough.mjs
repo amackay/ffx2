@@ -91,7 +91,7 @@ function installDriver(route) {
         if (!st.areas.includes(r.area)) { st.areas.push(r.area); D.logs.push(`area ${r.area} (aff ${JSON.stringify(s.aff)})`); }
         const todo = r.objects.filter(o => o.x >= r.x - 100 && (
           (o.type === 'npc' && !D.visited.has(r.area + o.i)) || (o.type === 'chest' && !o.done) ||
-          (o.type === 'camp' && !o.done) || o.type === 'exit')).sort((a, b) => a.x - b.x);
+          (o.type === 'camp' && !o.done) || (o.type === 'exit' && !o.back))).sort((a, b) => a.x - b.x);
         const tgt = todo[0];
         if (!tgt) { T.walkTo(r.length); return null; }
         if (r.near && r.near.i === tgt.i) {

@@ -1,7 +1,7 @@
 // Bust portraits drawn in a 200x200 design space, scaled into size x size at (x,y).
 // Faces are built from parameters (shape, palette, hair, clothes, extras) + an expression table.
 // Light: warm key from the upper left, cool rim on the right. Every call leaves ctx state as found.
-import { TAU, mix, shade, rgba, hashStr, ellipse, circle, rng } from './util.js';
+import { TAU, mix, shade, rgba, hashStr, ellipse, circle, rng, arcS, ellS, fin, guarded } from './util.js';
 
 export const PORTRAIT_IDS = ['orrin', 'hal', 'jas', 'ilyas', 'lucan', 'ossian', 'tam', 'edric',
   'monk', 'bargeman', 'elder', 'guard', 'scholar', 'innkeep'];
@@ -114,7 +114,7 @@ function exprFor(ch, expr) {
   if (!o) return E;
   return Object.assign({}, E, o, { m: Object.assign({}, E.m, o.m || {}) });
 }
-export function drawPortrait(ctx, who, expr = 'neutral', x = 0, y = 0, size = 200, opts = {}) {
+function _drawPortrait(ctx, who, expr = 'neutral', x = 0, y = 0, size = 200, opts = {}) {
   const ch = C[who] || C.guard;
   const t = opts.t || 0;
   const E = exprFor(ch, expr);
@@ -192,7 +192,7 @@ function draw(c, ch, E, blink, t) {
   c.save(); ch.hairF(c, ch, t, E); c.restore();
   if (ch.glasses) glasses(c, ch, cx, ey, t);
   if (ch.halfmoon) halfmoon(c, ch, cx, ey);
-  if (ch.earring) { c.strokeStyle = '#e8b848'; c.lineWidth = 2; c.beginPath(); c.arc(hx - ch.fw - 1, ey + 22, 4.5, 0.2, TAU - 0.2); c.stroke(); c.fillStyle = '#fff4c0'; c.fillRect(hx - ch.fw - 6, ey + 21, 1.6, 1.6); }
+  if (ch.earring) { c.strokeStyle = '#e8b848'; c.lineWidth = 2; c.beginPath(); arcS(c, hx - ch.fw - 1, ey + 22, 4.5, 0.2, TAU - 0.2); c.stroke(); c.fillStyle = '#fff4c0'; c.fillRect(hx - ch.fw - 6, ey + 21, 1.6, 1.6); }
   if (E.blush || ch.rosy) {
     const a = E.blush ? 0.4 : 0.2;
     for (const s of [-1, 1]) {
@@ -234,7 +234,7 @@ function earDraw(c, ch, x, s) {
   ellipse(c, x, y, 6.5, 11, s * 0.12); c.fill();
   if (s > 0) {
     c.strokeStyle = ch.sk2; c.lineWidth = 1.4;
-    c.beginPath(); c.arc(x + 0.5, y, 5, Math.PI * 0.6, Math.PI * 1.5); c.stroke();
+    c.beginPath(); arcS(c, x + 0.5, y, 5, Math.PI * 0.6, Math.PI * 1.5); c.stroke();
     c.beginPath(); c.moveTo(x + 2, y - 3); c.quadraticCurveTo(x - 2, y + 1, x + 2, y + 5); c.stroke();
   }
 }
@@ -481,7 +481,7 @@ function glasses(c, ch, cx, ey, t) {
     c.strokeStyle = '#2a2018'; c.lineWidth = 2.4; ellipse(c, ex, ey + 1, rx, r * 0.9); c.stroke();
     c.strokeStyle = '#d4a850'; c.lineWidth = 1.2; ellipse(c, ex, ey + 1, rx, r * 0.9); c.stroke();
     // lens glints
-    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.6; c.beginPath(); c.arc(ex, ey + 1, r * 0.66, Math.PI * 1.1, Math.PI * 1.42); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.6; c.beginPath(); arcS(c, ex, ey + 1, r * 0.66, Math.PI * 1.1, Math.PI * 1.42); c.stroke();
     c.lineWidth = 1; c.beginPath(); c.moveTo(ex + rx * 0.3, ey + 5); c.lineTo(ex + rx * 0.55, ey + 2); c.stroke();
   }
   c.strokeStyle = '#d4a850'; c.lineWidth = 1.5;
@@ -530,7 +530,7 @@ function hairPaint(c, ch, P, opts = {}) {
   for (const s of (opts.strands || [])) { c.beginPath(); c.moveTo(s[0], s[1]); c.quadraticCurveTo(s[2], s[3], s[4], s[5]); c.stroke(); }
   // highlight band
   c.strokeStyle = rgba(ch.hairHi, 0.75); c.lineWidth = opts.sheenW || 4.5; c.lineCap = 'round';
-  c.beginPath(); c.arc(opts.sx || 96, opts.sy || 72, opts.sr || 36, Math.PI * 1.12, Math.PI * 1.5); c.stroke();
+  c.beginPath(); arcS(c, opts.sx || 96, opts.sy || 72, opts.sr || 36, Math.PI * 1.12, Math.PI * 1.5); c.stroke();
   c.lineWidth = 1.2; c.strokeStyle = rgba(ch.hairHi, 0.55);
   for (const s of (opts.lights || [])) { c.beginPath(); c.moveTo(s[0], s[1]); c.quadraticCurveTo(s[2], s[3], s[4], s[5]); c.stroke(); }
   // cool rim on the right edge
@@ -593,8 +593,8 @@ function hairJas(c, ch) {
   for (let i = 0; i < 22; i++) {
     const x = 62 + R() * 86, y = 26 + R() * 50, r = 4.5 + R() * 3.5;
     const far = x > 128;
-    c.strokeStyle = rgba(ch.hair3, 0.8); c.lineWidth = 1.3; c.beginPath(); c.arc(x + 0.8, y + 0.8, r, 0.2, Math.PI * 1.1); c.stroke();
-    c.strokeStyle = rgba(ch.hairHi, far ? 0.25 : (y < 50 ? 0.75 : 0.45)); c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, r, Math.PI * 1.05, Math.PI * 1.85); c.stroke();
+    c.strokeStyle = rgba(ch.hair3, 0.8); c.lineWidth = 1.3; c.beginPath(); arcS(c, x + 0.8, y + 0.8, r, 0.2, Math.PI * 1.1); c.stroke();
+    c.strokeStyle = rgba(ch.hairHi, far ? 0.25 : (y < 50 ? 0.75 : 0.45)); c.lineWidth = 1.4; c.beginPath(); arcS(c, x, y, r, Math.PI * 1.05, Math.PI * 1.85); c.stroke();
   }
   c.strokeStyle = rgba(ch.rim, 0.5); c.lineWidth = 2.5; curlMass(c, mass, 3.2); c.save(); c.beginPath(); c.rect(126, 0, 90, 210); c.clip(); curlMass(c, mass, 3.2); c.stroke(); c.restore();
   c.restore();
@@ -784,7 +784,7 @@ function hairBargeman(c, ch) {
   c.fillStyle = '#3e5a4a';
   shape(c, [T(56, 74, 1), T(58, 50), T(80, 30), T(110, 26), T(140, 38), T(150, 58), T(152, 70, 1), T(126, 64), T(100, 64), T(76, 68)]); c.fill();
   c.fillStyle = '#2c4236'; shape(c, [T(52, 74, 1), T(76, 64), T(108, 62), T(136, 66, 1), T(110, 74), T(78, 78)]); c.fill();
-  c.strokeStyle = 'rgba(255,255,255,.15)'; c.lineWidth = 2; c.beginPath(); c.arc(98, 66, 34, Math.PI * 1.2, Math.PI * 1.55); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.15)'; c.lineWidth = 2; c.beginPath(); arcS(c, 98, 66, 34, Math.PI * 1.2, Math.PI * 1.55); c.stroke();
 }
 
 function hairElder(c, ch) {
@@ -800,7 +800,7 @@ function hairGuard(c, ch) {
   shape(c, [T(54, 92, 1), T(54, 62), T(66, 36), T(100, 22), T(134, 36), T(148, 62), T(148, 92, 1), T(140, 76), T(100, 70), T(62, 76)]); c.fill();
   c.fillStyle = '#5a6476'; c.beginPath(); c.moveTo(130, 30); c.bezierCurveTo(150, 50, 150, 70, 148, 92); c.lineTo(140, 76); c.lineTo(132, 40); c.fill();
   c.fillStyle = '#9aa4b6'; shape(c, [T(56, 70, 1), T(100, 62), T(146, 70, 1), T(146, 78, 1), T(100, 72), T(56, 80, 1)]); c.fill();
-  c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 3; c.beginPath(); c.arc(98, 66, 36, Math.PI * 1.2, Math.PI * 1.5); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 3; c.beginPath(); arcS(c, 98, 66, 36, Math.PI * 1.2, Math.PI * 1.5); c.stroke();
   c.fillStyle = '#c8a050'; c.beginPath(); c.moveTo(96, 24); c.lineTo(104, 24); c.lineTo(102, 14); c.lineTo(98, 14); c.fill(); circle(c, 100, 12, 4); c.fill();
 }
 
@@ -817,7 +817,7 @@ function hairScholar(c, ch) {
 function hairInnkeep(c, ch) {
   hairPaint(c, ch, [T(56, 100, 1), T(54, 72), T(62, 48), T(80, 32), T(104, 26), T(128, 30), T(144, 46), T(150, 72), T(146, 100, 1), T(140, 76), T(128, 60), T(112, 62), T(98, 54), T(84, 62), T(70, 64), T(62, 80)], { under: 60, sheenW: 2 });
   c.strokeStyle = rgba(ch.hairHi, 0.7); c.lineWidth = 1.5;
-  for (const [x, y] of [[70, 44], [86, 34], [104, 30], [122, 34], [136, 46], [78, 56], [124, 52]]) { c.beginPath(); c.arc(x, y, 5, Math.PI * 0.8, Math.PI * 2.1); c.stroke(); }
+  for (const [x, y] of [[70, 44], [86, 34], [104, 30], [122, 34], [136, 46], [78, 56], [124, 52]]) { c.beginPath(); arcS(c, x, y, 5, Math.PI * 0.8, Math.PI * 2.1); c.stroke(); }
 }
 
 // ------------------------------------------------------------------ body painters
@@ -906,3 +906,10 @@ function bodyInnkeep(c, ch) {
 }
 
 export { C as PORTRAIT_SPECS };
+
+export function drawPortrait(ctx, who, expr = 'neutral', x = 0, y = 0, size = 200, opts = {}) {
+  if (!fin(x) || !fin(y) || !fin(size) || size <= 0 || size > 8192) return;
+  opts = (opts && typeof opts === 'object') ? opts : {};
+  if (!fin(opts.t)) opts = Object.assign({}, opts, { t: 0 });
+  guarded(ctx, () => _drawPortrait(ctx, who, expr, x, y, size, opts));
+}

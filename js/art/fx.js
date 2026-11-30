@@ -1,6 +1,6 @@
 // Battle/field effects: lightweight particle bursts with additive glow.
 // spawnFx(kind, x, y, opts) ; updateFx(dt) ; drawFx(ctx)
-import { TAU, rgba, glow, circle, ellipse, rng } from './util.js';
+import { TAU, rgba, glow, circle, ellipse, rng, arcS, ellS, fin, guarded } from './util.js';
 
 let list = [];
 let seedN = 1;
@@ -9,6 +9,9 @@ const LIFE = { slash: 0.38, hit: 0.4, flame: 0.9, frost: 0.9, storm: 0.55, tone:
 const COL = { slash: '#fff4e0', hit: '#ffffff', flame: '#ff8a30', frost: '#9adfff', storm: '#c8a8ff', tone: '#ffd27a', heal: '#9aff9a', peal: '#ffe6a0', hush: '#9a9aa4', sparkle: '#fff6c8', number: '#ffffff', duet: '#ff9ab8' };
 
 export function spawnFx(kind, x, y, opts = {}) {
+  if (!fin(x) || !fin(y)) return null;
+  opts = (opts && typeof opts === 'object') ? opts : {};
+  if (opts.dur != null && !(opts.dur > 0)) opts = Object.assign({}, opts, { dur: 1 });
   const R = rng(seedN++ * 2654435761);
   const f = { kind, x, y, opts, age: 0, life: (LIFE[kind] || 0.6) * (opts.dur || 1), col: opts.color || COL[kind] || '#ffffff', p: [], R: R() };
   const n = { flame: 18, frost: 12, heal: 16, sparkle: 9, hit: 10, slash: 6, duet: 28, hush: 10, peal: 24, tone: 6, storm: 6 }[kind] || 0;
@@ -20,14 +23,14 @@ export function spawnFx(kind, x, y, opts = {}) {
   return f;
 }
 export function updateFx(dt) {
-  if (!(dt > 0)) return;
+  if (!(dt > 0) || !isFinite(dt)) return;
   for (const f of list) f.age += dt;
   list = list.filter(f => f.age < f.life);
 }
 export function clearFx() { list = []; }
 export function fxCount() { return list.length; }
 
-export function drawFx(ctx) {
+function _drawFx(ctx) {
   for (const f of list) {
     const u = Math.min(1, f.age / f.life);
     ctx.save();
@@ -52,7 +55,7 @@ const DRAW = {
       c.strokeStyle = rgba(i > N * 0.7 ? '#ffffff' : f.col, fade * (0.35 + 0.65 * k1));
       c.lineWidth = 2 + Math.sin(k0 * Math.PI) * 12 * (1 - u * 0.5);
       c.lineCap = 'butt';
-      c.beginPath(); c.arc(0, 0, r, aa, ab + 0.01); c.stroke();
+      c.beginPath(); arcS(c, 0, 0, r, aa, ab + 0.01); c.stroke();
     }
     glow(c, Math.cos(a1) * r, Math.sin(a1) * r, 26, f.col, fade * 0.8);
     for (const p of f.p) { const a = a1 - p[0] * 1.4, d = r + p[1] * 40 * u; glow(c, Math.cos(a) * d, Math.sin(a) * d + u * 20, 5, '#fff0d0', fade); }
@@ -187,3 +190,8 @@ const DRAW = {
     c.strokeStyle = rgba('#ffffff', (1 - u) * 0.6); c.lineWidth = 2; ellipse(c, 0, 0, 30 + u * 200, (30 + u * 200) * 0.6); c.stroke();
   },
 };
+
+export function drawFx(ctx) {
+  
+  guarded(ctx, () => _drawFx(ctx));
+}

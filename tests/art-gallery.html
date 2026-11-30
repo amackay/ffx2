@@ -29,6 +29,7 @@ import { drawBackdrop, BACKDROP_IDS, GROUND_Y } from '../js/art/backdrops.js';
 import { drawPortrait, PORTRAIT_IDS } from '../js/art/portraits.js';
 import { drawFigure, drawEnemy, enemySize, drawProp } from '../js/art/figures.js';
 import { spawnFx, updateFx, drawFx } from '../js/art/fx.js';
+import { artErrors } from '../js/art/util.js';
 
 const Q = new URLSearchParams(location.search);
 const SEC = Q.get('sec') || 'all';
@@ -138,6 +139,20 @@ if (show('state')) {
   for (const k of PROPS) check(`prop ${k}`, x => drawProp(x, k, 100, 200, 1, 0.5, { swing: 1, glow: 1 }));
   for (const id of BACKDROP_IDS) check(`backdrop ${id}`, x => drawBackdrop(x, id, 120, 300, 300, 1.5));
   check('fx all', x => { for (const k of ['slash', 'hit', 'flame', 'frost', 'storm', 'tone', 'heal', 'peal', 'hush', 'sparkle', 'number', 'duet']) spawnFx(k, 100, 100, { text: '12' }); updateFx(0.1); drawFx(x); });
+  // fuzz: odd numeric inputs must never throw (errors caught inside the art guard count as failures too)
+  artErrors.list.length = 0;
+  const BAD = [-1, 0, NaN, 0.01, 5, Infinity, -0.5];
+  const fz = (label, fn) => { try { fn(); } catch (e) { fails.push('fuzz ' + label + ': threw ' + e); } };
+  for (const v of BAD) {
+    for (const id of [...HEROES, 'tam', 'guard']) for (const p of POSES) fz(`figure ${id} s=${v}`, () => drawFigure(x, id, 100, 200, v, { pose: p, t: v, facing: v }));
+    for (const look of ENEMIES) for (const p of ['idle', 'attack', 'hurt', 'down']) fz(`enemy ${look} s=${v}`, () => drawEnemy(x, look, v, 300, v, { pose: p, t: v, fade: v }));
+    for (const k of PROPS) fz(`prop ${k} s=${v}`, () => drawProp(x, k, 100, 200, v, v, { swing: v, glow: v, hue: v }));
+    for (const id of PORTRAIT_IDS.slice(0, 4)) fz(`portrait ${id} size=${v}`, () => drawPortrait(x, id, 'grin', v, 0, v * 100, { t: v }));
+    fz(`backdrop w=${v}`, () => drawBackdrop(x, 'fens', v, v * 100, v * 100, v));
+    fz(`fx ${v}`, () => { spawnFx('peal', v, v, { dur: v, text: v }); spawnFx('number', 10, 10, { text: v }); updateFx(v); drawFx(x); });
+  }
+  for (const id of [...HEROES]) fz('figure tiny', () => drawFigure(x, id, 100, 200, 0.0001, { pose: 'down', t: 1 }));
+  if (artErrors.list.length) fails.push('caught inside art: ' + [...new Set(artErrors.list)].slice(0, 8).join(' | '));
   pre.textContent = fails.length ? 'FAIL\n' + fails.join('\n') : 'PASS: all draw calls leave ctx state as found';
   window.__stateCheck = fails;
 }

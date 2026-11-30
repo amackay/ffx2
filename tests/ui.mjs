@@ -137,6 +137,21 @@ async function saveRoundtrip(browser, base) {
       }
     });
     await until(page, () => __t.G.opened.fens_c1 && __t.state().mode === 'road' && !__t.state().road.busy, null, 20000, 'chest');
+    // open the Barge Stall with Enter and buy something with a real click
+    await page.evaluate(() => { __t.G.coin = 100; __t.walkTo(2180); });
+    await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'shop'; }, null, 60000, 'fens shop');
+    await page.keyboard.press('Enter');
+    await page.locator('.shop-box').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(450);
+    const before0 = await page.evaluate(() => ({ coin: __t.G.coin, tonic: __t.G.inv.tonic || 0 }));
+    await page.locator('.shop-list .item-row').first().getByRole('button', { name: /Buy/ }).click();
+    await page.waitForTimeout(200);
+    const after0 = await page.evaluate(() => ({ coin: __t.G.coin, tonic: __t.G.inv.tonic || 0 }));
+    await page.keyboard.press('Escape');
+    await until(page, () => __t.state().mode === 'road' && !document.querySelector('.shop-box'), null, 10000, 'shop closed');
+    ok('shop opens with Enter and a click buys', after0.coin < before0.coin && after0.tonic === before0.tonic + 1, `coin ${before0.coin}→${after0.coin}, tonic ${before0.tonic}→${after0.tonic}`);
+    await page.waitForTimeout(300);
+
     // save to slot 1 through the menu
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);

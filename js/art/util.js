@@ -72,8 +72,22 @@ export function glow(ctx, x, y, r, col, a = 1, hard = 0) {
   ctx.globalAlpha = ga;
 }
 
-export function ellipse(ctx, x, y, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, Math.abs(rx), Math.abs(ry), rot, 0, TAU); }
-export function circle(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, Math.abs(r), 0, TAU); }
+const R0 = r => (r > 0 && r < 1e6) ? r : 0;
+export const fin = v => typeof v === 'number' && isFinite(v);
+// radius-safe primitives: never throw on negative / NaN radii
+export function arcS(ctx, x, y, r, a0, a1, ccw) { ctx.arc(x, y, R0(r), a0, a1, ccw); }
+export function ellS(ctx, x, y, rx, ry, rot, a0, a1, ccw) { ctx.ellipse(x, y, R0(rx), R0(ry), rot || 0, a0, a1, ccw); }
+export function ellipse(ctx, x, y, rx, ry, rot = 0) { ctx.beginPath(); ctx.ellipse(x, y, R0(Math.abs(rx)), R0(Math.abs(ry)), rot, 0, TAU); }
+export function circle(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, R0(Math.abs(r)), 0, TAU); }
+// run a public draw call: validate, isolate ctx state, never throw
+let _warned = 0;
+export const artErrors = { list: [] };
+export function guarded(ctx, fn) {
+  if (!ctx || typeof ctx.save !== 'function') return;
+  ctx.save();
+  try { fn(); } catch (e) { artErrors.list.push(String(e && e.message || e)); if (_warned++ < 3) console.warn('[art]', e); }
+  finally { ctx.restore(); }
+}
 export function poly(ctx, pts) { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); }
 // smooth closed curve through points [x,y,...] (Catmull-Rom -> bezier)
 export function smooth(ctx, pts, closed = true) {

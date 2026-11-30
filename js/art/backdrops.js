@@ -1,6 +1,6 @@
 // Parallax paper-cut backdrops. Static layers are cached per (id,w,h,scale) as seamless tiles;
 // only small animated touches (lamps, fog, snow, smoke, banners, stars) are drawn live.
-import { TAU, rng, hashStr, mix, shade, rgba, makeCanvas, glow, glowSprite, ellipse, circle, poly, lin, rad, clamp } from './util.js';
+import { TAU, rng, hashStr, mix, shade, rgba, makeCanvas, glow, glowSprite, ellipse, circle, poly, lin, rad, clamp, arcS, ellS, fin, guarded } from './util.js';
 
 export const BACKDROP_IDS = ['title', 'caldmere', 'caldmere_square', 'foundry', 'fens', 'fens_shrine', 'lanthorn', 'archive',
   'stair', 'highchoir', 'hushed', 'hushed_shrine', 'mouth', 'lastbell', 'camp', 'night_sky', 'epilogue_dawn'];
@@ -53,7 +53,7 @@ function build(id, w, h, sc) {
   return { sky, parts, env, def, sc };
 }
 
-export function drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
+function _drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
   w = Math.round(w); h = Math.round(h);
   const S = getScene(ctx, id, w, h);
   const env = S.env;
@@ -124,9 +124,9 @@ function roundTree(c, x, b, hh, col, R, hi) {
   c.fillRect(x - hh * 0.04, b - hh * 0.5, hh * 0.08, hh * 0.5);
   const blobs = 5;
   c.beginPath();
-  for (let i = 0; i < blobs; i++) { const a = i / blobs * Math.PI - Math.PI; const r = hh * (0.2 + R() * 0.08); c.moveTo(x + Math.cos(a) * hh * 0.22 + r, b - hh * 0.6 + Math.sin(a) * hh * 0.25); c.arc(x + Math.cos(a) * hh * 0.22, b - hh * 0.6 + Math.sin(a) * hh * 0.25, r, 0, TAU); }
+  for (let i = 0; i < blobs; i++) { const a = i / blobs * Math.PI - Math.PI; const r = hh * (0.2 + R() * 0.08); c.moveTo(x + Math.cos(a) * hh * 0.22 + r, b - hh * 0.6 + Math.sin(a) * hh * 0.25); arcS(c, x + Math.cos(a) * hh * 0.22, b - hh * 0.6 + Math.sin(a) * hh * 0.25, r, 0, TAU); }
   c.fill();
-  if (hi) { c.fillStyle = hi; c.beginPath(); c.arc(x - hh * 0.1, b - hh * 0.82, hh * 0.13, 0, TAU); c.fill(); }
+  if (hi) { c.fillStyle = hi; c.beginPath(); arcS(c, x - hh * 0.1, b - hh * 0.82, hh * 0.13, 0, TAU); c.fill(); }
 }
 function bareTree(c, x, b, hh, col, R, lw = 0) {
   c.strokeStyle = col; c.lineCap = 'round';
@@ -161,7 +161,7 @@ function house(c, x, b, w, hh, o, R, items) {
     const wx = x - w / 2 + (k + 0.5) * w / cols, wy = b - hh + 10 + r * (hh - 14) / rows;
     const lit = R() < (o.lit ?? 0.5);
     c.fillStyle = lit ? o.win : shade(o.wall, -0.35);
-    if (o.arched) { c.beginPath(); c.moveTo(wx - 4, wy + 12); c.lineTo(wx - 4, wy + 3); c.arc(wx, wy + 3, 4, Math.PI, 0); c.lineTo(wx + 4, wy + 12); c.fill(); }
+    if (o.arched) { c.beginPath(); c.moveTo(wx - 4, wy + 12); c.lineTo(wx - 4, wy + 3); arcS(c, wx, wy + 3, 4, Math.PI, 0); c.lineTo(wx + 4, wy + 12); c.fill(); }
     else c.fillRect(wx - 4, wy, 8, 11);
     if (lit && items && o.glowWin) items.push({ type: 'lamp', x: wx, y: wy + 6, r: 14, col: o.win, ph: R() * 10, soft: 1 });
   }
@@ -182,7 +182,7 @@ function tower(c, x, b, w, hh, o, items) {
   c.fillRect(x - w / 2 - 4, by - 4, w + 8, 6);
   c.fillRect(x - w / 2 - 2, by - w * 1.1, w + 4, w * 1.1);
   c.fillStyle = o.dark || shade(o.wall, -0.4);
-  c.beginPath(); c.moveTo(x - w * 0.3, by - 4); c.lineTo(x - w * 0.3, by - w * 0.75); c.arc(x, by - w * 0.75, w * 0.3, Math.PI, 0); c.lineTo(x + w * 0.3, by - 4); c.fill();
+  c.beginPath(); c.moveTo(x - w * 0.3, by - 4); c.lineTo(x - w * 0.3, by - w * 0.75); arcS(c, x, by - w * 0.75, w * 0.3, Math.PI, 0); c.lineTo(x + w * 0.3, by - 4); c.fill();
   c.fillStyle = o.roof || o.wall;
   c.beginPath(); c.moveTo(x - w / 2 - 6, by - w * 1.1); c.lineTo(x, by - w * 1.1 - (o.spire || w * 1.3)); c.lineTo(x + w / 2 + 6, by - w * 1.1); c.fill();
   if (o.bell) { c.fillStyle = o.bell; bellShape(c, x, by - w * 0.85, w * 0.5); c.fill(); }
@@ -206,11 +206,11 @@ function cloudBank(c, R, y, n, rmin, rmax, col, rim) {
     place(x, r * 3, X => {
       c.fillStyle = col; c.beginPath();
       c.moveTo(X - r * 2.6, y);
-      c.arc(X - r * 1.3, y, r * 0.8, Math.PI, Math.PI * 1.75);
-      c.arc(X, y - r * 0.2, r, Math.PI * 1.1, Math.PI * 1.9);
-      c.arc(X + r * 1.4, y, r * 0.7, Math.PI * 1.25, 0);
+      arcS(c, X - r * 1.3, y, r * 0.8, Math.PI, Math.PI * 1.75);
+      arcS(c, X, y - r * 0.2, r, Math.PI * 1.1, Math.PI * 1.9);
+      arcS(c, X + r * 1.4, y, r * 0.7, Math.PI * 1.25, 0);
       c.lineTo(X - r * 2.6, y); c.fill();
-      if (rim) { c.strokeStyle = rim; c.lineWidth = 1.2; c.beginPath(); c.arc(X, y - r * 0.2, r, Math.PI * 1.15, Math.PI * 1.6); c.stroke(); }
+      if (rim) { c.strokeStyle = rim; c.lineWidth = 1.2; c.beginPath(); arcS(c, X, y - r * 0.2, r, Math.PI * 1.15, Math.PI * 1.6); c.stroke(); }
     });
   }
 }
@@ -272,7 +272,7 @@ const ITEM = {
     ctx.save(); ctx.translate(x, it.y); ctx.rotate(a);
     ctx.strokeStyle = it.rope || '#2a2220'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, it.len); ctx.stroke();
     ctx.fillStyle = it.col; bellShape(ctx, 0, it.len, it.s); ctx.fill();
-    ctx.fillStyle = it.hi || shade(it.col, 0.35); ctx.beginPath(); ctx.ellipse(-it.s * 0.18, it.len + it.s * 0.45, it.s * 0.06, it.s * 0.3, 0.1, 0, TAU); ctx.fill();
+    ctx.fillStyle = it.hi || shade(it.col, 0.35); ctx.beginPath(); ellS(ctx, -it.s * 0.18, it.len + it.s * 0.45, it.s * 0.06, it.s * 0.3, 0.1, 0, TAU); ctx.fill();
     ctx.restore();
   },
   banner(ctx, x, it, t) { // string of prayer flags between (x,y) and (x+dx, y+dy)
@@ -566,7 +566,7 @@ SCENES.title = {
     noPaper(c);
     const tx = w / 2, tb = hz + 2;
     c.fillStyle = '#4a3458';
-    c.beginPath(); c.ellipse(tx, tb + 6, 70, 16, 0, Math.PI, 0); c.fill();
+    c.beginPath(); ellS(c, tx, tb + 6, 70, 16, 0, Math.PI, 0); c.fill();
     tower(c, tx, tb - 6, 14, 54, { wall: '#4a3458', dark: '#2a1c36', roof: '#4a3458', spire: 22, bell: '#ffd08a' });
     c.fillStyle = rad(c, tx, tb - 66, 0, 26, [[0, 'rgba(255,220,150,.9)'], [1, 'rgba(255,200,140,0)']]); c.fillRect(tx - 30, tb - 92, 60, 60);
     paper(c, 14, 0.35);
@@ -702,7 +702,7 @@ SCENES.foundry = {
       for (let x = 0; x < TW; x += 200) place(x, 110, X => {
         c.fillStyle = vgrad(c, 0, env.gy, '#1e1210', '#4a2618');
         c.beginPath(); c.rect(X - 100, 0, 200, env.gy + 10);
-        c.moveTo(X - 70, env.gy + 10); c.lineTo(X - 70, env.gy - 220); c.arc(X, env.gy - 220, 70, Math.PI, 0); c.lineTo(X + 70, env.gy + 10);
+        c.moveTo(X - 70, env.gy + 10); c.lineTo(X - 70, env.gy - 220); arcS(c, X, env.gy - 220, 70, Math.PI, 0); c.lineTo(X + 70, env.gy + 10);
         c.fill('evenodd');
         c.fillStyle = rgba('#000000', 0.25); for (let y = 10; y < env.gy; y += 14) for (let k = 0; k < 6; k++) c.fillRect(X - 100 + k * 34 + (y / 14 % 2) * 17, y, 30, 1.5);
       });
@@ -771,7 +771,7 @@ SCENES.fens = {
       paper(c, 12, 0.25);
       // willow islands
       for (let i = 0; i < 9; i++) { const x = R() * TW, hh = 50 + R() * 50; place(x, 60, X => {
-        c.fillStyle = '#4f6660'; c.beginPath(); c.ellipse(X, env.gy - 64, 60, 8, 0, 0, TAU); c.fill();
+        c.fillStyle = '#4f6660'; c.beginPath(); ellS(c, X, env.gy - 64, 60, 8, 0, 0, TAU); c.fill();
         c.fillStyle = '#4a605a'; c.beginPath(); c.moveTo(X - 40, env.gy - 64); c.quadraticCurveTo(X - 50, env.gy - 64 - hh, X, env.gy - 64 - hh * 1.1); c.quadraticCurveTo(X + 50, env.gy - 64 - hh, X + 40, env.gy - 64); c.fill();
         c.fillStyle = rgba('#4a605a', 0.35); c.fillRect(X - 36, env.gy - 62, 72, hh * 0.3);
       }); }
@@ -832,9 +832,9 @@ SCENES.fens_shrine = {
         c.fillStyle = vgrad(c, -280, 0, '#7d8a84', '#4a5856');
         c.fillRect(-150, -220, 300, 230);
         c.beginPath(); c.moveTo(-175, -220); c.lineTo(0, -330); c.lineTo(175, -220); c.fill();
-        c.fillStyle = '#3a4846'; c.beginPath(); c.moveTo(-60, 10); c.lineTo(-60, -130); c.arc(0, -130, 60, Math.PI, 0); c.lineTo(60, 10); c.fill();
+        c.fillStyle = '#3a4846'; c.beginPath(); c.moveTo(-60, 10); c.lineTo(-60, -130); arcS(c, 0, -130, 60, Math.PI, 0); c.lineTo(60, 10); c.fill();
         c.fillStyle = '#a88a52'; bellShape(c, 0, -170, 90); c.fill();
-        c.fillStyle = '#c8a868'; c.beginPath(); c.ellipse(-14, -130, 6, 26, 0.1, 0, TAU); c.fill();
+        c.fillStyle = '#c8a868'; c.beginPath(); ellS(c, -14, -130, 6, 26, 0.1, 0, TAU); c.fill();
         c.strokeStyle = rgba('#20302e', 0.6); c.lineWidth = 2;
         for (let i = 0; i < 12; i++) { c.beginPath(); const y = -210 + i * 18; c.moveTo(-150, y); c.lineTo(-62, y); c.moveTo(62, y); c.lineTo(150, y); c.stroke(); }
         c.strokeStyle = '#2a3634'; c.lineWidth = 2; c.beginPath(); c.moveTo(70, -220); c.lineTo(90, -150); c.lineTo(80, -100); c.lineTo(110, -40); c.stroke();
@@ -1048,7 +1048,7 @@ SCENES.highchoir = {
         house(c, X - 120, env.gy - 140, 110, 80, { wall, roof, trim: wall, win: '#ffcf7a', lit: 0.4, arched: 1, gable: 1 }, R, items);
         house(c, X + 40, env.gy - 146, 140, 110, { wall, roof, trim: wall, win: '#ffcf7a', lit: 0.4, arched: 1 }, R, items);
         tower(c, X + 140, env.gy - 140, 34, 130, { wall, dark: '#5a4050', roof, spire: 50, bell: '#e0b060', lampCol: '#ffe0a0' }, items);
-        c.fillStyle = wall; c.beginPath(); c.arc(X + 40, env.gy - 256, 40, Math.PI, 0); c.fill();
+        c.fillStyle = wall; c.beginPath(); arcS(c, X + 40, env.gy - 256, 40, Math.PI, 0); c.fill();
         c.fillStyle = '#d6a050'; c.fillRect(X + 38, env.gy - 316, 4, 24);
         c.fillStyle = rgba('#000000', 0.15); c.fillRect(X - 10, env.gy - 150, 140, 4);
       });
@@ -1125,7 +1125,7 @@ SCENES.hushed_shrine = {
         // dead bell, cracked
         c.fillStyle = '#9c9a96'; bellShape(c, X, b - 220, 150); c.fill();
         c.strokeStyle = '#4e4e50'; c.lineWidth = 3; c.beginPath(); c.moveTo(X + 10, b - 210); c.lineTo(X - 6, b - 160); c.lineTo(X + 18, b - 120); c.lineTo(X + 4, b - 80); c.stroke();
-        c.fillStyle = '#b4b2ae'; c.beginPath(); c.ellipse(X - 30, b - 150, 7, 36, 0.12, 0, TAU); c.fill();
+        c.fillStyle = '#b4b2ae'; c.beginPath(); ellS(c, X - 30, b - 150, 7, 36, 0.12, 0, TAU); c.fill();
         // fallen stones
         c.fillStyle = '#6e6e70'; for (let i = 0; i < 6; i++) { c.fillRect(X - 200 + R() * 400, b - 14 - R() * 6, 20 + R() * 20, 14); }
       });
@@ -1193,8 +1193,8 @@ SCENES.lastbell = {
     c.strokeStyle = '#0a0a12'; c.lineWidth = 10; c.beginPath(); c.moveTo(bx, 0); c.lineTo(bx, by + 10); c.stroke();
     c.fillStyle = lin(c, bx - s / 2, 0, bx + s / 2, 0, [[0, '#0c0c14'], [0.35, '#3a3446'], [0.5, '#4a4258'], [0.7, '#1c1a26'], [1, '#08080e']]);
     bellShape(c, bx, by, s); c.fill();
-    c.strokeStyle = 'rgba(180,190,255,.25)'; c.lineWidth = 2; c.beginPath(); c.ellipse(bx, by + s * 0.92, s * 0.55, s * 0.08, 0, 0, Math.PI); c.stroke();
-    for (const k of [0.3, 0.38, 0.8]) { c.strokeStyle = 'rgba(200,200,255,.08)'; c.lineWidth = 3; c.beginPath(); c.ellipse(bx, by + s * k, s * (0.2 + k * 0.38), s * 0.03, 0, 0, Math.PI); c.stroke(); }
+    c.strokeStyle = 'rgba(180,190,255,.25)'; c.lineWidth = 2; c.beginPath(); ellS(c, bx, by + s * 0.92, s * 0.55, s * 0.08, 0, 0, Math.PI); c.stroke();
+    for (const k of [0.3, 0.38, 0.8]) { c.strokeStyle = 'rgba(200,200,255,.08)'; c.lineWidth = 3; c.beginPath(); ellS(c, bx, by + s * k, s * (0.2 + k * 0.38), s * 0.03, 0, 0, Math.PI); c.stroke(); }
     // inscriptions
     c.fillStyle = 'rgba(200,190,255,.1)';
     for (let i = 0; i < 28; i++) c.fillRect(bx - s * 0.3 + i * s * 0.6 / 28, by + s * 0.5, 4, 8 + (i % 3) * 3);
@@ -1332,3 +1332,10 @@ SCENES.epilogue_dawn = {
     { live: liveParticles({ n: 20, vx: 8, vy: -4, col: '#fff0c0', r: 1.2, p: 0.8, sway: 12, a: 0.6, glow: 1, fade: 1, yMin: 0.3, yMax: 0.8 }) },
   ]
 };
+
+export function drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
+  if (!fin(w) || !fin(h) || w < 1 || h < 1 || w > 8192 || h > 8192) return;
+  if (!fin(camX)) camX = 0;
+  if (!fin(t)) t = 0;
+  guarded(ctx, () => _drawBackdrop(ctx, id, camX, w, h, t));
+}

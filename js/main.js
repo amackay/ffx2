@@ -20,12 +20,15 @@ layout();
 // A throwing update/draw is logged once (per function) and the loop keeps going.
 const failedFns = new WeakSet();
 function logOnce(fn, tag, e) { if (fn && !failedFns.has(fn)) { failedFns.add(fn); console.error(tag, e); } }
-let last = performance.now(), frameN = 0;
+let last = performance.now(), frameN = 0, lastWall = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   S.t += dt;
   if (document.body.dataset.mode !== S.mode) document.body.dataset.mode = S.mode;
-  if (S.mode !== 'title' && S.mode !== 'credits' && S.mode !== 'boot') G.playMs = (G.playMs || 0) + dt * 1000;
+  // play time: wall-clock while the tab is visible, in every in-game mode (battles and menus included)
+  const wall = now - lastWall; lastWall = now;
+  if (S.mode !== 'title' && S.mode !== 'credits' && S.mode !== 'boot' && document.visibilityState === 'visible' && wall > 0 && wall < 5000)
+    G.playMs = (G.playMs || 0) + wall;
   try { if (S.update) S.update(dt); } catch (e) { logOnce(S.update, '[update]', e); }
   // ?fast=1 (tests): paint every 3rd frame; phones: half rate while the road is idle. Logic runs every frame.
   frameN++;

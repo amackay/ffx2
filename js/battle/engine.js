@@ -82,7 +82,11 @@ export function createBattle(opts) {
   const mates = u => units.filter(x => x.side === u.side && inPlay(x));
   const has = (u, s) => (u.st[s] || 0) > 0;
   b.has = has;
-  b.tagsOf = u => u.tags.filter(t => !(t === 'airborne' && has(u, 'grounded')));
+  // Exposure: the right answer opens a foe up for a while (its tag is suppressed and everything hits harder).
+  const EXPOSE = { armored: 'broken', warded: 'wardcrack', airborne: 'grounded', hollow: 'stilled' };
+  b.EXPOSE = EXPOSE;
+  b.tagsOf = u => u.tags.filter(t => !(EXPOSE[t] && has(u, EXPOSE[t])));
+  b.exposed = u => u.side === 'foe' && Object.values(EXPOSE).some(s => has(u, s));
   b.weakOf = u => u.weak;
 
   function delayOf(u, rank, st = u.st) {
@@ -196,6 +200,7 @@ export function createBattle(opts) {
     if (has(t, 'guard')) m *= 0.5;
     if (has(t, 'ward')) m *= 0.6;
     if (has(t, 'rust') && t.side === 'foe') m *= 1.1;
+    if (b.exposed(t)) { m *= 1.25; notes.push('exposed'); }
     let critP = phys ? 0.05 + (att.crit || 0) / 100 + (att.id === 'jas' ? 0.08 : 0) + (att.id === 'lucan' ? 0.04 : 0) : 0;
     if (att.side === 'foe') critP = phys ? 0.03 : 0;
     if (expect) return { dmg: base * m * hit * (1 + critP * 0.5), hit, notes, elem };
@@ -360,9 +365,15 @@ export function createBattle(opts) {
         if (r.weak && u.side === 'hero') weakHits++;
         dealDamage(u, t, amt, ev, r);
         if (u.side === 'hero' && r.crit && u.id === 'lucan') addRes(u, 18, ev);
-        if (alive(t) && t.side === 'foe' && u.id === 'lucan' && sk.ranged && t.tags.includes('airborne') && (sk.ground || R() < 0.35)) {
+        if (alive(t) && t.side === 'foe' && u.side === 'hero') {
+          const open = (tag, st, text) => { if (t.tags.includes(tag) && !has(t, st)) { applyStatus(u, t, st, 2, ev, fresh); ev.push({ t: 'expose', uid: t.uid, tag, status: st }); ev.push({ t: 'text', text, kind: 'info' }); } };
+          if (r.notes.includes('pierce')) open('armored', 'broken', `${t.name}'s armor is BROKEN — every blow lands harder!`);
+          if (r.notes.includes('cracked')) open('warded', 'wardcrack', `${t.name}'s ward is CRACKED — blades bite now!`);
+          if (r.notes.includes('tone') && sk.kind === 'mag') open('hollow', 'stilled', `${t.name} is STILLED by the true note — everyone can hurt it!`);
+        }
+        if (alive(t) && t.side === 'foe' && u.id === 'lucan' && sk.ranged && t.tags.includes('airborne') && !has(t, 'grounded') && (sk.ground || R() < 0.35)) {
           applyStatus(u, t, 'grounded', sk.ground || 1, ev, fresh);
-          ev.push({ t: 'text', text: `${t.name} is pinned to the ground!`, kind: 'info' });
+          ev.push({ t: 'expose', uid: t.uid, tag: 'airborne', status: 'grounded' }); ev.push({ t: 'text', text: `${t.name} is GROUNDED — melee hits it now, and harder!`, kind: 'info' });
           pushBack(t, 20, ev);
         }
       }

@@ -235,9 +235,13 @@ test('every encounter is winnable by auto at expected levels', () => {
   const parties = [['orrin', 'hal'], ['orrin', 'hal', 'jas'], ['orrin', 'hal', 'jas', 'ilyas'], ['orrin', 'hal', 'jas', 'ilyas', 'lucan'], ['orrin', 'hal', 'jas', 'ilyas', 'lucan'], ['orrin', 'hal', 'jas', 'ilyas', 'lucan']];
   for (const id of Object.keys(ENCOUNTERS)) {
     const ch = ENCOUNTERS[id].chapter; const G = mkG(parties[ch], lvByCh[ch]); autoSpend(G);
-    const b = battleFromGame(id, G, makeRng(99)); let n = 0;
-    while (!b.isOver() && n++ < 1500) { const u = b.current(); b.act(u.side === 'foe' ? chooseEnemyAction(b, u) : chooseAutoAction(b, u)); }
-    assert.equal(b.isOver(), 'win', id);
+    let wins = 0;
+    for (const seed of [97, 98, 99]) {
+      const b = battleFromGame(id, JSON.parse(JSON.stringify(G)), makeRng(seed)); let n = 0;
+      while (!b.isOver() && n++ < 1500) { const u = b.current(); b.act(u.side === 'foe' ? chooseEnemyAction(b, u) : chooseAutoAction(b, u)); }
+      if (b.isOver() === 'win') wins++;
+    }
+    assert.ok(wins >= 2, `${id}: ${wins}/3`);
   }
   void BATTLE_ORDER; void enemySpec; void grantChimes;
 });

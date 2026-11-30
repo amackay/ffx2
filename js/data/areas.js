@@ -6,7 +6,7 @@ export const AREAS = {
     name: 'Caldmere', sub: 'The foundry town', backdrop: 'caldmere', music: 'caldmere', length: 2600, chapter: 0,
     objects: [
       { x: 520, type: 'npc', look: 'tam', name: 'Old Tam', scene: 'cald_tam' },
-      { x: 1080, type: 'npc', look: 'elder', name: 'Townsman', scene: 'cald_townsman' },
+      { x: 1080, type: 'npc', look: 'elder', sprite: 'elder2', name: 'Townsman', scene: 'cald_townsman' },
       { x: 1480, type: 'chest', id: 'cald_c1', give: { tonic: 2 } },
       { x: 1900, type: 'save' },
       { x: 2440, type: 'exit', scene: 'cald_bell', label: 'The First Bell', prop: 'door' },
@@ -31,6 +31,7 @@ export const AREAS = {
   fens_shrine: {
     name: 'Shrine of the Second Bell', sub: 'The Marrow Fens', backdrop: 'fens_shrine', music: 'shrine', length: 2200, chapter: 1,
     objects: [
+      { x: 50, type: 'exit', to: 'fens_road', atX: 4300, label: '← The Marrow Fens', back: true },
       { x: 820, type: 'foe', enc: 'fens_3', look: 'mirecrab' },
       { x: 1400, type: 'save' },
       { x: 2040, type: 'exit', scene: 'fens_bell', label: 'The Second Bell', prop: 'door' },
@@ -44,7 +45,7 @@ export const AREAS = {
       { x: 980, type: 'foe', enc: 'lan_1', look: 'inkmoth' },
       { x: 1380, type: 'chest', id: 'lan_c1', give: { tonic: 2 } },
       { x: 1700, type: 'echo', enc: 'lan_echo', look: 'wisp' },
-      { x: 1900, type: 'npc', look: 'scholar', name: 'Master Holloway', scene: 'lan_npc2' },
+      { x: 1900, type: 'npc', look: 'scholar', sprite: 'scholar2', name: 'Master Holloway', scene: 'lan_npc2' },
       { x: 2100, type: 'shop', shop: 'lanthorn', name: 'Lamp-Market' },
       { x: 2560, type: 'foe', enc: 'lan_2', look: 'pageghast' },
       { x: 2960, type: 'chest', id: 'lan_c2', coin: 120 },
@@ -57,6 +58,7 @@ export const AREAS = {
   archive: {
     name: 'The Archive', sub: 'Beneath Lanthorn', backdrop: 'archive', music: 'shrine', length: 2200, chapter: 2,
     objects: [
+      { x: 50, type: 'exit', to: 'lanthorn_road', atX: 4120, label: '← Lanthorn', back: true },
       { x: 820, type: 'foe', enc: 'lan_3', look: 'lampwraith' },
       { x: 1180, type: 'chest', id: 'arc_c1', give: { tonic: 1 } },
       { x: 1450, type: 'save' },
@@ -71,11 +73,11 @@ export const AREAS = {
       { x: 1000, type: 'foe', enc: 'stair_1', look: 'snowkite' },
       { x: 1400, type: 'chest', id: 'stair_c1', give: { tonic: 2 } },
       { x: 1760, type: 'echo', enc: 'stair_echo', look: 'wisp' },
-      { x: 1960, type: 'npc', look: 'elder', name: 'Shem the porter', scene: 'stair_npc2' },
+      { x: 1960, type: 'npc', look: 'elder', sprite: 'elder2', name: 'Shem the porter', scene: 'stair_npc2' },
       { x: 2160, type: 'shop', shop: 'stair', name: 'Pilgrim\'s Rest' },
       { x: 2600, type: 'foe', enc: 'stair_2', look: 'cairnback' },
       { x: 3000, type: 'chest', id: 'stair_c2', coin: 150 },
-      { x: 3170, type: 'npc', look: 'monk', name: 'Brother Osk', scene: 'stair_npc3' },
+      { x: 3170, type: 'npc', look: 'monk', sprite: 'monk2', name: 'Brother Osk', scene: 'stair_npc3' },
       { x: 3360, type: 'camp', scene: 'camp3' },
       { x: 3680, type: 'save' },
       { x: 4260, type: 'exit', to: 'highchoir', atX: 100, label: 'The Highchoir' },
@@ -84,6 +86,7 @@ export const AREAS = {
   highchoir: {
     name: 'The Highchoir', sub: 'The Stair of Saints', backdrop: 'highchoir', music: 'shrine', length: 2200, chapter: 3,
     objects: [
+      { x: 50, type: 'exit', to: 'stair_road', atX: 4120, label: '← The Stair of Saints', back: true },
       { x: 820, type: 'foe', enc: 'stair_3', look: 'choirshade' },
       { x: 1450, type: 'save' },
       { x: 2040, type: 'exit', scene: 'stair_bell', label: 'The Fourth Bell', prop: 'door' },
@@ -99,7 +102,7 @@ export const AREAS = {
       { x: 1900, type: 'trigger', scene: 'hush_edric', once: true },
       { x: 2300, type: 'echo', enc: 'hush_echo', look: 'wisp' },
       { x: 2700, type: 'foe', enc: 'hush_2', look: 'hollowhound' },
-      { x: 2940, type: 'npc', look: 'bargeman', name: 'Saul the trader', scene: 'hush_npc1' },
+      { x: 2940, type: 'npc', look: 'bargeman', sprite: 'bargeman2', name: 'Saul the trader', scene: 'hush_npc1' },
       { x: 3110, type: 'shop', shop: 'hushed', name: 'Abandoned Stall' },
       { x: 3420, type: 'camp', scene: 'camp4' },
       { x: 3760, type: 'save' },
@@ -109,6 +112,7 @@ export const AREAS = {
   hushed_shrine: {
     name: 'The Silent Shrine', sub: 'The Hushed Lands', backdrop: 'hushed', music: 'hushed', length: 2200, chapter: 4, hush: true,
     objects: [
+      { x: 50, type: 'exit', to: 'hushed_road', atX: 4300, label: '← The Hushed Lands', back: true },
       { x: 820, type: 'foe', enc: 'hush_3', look: 'stillbell' },
       { x: 1450, type: 'save' },
       { x: 2040, type: 'exit', scene: 'hush_bell', label: 'The Fifth Bell', prop: 'door' },

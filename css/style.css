@@ -449,3 +449,31 @@ body.compact .btn.road-prompt { min-height: var(--tap); padding: 6px 20px; }
 .btn.road-prompt { min-height: var(--tap); }
 body.compact .menu-shell { width: calc(100% - 16px); height: calc(100% - 16px); }
 body.compact .party-grid, body.compact .bond-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+
+/* pause panel */
+.pause-box { width: min(calc(100% - 40px), 380px); padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 14px; animation: rise .2s ease; }
+.pause-title { font-size: 28px; color: var(--gold-hi); text-align: center; }
+.pause-list { display: flex; flex-direction: column; gap: 8px; }
+.pause-list .btn { flex-direction: column; font-size: 19px; }
+.pause-list .btn small { font-size: 13px; color: var(--muted); }
+body.compact .pause-list .btn small { font-size: 15px; }
+.btn.tool.pause-btn { font-size: 18px; width: var(--tap); padding: 0; }
+
+/* carillon: effect line under each node, detail panel above the strands (never covering them) */
+.node-detail { position: static !important; box-shadow: none !important; margin: 0 0 14px !important; backdrop-filter: none !important; }
+.btn.node .nn { display: flex; flex-direction: column; }
+.btn.node .ne { font-size: 12.5px; color: var(--muted); line-height: 1.2; margin-top: 1px; }
+.btn.node.owned .ne, .btn.node.buyable .ne { color: var(--parch-dim); }
+body.compact .btn.node .ne { font-size: 15px; }
+.who-ch { font-size: 14px; color: var(--muted); margin-left: -2px; }
+.who-ch.some { color: var(--gold-hi); }
+body.compact .who-ch { font-size: 16px; }
+
+/* puzzle: phrase progress and tries, labelled */
+.pz-meta { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin-top: 8px; }
+.pz-tries, .pz-prog { margin-top: 0; display: flex; align-items: center; gap: 6px; color: var(--gold-hi); font-size: 20px; }
+.pz-k { font-size: 14px; color: var(--muted); margin-right: 4px; }
+.pz-dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--gold); display: inline-block; }
+.pz-dot.on { background: var(--gold-hi); box-shadow: 0 0 8px rgba(243,207,134,.7); }
+.pz-n { font-size: 14px; color: var(--parch-dim); margin-left: 4px; }
+body.compact .pz-k, body.compact .pz-n { font-size: 15px; }

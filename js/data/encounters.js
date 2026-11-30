@@ -16,7 +16,7 @@ export const ENCOUNTERS = {
     outro: 'The drowned knight kneels, and is still. The Second Bell is free.' },
 
   lan_1: { chapter: 2, enemies: ['pageghast', 'pageghast'], backdrop: 'lanthorn', music: 'battle',
-    intro: 'Pageghasts are Warded: blades barely bite, but spells crack them. Ilyas\'s turn.', teach: 'warded' },
+    intro: 'Pageghasts are Warded: blades barely bite, but spells crack them open.', teach: 'warded' },
   lan_2: { chapter: 2, enemies: ['lampwraith', 'inkmoth', 'lampwraith'], backdrop: 'lanthorn', music: 'battle', teach: 'swift' },
   lan_3: { chapter: 2, enemies: ['pageghast', 'inkmoth', 'lampwraith'], backdrop: 'archive', music: 'battle', teach: 'mixed' },
   lan_echo: { chapter: 2, enemies: ['wisp', 'inkmoth'], backdrop: 'lanthorn', music: 'battle', echo: true },
@@ -25,12 +25,12 @@ export const ENCOUNTERS = {
     outro: 'Ten thousand cards drift down like snow. Somewhere beneath them, the Third Bell hums.' },
 
   stair_1: { chapter: 3, enemies: ['snowkite', 'snowkite'], backdrop: 'stair', music: 'battle',
-    intro: 'Snowkites are Airborne: hammers swing at air. Lucan\'s bow brings them down.', teach: 'airborne' },
+    intro: 'Snowkites are Airborne: hammers swing at air. Arrows and spells bring them down.', teach: 'airborne' },
   stair_2: { chapter: 3, enemies: ['cairnback', 'choirshade'], backdrop: 'stair', music: 'battle', teach: 'mixed' },
   stair_3: { chapter: 3, enemies: ['snowkite', 'cairnback', 'choirshade'], backdrop: 'highchoir', music: 'battle', teach: 'mixed' },
   stair_echo: { chapter: 3, enemies: ['wisp', 'snowkite'], backdrop: 'stair', music: 'battle', echo: true },
   boss_choirkite: { chapter: 3, enemies: ['choirkite'], backdrop: 'highchoir', music: 'boss', boss: true, bonusChimes: 2,
-    intro: 'The Choir-Kite rides the wind. Lucan\'s arrows can pin it to the ground.',
+    intro: 'The Choir-Kite rides the wind. Arrows can pin it to the ground — then hit it with everything.',
     outro: 'The banners fold. The wind drops. Lucan lowers his bow, and doesn\'t look at anyone.' },
 
   hush_1: { chapter: 4, enemies: ['hollow', 'hollow', 'hollow'], backdrop: 'hushed', music: 'battle',

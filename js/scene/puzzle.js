@@ -94,7 +94,8 @@ export function runPuzzle(id) {
     const title = el('div', 'pz-title sc', spec.name);
     const msg = el('div', 'pz-msg', 'Listen. The bell remembers a phrase.');
     const tries = el('div', 'pz-tries');
-    head.append(title, msg, tries);
+    const prog = el('div', 'pz-prog');
+    head.append(title, msg, el('div', 'pz-meta', [prog, tries]));
     const hits = el('div', 'pz-hits');
     const btns = [];
     for (let i = 0; i < 7; i++) {
@@ -114,26 +115,31 @@ export function runPuzzle(id) {
         btns[i].disabled = st.phase !== 'input';
       }
     }
-    function drawTries() { tries.innerHTML = [0, 1, 2].map(i => bellIcon(i < st.attempts)).join(''); }
+    function drawTries() {
+      tries.innerHTML = `<span class="pz-k sc">Tries</span>${[0, 1, 2].map(i => bellIcon(i < st.attempts)).join('')}`;
+      const m = st.phrase.length, n = st.phase === 'input' || st.phase === 'wrong' || st.phase === 'done-ok' ? st.input.length : 0;
+      prog.innerHTML = `<span class="pz-k sc">Phrase</span>${st.phrase.map((_, i) => `<i class="pz-dot${i < n ? ' on' : ''}"></i>`).join('')}<span class="pz-n">${n} of ${m}</span>`;
+    }
+    S.puzzleRedraw = drawTries;
     drawTries();
 
     function ring(i) { swing[i] = 1; glow[i] = 1; audio.bellNote(i); }
     let token = 0;
     async function play() {
       const my = ++token;
-      st.phase = 'listen'; st.input = [];
+      st.phase = 'listen'; st.input = []; drawTries();
       msg.textContent = 'Listen…';
       await sleep(FAST ? 100 : 700);
       for (const n of st.phrase) { if (my !== token || st.phase === 'done') return; ring(n); await sleep(FAST ? 60 : 640); }
       if (my !== token || st.phase === 'done') return;
-      st.phase = 'input';
+      st.phase = 'input'; drawTries();
       msg.textContent = TOUCH ? 'Now you. Tap the bells to ring it back.' : 'Now you. Ring it back: click the bells, or keys 1–7.';
     }
     async function press(i) {
       if (st.phase !== 'input') return;
       ring(i);
       const want = st.phrase[st.input.length];
-      st.input.push(i);
+      st.input.push(i); drawTries();
       if (i !== want) {
         st.attempts--; drawTries();
         st.phase = 'wrong';

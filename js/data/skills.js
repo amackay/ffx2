@@ -130,7 +130,10 @@ export const STATUS_INFO = {
   guard: { name: 'Guard', icon: '⛨', desc: 'Guarding: half damage until his next turn.' },
   cover: { name: 'Covering', icon: '⛉', desc: 'Taking blows for the line.' },
   unnamed: { name: 'Unnamed', icon: '∅', desc: 'Being forgotten. Cleanse it, or have Hal stand before him, before the Ringer tolls.', bad: true },
-  grounded: { name: 'Grounded', icon: '⤓', desc: 'Pinned down: no longer airborne.' },
+  grounded: { name: 'Grounded', icon: '⤓', desc: 'Pinned down: no longer airborne, and takes +25% damage.', exposure: true },
+  broken: { name: 'Armor broken', icon: '⛉', desc: 'Armor cracked open: full physical damage, +25% from everything.', exposure: true },
+  wardcrack: { name: 'Ward cracked', icon: '✧', desc: 'Ward shattered: blades bite fully, +25% from everything.', exposure: true },
+  stilled: { name: 'Stilled', icon: '◎', desc: 'Held by a true note: no longer Hollow, +25% from everything.', exposure: true },
   windup: { name: 'Winding up', icon: '⚠', desc: 'A heavy blow is coming. Guard or Cover!' },
   stagger: { name: 'Staggered', icon: '≈', desc: 'Turn pushed back.', bad: true },
 };

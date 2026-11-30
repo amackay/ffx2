@@ -35,7 +35,9 @@ function build() {
   fastBtn.title = 'Hold to fast-forward (or hold Ctrl)';
   const logBtn = button('Log', 'tool', () => openLog());
   const skipBtn = button('Skip scene', 'tool skip', () => skipScene());
-  toolbar.append(autoBtn, fastBtn, logBtn, skipBtn);
+  const pauseBtn = button('<span aria-hidden="true">☰</span>', 'tool pause-btn', () => openPause());
+  pauseBtn.setAttribute('aria-label', 'Pause menu');
+  toolbar.append(pauseBtn, autoBtn, fastBtn, logBtn, skipBtn);
   root.append(wrap, toolbar);
   root.addEventListener('click', e => { if (e.target.closest('.dlg-tools')) return; advance(); });
 }
@@ -54,6 +56,7 @@ export function openDialogue(onSkip) {
   if (!popInput) popInput = pushHandler((a) => {
     if (a === 'confirm') { advance(); return true; }
     if (a === 'log') { openLog(); return true; }
+    if (a === 'menu') { openPause(); return true; }
     if (a === 'fastToggle') { autoOn = !autoOn; autoBtn.classList.toggle('on', autoOn); return true; }
     return false;
   });
@@ -227,4 +230,45 @@ export function openLog() {
   lay.addEventListener('click', e => { if (e.target === lay) close(); });
   const pop = pushHandler(a => { if (a === 'cancel' || a === 'menu' || a === 'log') { close(); return true; } if (a === 'up') { body.scrollTop -= 80; return true; } if (a === 'down') { body.scrollTop += 80; return true; } return 'block'; });
   function close() { pop(); lay.remove(); }
+}
+
+// ---------- pause panel (Esc during a scene) ----------
+let menuMod = null;
+export async function openPause() {
+  if (document.querySelector('.pause-layer')) return;
+  menuMod = menuMod || await import('./menu.js');
+  const lay = layer('pause-layer modal', 65);
+  const box = el('div', 'panel pause-box');
+  box.append(html('h2', 'sc pause-title', 'Paused'));
+  const close = () => { pop(); lay.remove(); };
+  const list = el('div', 'pause-list');
+  list.append(
+    button('Resume', 'primary', close),
+    button('Settings', '', () => {
+      const l2 = layer('menu-layer modal sub-modal', 80);
+      const b2 = el('div', 'panel save-box');
+      const c2 = () => { p2(); l2.remove(); };
+      b2.append(el('div', 'pane-head', [html('h2', 'sc', 'Settings'), button('Close', 'tool close', c2)]), menuMod.settingsPanel());
+      l2.append(b2);
+      guardLayer(l2);
+      l2.addEventListener('click', e => { if (e.target === l2) c2(); });
+      const p2 = pushHandler(a => { if (a === 'cancel' || a === 'menu') { c2(); return true; } return 'block'; });
+    }),
+    button('Log', '', () => openLog()),
+  );
+  const saveB = button('Save<small>saving happens on the road, between scenes</small>', 'save-dis');
+  saveB.disabled = true;
+  list.append(saveB, button('Return to title', 'danger', () => menuMod.confirmBox('Return to the title screen? Progress since the last autosave is lost.', 'Return', () => {
+    close(); S.pendingJump = { title: true };
+    if (current) { const c = current; if (c.typing) c.finish(); c.done(); }
+  })));
+  box.append(list); lay.append(box);
+  const ready = guardLayer(lay), nav = navHandler(box, ready);
+  lay.addEventListener('click', e => { if (e.target === lay) close(); });
+  const pop = pushHandler(a => {
+    if (document.querySelector('.sub-modal, .log-layer')) return false;
+    if (a === 'menu' || a === 'cancel') { if (ready()) close(); return true; }
+    return nav(a) || 'block';
+  });
+  requestAnimationFrame(() => list.querySelector('button')?.focus({ preventScroll: true }));
 }

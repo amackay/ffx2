@@ -32,7 +32,7 @@ export function simFight(G, encId, seed) {
   }
   const result = b.isOver() || 'lose';
   const finale = b.usedFinale;
-  return { b, result, minRatio, downed, rounds: heroActs / Math.min(3, b.heroes().length), finale };
+  return { b, result, minRatio, downed, heroActs, rounds: heroActs / Math.min(3, b.heroes().length), finale };
 }
 
 export function runCampaign(seed, { route = null, log = null } = {}) {
@@ -61,7 +61,7 @@ export function runCampaign(seed, { route = null, log = null } = {}) {
     const out = settleBattle(G, f.b, f.result, { grantXp, grantChimes, computeStats });
     if (PEALS[encId] && f.result === 'win') learnSkill(G, 'orrin', PEALS[encId]);
     const lv = G.party.map(id => G.chars[id].lv);
-    rows.push({ encId, boss: !!enc.boss, firstWin: tries === 1 && f.result === 'win', tries, rounds: f.rounds, minRatio: f.minRatio, downed: f.downed, lv: lv.join('/'), coin: G.coin, finale: f.finale });
+    rows.push({ encId, boss: !!enc.boss, firstWin: tries === 1 && f.result === 'win', tries, rounds: f.rounds, acts: f.heroActs, minRatio: f.minRatio, downed: f.downed, lv: lv.join('/'), coin: G.coin, finale: f.finale });
     if (log) log(`${encId.padEnd(18)} ${f.result} tries=${tries} rounds=${f.rounds.toFixed(1)} minHP=${(f.minRatio * 100).toFixed(0)}% down=${f.downed} lv=${lv.join('/')} xp+${out.xp} coin=${G.coin}`);
   }
   return { rows, G };
@@ -73,15 +73,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const route = ROUTES[s % ROUTES.length];
     const { rows } = runCampaign(s, { route, log: VERBOSE && s === 1 ? console.log : null });
     for (const r of rows) {
-      const a = agg[r.encId] = agg[r.encId] || { n: 0, wins: 0, rounds: 0, minHP: 0, dipped: 0, downed: 0, lv: {}, coin: 0, finale: 0 };
-      a.n++; if (r.firstWin) a.wins++; a.rounds += r.rounds; a.minHP += r.minRatio; if (r.minRatio < 0.4) a.dipped++; if (r.downed) a.downed++;
+      const a = agg[r.encId] = agg[r.encId] || { n: 0, wins: 0, acts: 0, rounds: 0, minHP: 0, dipped: 0, downed: 0, lv: {}, coin: 0, finale: 0 };
+      a.n++; if (r.firstWin) a.wins++; a.rounds += r.rounds; a.acts += r.acts; a.minHP += r.minRatio; if (r.minRatio < 0.4) a.dipped++; if (r.downed) a.downed++;
       a.lv[r.lv] = (a.lv[r.lv] || 0) + 1; a.coin += r.coin; if (r.finale) a.finale++;
     }
   }
   console.log(`\nSeeds: ${SEEDS}  (win% = first-try auto win rate)`);
-  console.log('encounter          win%  rounds  avgMinHP  dip<40%  downed  levels(after, mode)   coin');
+  console.log('encounter          win%  heroActs rounds  avgMinHP  dip<40%  downed  levels(after, mode)   coin');
   for (const id of BATTLE_ORDER) {
     const a = agg[id]; const lvMode = Object.entries(a.lv).sort((x, y) => y[1] - x[1])[0][0];
-    console.log(`${id.padEnd(18)} ${(100 * a.wins / a.n).toFixed(0).padStart(4)}  ${(a.rounds / a.n).toFixed(1).padStart(6)}  ${(100 * a.minHP / a.n).toFixed(0).padStart(7)}%  ${(100 * a.dipped / a.n).toFixed(0).padStart(6)}%  ${(100 * a.downed / a.n).toFixed(0).padStart(5)}%  ${lvMode.padEnd(20)} ${Math.round(a.coin / a.n)}`);
+    console.log(`${id.padEnd(18)} ${(100 * a.wins / a.n).toFixed(0).padStart(4)}  ${(a.acts / a.n).toFixed(1).padStart(7)}  ${(a.rounds / a.n).toFixed(1).padStart(6)}  ${(100 * a.minHP / a.n).toFixed(0).padStart(7)}%  ${(100 * a.dipped / a.n).toFixed(0).padStart(6)}%  ${(100 * a.downed / a.n).toFixed(0).padStart(5)}%  ${lvMode.padEnd(20)} ${Math.round(a.coin / a.n)}`);
   }
 }

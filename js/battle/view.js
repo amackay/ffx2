@@ -38,7 +38,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-const NOTE_TEXT = { sure: 'Sure hit!', weak: 'Weak!', resist: 'Resisted', armored: 'Armored', pierce: 'Armor broken!', warded: 'Warded', cracked: 'Ward cracked!', airborne: 'Airborne', downed: 'Brought down!', tone: 'Tone bites!', hollow: 'Hollow', rust: 'Rust' };
+const NOTE_TEXT = { sure: 'Sure hit!', weak: 'Weak spot ×1.5!', resist: 'Resisted ×0.5', armored: 'Armor ×0.35', pierce: 'Armor pierced!', warded: 'Ward ×0.4', cracked: 'Ward cracked ×1.3!', airborne: 'Airborne ×0.5', downed: 'Brought down ×1.5!', tone: 'Tone bites ×1.6!', hollow: 'Hollow ×0.6', rust: 'Rust', exposed: 'Exposed +25%!' };
 const ELEM_FX = { flame: 'flame', frost: 'frost', storm: 'storm', tone: 'tone' };
 
 export async function runBattle(encId, ctx = {}) {
@@ -88,14 +88,14 @@ export async function runBattle(encId, ctx = {}) {
   // ?fast=1: no waiting at all, but yield to the event loop now and then so tests can poll window.__battle.
   const wait = ms => {
     if (FAST) return (++yieldN % 30 === 0) ? new Promise(r => setTimeout(r, 0)) : Promise.resolve();
-    return new Promise(r => setTimeout(r, Math.max(0, ms / speedK())));
+    return new Promise(r => setTimeout(r, Math.max(0, ms * 0.75 / speedK())));
   };
 
   // ---------- visual state ----------
   const vis = new Proxy({}, { get(o, k) { if (!(k in o) && typeof k === 'string') { const u = b.unit(k); o[k] = { pose: 'idle', poseT: 0, dx: 0, alpha: u && (u.active || u.side === 'foe') ? 1 : 0, flash: 0, x: 0, y: 0, scale: 1, shake: 0 }; } return o[k]; } });
   for (const u of b.units) void vis[u.uid];
   let shakeT = 0, flashT = 0, targetSel = null, hoverUid = null, t0 = performance.now(), last = t0, frameN = 0;
-  let layout = {};
+  let layout = {}, drawnSet = new Set();
 
   function computeLayout() {
     const { W, H } = V();
@@ -103,7 +103,7 @@ export async function runBattle(encId, ctx = {}) {
     const bottomH = root.querySelector('.bt-bottom').offsetHeight || 170;
     const topH = 62;
     const feetY = H - bottomH - (portrait ? 18 : 12);
-    const avail = feetY - topH - 46;
+    const avail = Math.max(90, feetY - topH - 46);
     const s = Math.max(0.5, Math.min(portrait ? 1.15 : 1.05, avail / 175));
     const heroes = b.activeHeroes().sort((a, c) => a.slot - c.slot);
     const hs = portrait ? [[0.30, 40], [0.17, 0], [0.12, 160]] : [[0.29, 26], [0.20, 0], [0.11, 50]];
@@ -118,12 +118,12 @@ export async function runBattle(encId, ctx = {}) {
       const sz = esize(u.look);
       const maxH = u.boss ? avail * 0.86 : 170 * s;
       const maxW = u.boss ? W * 0.42 : W * (portrait ? 0.24 : 0.17);
-      v.scale = Math.min(u.boss ? 1.6 * s : s, maxH / sz.h, maxW / sz.w);
+      v.scale = Math.max(0.15, Math.min(u.boss ? 1.6 * s : s, maxH / Math.max(1, sz.h), maxW / Math.max(1, sz.w))) || 0.5;
       v.x = W * fx; v.y = feetY - dy * s;
     });
     layout = { W, H, portrait, feetY, topH, s };
   }
-  const esize = look => { try { return A.enemySize ? A.enemySize(look) : { w: 120, h: 140 }; } catch (e) { return { w: 120, h: 140 }; } };
+  const esize = look => { try { const z = A.enemySize ? A.enemySize(look) : null; if (z && z.w > 0 && z.h > 0 && isFinite(z.w) && isFinite(z.h)) return z; } catch (e) { /* */ } return { w: 120, h: 140 }; };
   const unitBox = u => {
     const v = vis[u.uid];
     if (u.side === 'hero') { const h = 150 * v.scale, w = 70 * v.scale; return { x: v.x - w / 2, y: v.y - h, w, h }; }
@@ -136,7 +136,7 @@ export async function runBattle(encId, ctx = {}) {
     requestAnimationFrame(draw);
     frameN++;
     if (FAST && frameN % 8) return; // fast mode: paint rarely
-    try { paint(); } catch (e) { console.warn('[battle] paint', e); }
+    try { paint(); } catch (e) { try { c2.restore(); c2.restore(); } catch (e2) { /* */ } if (!draw.warned) { draw.warned = true; console.warn('[battle] paint', e); } }
   }
   function paint() {
     const now = performance.now(); const dt = Math.min(0.1, (now - last) / 1000) * (FAST ? 4 : 1) * Math.min(2, settings.battleSpeed || 1); last = now;
@@ -144,7 +144,7 @@ export async function runBattle(encId, ctx = {}) {
     computeLayout();
     const { W, H, feetY } = layout;
     const k = canvas.width / W;
-    c2.setTransform(k, 0, 0, k, 0, 0);
+    c2.setTransform(k, 0, 0, k, 0, 0); c2.globalAlpha = 1; c2.globalCompositeOperation = 'source-over';
     c2.save();
     if (shakeT > 0) { shakeT -= dt; c2.translate((Math.random() - 0.5) * 10 * shakeT * 3, (Math.random() - 0.5) * 6 * shakeT * 3); }
     // backdrop: align its ground line to our feet line
@@ -157,12 +157,23 @@ export async function runBattle(encId, ctx = {}) {
     c2.fillStyle = g; c2.fillRect(0, feetY - 40, W, H);
     if (b.finale) { c2.fillStyle = `rgba(240,210,140,${0.05 + 0.04 * Math.sin(t * 2)})`; c2.fillRect(0, 0, W, H); }
     // units (back to front)
-    const list = b.units.filter(u => vis[u.uid].alpha > 0.01 && (u.side === 'foe' || u.active || vis[u.uid].alpha > 0.01)).sort((a, c) => vis[a.uid].y - vis[c.uid].y);
+    const list = b.units.filter(u => (u.side === 'hero' && u.active) || vis[u.uid].alpha > 0.01).sort((a, c) => vis[a.uid].y - vis[c.uid].y);
     const cur = b.current();
+    drawnSet = new Set();
     for (const u of list) {
+      try { drawUnit(u, dt, t, cur); if (vis[u.uid].alpha > 0.02) drawnSet.add(u.uid); } catch (e) { if (!drawUnit.warned) { drawUnit.warned = true; console.warn('[battle] drawUnit', u.look, e); } }
+    }
+    try { A.updateFx(dt); A.drawFx(c2); } catch (e) { /* */ }
+    c2.restore();
+    if (flashT > 0) { flashT -= dt; c2.fillStyle = `rgba(255,240,210,${Math.max(0, flashT) * 0.8})`; c2.fillRect(0, 0, W, H); }
+    try { placePlates(); } catch (e) { console.warn('[battle] plates', e); }
+  }
+  const pos = v => (isFinite(v) && v > 0 ? v : 0.1);
+  function drawUnit(u, dt, t, cur) {
+    {
       const v = vis[u.uid];
-      if (u.side === 'hero' && !u.active) { v.alpha = Math.max(0, v.alpha - dt * 4); if (v.alpha <= 0) continue; }
-      if (u.side === 'hero' && u.active && v.alpha < 1) v.alpha = Math.min(1, v.alpha + dt * 4);
+      if (u.side === 'hero' && !u.active) { v.alpha = Math.max(0, v.alpha - dt * 4); if (v.alpha <= 0) return; }
+      if (u.side === 'hero' && u.active && v.alpha < 1) v.alpha = Math.min(1, Math.max(0.05, v.alpha) + dt * 4);
       if (u.side === 'foe' && u.hp <= 0) v.alpha = Math.max(0, v.alpha - dt * 1.4);
       if (v.poseT > 0) { v.poseT -= dt; if (v.poseT <= 0) v.pose = 'idle'; }
       v.dx *= Math.pow(0.002, dt);
@@ -174,10 +185,10 @@ export async function runBattle(encId, ctx = {}) {
       const sel = targetSel && targetSel.valid.includes(u.uid);
       const hov = hoverUid === u.uid || (targetSel && targetSel.cursor === u.uid) || (targetSel && targetSel.all && sel);
       c2.save(); c2.globalAlpha = v.alpha * 0.55; c2.fillStyle = '#000';
-      c2.beginPath(); c2.ellipse(x, v.y + 2, box.w * 0.45, 8 * v.scale + 3, 0, 0, Math.PI * 2); c2.fill(); c2.restore();
+      c2.beginPath(); c2.ellipse(x, v.y + 2, pos(box.w * 0.45), pos(8 * v.scale + 3), 0, 0, Math.PI * 2); c2.fill(); c2.restore();
       if (sel) {
         c2.save(); c2.globalAlpha = hov ? 0.95 : 0.45 + 0.2 * Math.sin(t * 6); c2.strokeStyle = hov ? '#ffe7a3' : '#e9c77b'; c2.lineWidth = hov ? 3 : 2;
-        c2.beginPath(); c2.ellipse(x, v.y + 2, box.w * 0.55 + 6, 12 * v.scale + 6, 0, 0, Math.PI * 2); c2.stroke(); c2.restore();
+        c2.beginPath(); c2.ellipse(x, v.y + 2, pos(box.w * 0.55 + 6), pos(12 * v.scale + 6), 0, 0, Math.PI * 2); c2.stroke(); c2.restore();
       }
       if (cur && cur.uid === u.uid && !b.over) {
         c2.save(); c2.globalAlpha = 0.7 + 0.3 * Math.sin(t * 5); c2.fillStyle = u.side === 'hero' ? '#ffd27a' : '#ff8a7a';
@@ -194,10 +205,6 @@ export async function runBattle(encId, ctx = {}) {
       if (v.flash > 0) { v.flash = Math.max(0, v.flash - dt * 4); }
       c2.restore();
     }
-    try { A.updateFx(dt); A.drawFx(c2); } catch (e) { /* */ }
-    c2.restore();
-    if (flashT > 0) { flashT -= dt; c2.fillStyle = `rgba(255,240,210,${Math.max(0, flashT) * 0.8})`; c2.fillRect(0, 0, W, H); }
-    placePlates();
   }
 
   // ---------- nameplates + hit targets ----------
@@ -221,6 +228,7 @@ export async function runBattle(encId, ctx = {}) {
   }
   function placePlates() {
     const placed = [];
+    if (bannerEl.classList.contains('on')) { const bs = bannerEl.firstElementChild; if (bs) { const r = bs.getBoundingClientRect(), rr = root.getBoundingClientRect(), sc = rr.width / layout.W || 1; placed.push({ l: (r.left - rr.left) / sc - 6, t: (r.top - rr.top) / sc - 4, w: r.width / sc + 12, h: r.height / sc + 8 }); } }
     for (const u of b.units) {
       const show = u.side === 'foe' ? (u.hp > 0 || vis[u.uid].alpha > 0.05) : u.active;
       const pl = plateFor(u);
@@ -252,9 +260,12 @@ export async function runBattle(encId, ctx = {}) {
       const pl = plateFor(u); if (u.side !== 'foe') continue;
       pl.p.querySelector('.bt-pname').textContent = u.name;
       const bar = pl.p.querySelector('.bt-pbar i'); bar.style.width = (100 * u.hp / u.mhp) + '%';
-      const tags = b.tagsOf(u).map(tg => `<button class="bt-tag tag-${tg}" data-tip="tag:${tg}" aria-label="${TAG_INFO[tg].name}">${TAG_INFO[tg].icon}<span>${TAG_INFO[tg].name}</span></button>`).join('');
+      const EXP_LABEL = { armored: 'ARMOR BROKEN', warded: 'WARD CRACKED', airborne: 'GROUNDED', hollow: 'STILLED' };
+      const tags = u.tags.map(tg => { const st = b.EXPOSE[tg]; const n = st && u.st[st] > 0 ? u.st[st] : 0;
+        return n ? `<button class="bt-tag tag-${tg} exposed" data-tip="st:${st}" aria-label="${EXP_LABEL[tg]}">✸<span>${EXP_LABEL[tg]} · ${n}</span></button>`
+          : `<button class="bt-tag tag-${tg}" data-tip="tag:${tg}" aria-label="${TAG_INFO[tg].name}">${TAG_INFO[tg].icon}<span>${TAG_INFO[tg].name}</span></button>`; }).join('');
       const weak = u.weak.map(e => `<span class="bt-weak" data-tip="weak:${e}" title="Weak to ${ELEM_INFO[e].name}" style="color:${ELEM_INFO[e].color}">${ELEM_INFO[e].icon}</span>`).join('');
-      const st = Object.keys(u.st).filter(s => STATUS_INFO[s] && u.st[s] > 0).map(s => `<span class="bt-st ${STATUS_INFO[s].bad ? 'bad' : ''}" data-tip="st:${s}" title="${STATUS_INFO[s].name}">${STATUS_INFO[s].icon}</span>`).join('');
+      const st = Object.keys(u.st).filter(s => STATUS_INFO[s] && u.st[s] > 0 && !STATUS_INFO[s].exposure).map(s => `<span class="bt-st ${STATUS_INFO[s].bad ? 'bad' : ''}" data-tip="st:${s}" title="${STATUS_INFO[s].name}">${STATUS_INFO[s].icon}</span>`).join('');
       const html = tags + (weak ? `<span class="bt-weakgrp" data-tip="weaklist" title="Weak to">${weak}</span>` : '') + st;
       const tg = pl.p.querySelector('.bt-ptags'); if (tg.dataset.h !== html) { tg.innerHTML = html; tg.dataset.h = html; }
     }
@@ -267,8 +278,10 @@ export async function runBattle(encId, ctx = {}) {
   let tipPinned = false;
   root.addEventListener('pointerover', e => { const tEl = e.target.closest('[data-tip]'); if (tEl && e.pointerType === 'mouse' && !tipPinned) showTip(tEl.dataset.tip, tEl); });
   root.addEventListener('pointerout', e => { const tEl = e.target.closest('[data-tip]'); if (tEl && e.pointerType === 'mouse' && !tipPinned) tipEl.hidden = true; });
+  // Tag text that only names men who are actually with the party.
+  function tagDesc(tg) { const T = TAG_INFO[tg]; const who = (G.party || []).includes(T.who); return who ? `${T.base} ${T.answer}` : T.base; }
   function showFoeTip(u, anchor) {
-    const tags = b.tagsOf(u).map(tg => { const T = TAG_INFO[tg]; return `<div class="bt-tiprow"><b>${T.icon} ${T.name}</b> — ${esc(T.desc)} <i>Answer: ${CHARS[T.who].name}.</i></div>`; }).join('');
+    const tags = b.tagsOf(u).map(tg => { const T = TAG_INFO[tg]; return `<div class="bt-tiprow"><b>${T.icon} ${T.name}</b> — ${esc(tagDesc(tg))}</div>`; }).join('');
     const weak = u.weak.length ? `<div class="bt-tiprow">Weak to <b>${u.weak.map(e => ELEM_INFO[e].icon + ' ' + ELEM_INFO[e].name).join(', ')}</b> (×1.5)</div>` : '';
     const res = u.resist.length ? `<div class="bt-tiprow">Resists ${u.resist.map(e => ELEM_INFO[e].name).join(', ')} (×0.5)</div>` : '';
     const st = Object.keys(u.st).filter(k => STATUS_INFO[k] && u.st[k] > 0).map(k => STATUS_INFO[k].icon + ' ' + STATUS_INFO[k].name).join(', ');
@@ -288,7 +301,7 @@ export async function runBattle(encId, ctx = {}) {
   }
   function showTip(key, anchor) {
     const [kind, id] = key.split(':'); let h = '';
-    if (kind === 'tag') { const T = TAG_INFO[id]; h = `<b>${T.icon} ${T.name}</b><br>${esc(T.desc)}<br><i>Answer: ${CHARS[T.who].name}</i>`; }
+    if (kind === 'tag') { const T = TAG_INFO[id]; h = `<b>${T.icon} ${T.name}</b><br>${esc(tagDesc(id))}`; }
     else if (kind === 'weak') h = `<b>Weak to ${ELEM_INFO[id].name}</b><br>×1.5 damage`;
     else if (kind === 'st') { const S = STATUS_INFO[id]; h = `<b>${S.icon} ${S.name}</b><br>${esc(S.desc)}`; }
     else return;
@@ -416,8 +429,8 @@ export async function runBattle(encId, ctx = {}) {
           try {
             if (src && SKILLS && e.notes.indexOf('rust') < 0) A.spawnFx(src.side === 'hero' && !e.elem ? (src.id === 'jas' || src.id === 'lucan' ? 'slash' : 'hit') : (ELEM_FX[e.elem] || 'hit'), p.x, p.y, {});
             A.spawnFx('number', p.x, p.y - 20, { text: String(e.amount) + (e.crit ? '!' : ''), color: u.side === 'hero' ? '#ff9b8a' : e.weak ? '#ffe07a' : '#ffffff', big: e.crit || e.weak });
-            const note = e.notes.map(n => NOTE_TEXT[n]).filter(Boolean)[0];
-            if (note && src && src.side === 'hero') A.spawnFx('number', p.x, p.y - 52, { text: note, color: /broken|cracked|down|bites|Weak/i.test(note) ? '#ffd27a' : '#b9c3d6', small: true });
+            const note = e.notes.filter(n => n !== 'exposed').map(n => NOTE_TEXT[n]).filter(Boolean)[0] || (e.notes.includes('exposed') ? NOTE_TEXT.exposed : null);
+            if (note && src && src.side === 'hero') A.spawnFx('number', p.x, p.y - 52, { text: note, color: /!/.test(note) ? '#ffd27a' : '#b9c3d6', small: true });
           } catch (er) { /* */ }
           v.pose = 'hurt'; v.poseT = 0.35; v.shake = 1;
           if (e.crit) { shakeT = 0.25; sfx('crit'); } else sfx('hit');
@@ -430,7 +443,7 @@ export async function runBattle(encId, ctx = {}) {
         case 'heal': { const u = b.unit(e.uid); const p = center(u); try { A.spawnFx('heal', p.x, p.y, {}); A.spawnFx('number', p.x, p.y - 20, { text: '+' + e.amount, color: '#8ef0a8' }); } catch (er) { /* */ } refreshAll(); await wait(200); break; }
         case 'mp': { const u = b.unit(e.uid); const p = center(u); try { A.spawnFx('number', p.x, p.y - 20, { text: '+' + e.amount + ' MP', color: '#8fc4ff' }); } catch (er) { /* */ } refreshAll(); await wait(160); break; }
         case 'status': {
-          if (!e.on || ['guard', 'cover', 'windup'].includes(e.id)) { refreshAll(); break; }
+          if (!e.on || ['guard', 'cover', 'windup'].includes(e.id) || STATUS_INFO[e.id]?.exposure) { refreshAll(); break; }
           const u = b.unit(e.uid); const p = center(u); const S = STATUS_INFO[e.id];
           try { A.spawnFx('number', p.x, p.y - 44, { text: (S?.bad ? '' : '+') + (S?.name || e.id), color: S?.bad ? '#d9a3ff' : '#a8e6ff', small: true }); } catch (er) { /* */ }
           if (e.id === 'hushed') sfx('hush');
@@ -452,6 +465,7 @@ export async function runBattle(encId, ctx = {}) {
         case 'drop': break;
         case 'phase': { shakeT = 0.8; flashT = 0.6; sfx('bigbell'); await wait(600); break; }
         case 'weak': refreshPlates(); break;
+        case 'expose': { const u = b.unit(e.uid); const p = center(u); try { A.spawnFx('sparkle', p.x, p.y, {}); A.spawnFx('number', p.x, p.y - 80, { text: { broken: 'ARMOR BROKEN!', wardcrack: 'WARD CRACKED!', grounded: 'GROUNDED!', stilled: 'STILLED!' }[e.status], color: '#ffd27a', big: true }); } catch (er) { /* */ } shakeT = 0.2; sfx('crit'); refreshAll(true); await wait(350); break; }
         case 'flee': banner('Away down the road!', 'info', 900); await wait(500); break;
         case 'end': break;
       }
@@ -538,6 +552,7 @@ export async function runBattle(encId, ctx = {}) {
     return lines.join('<br>');
   }
 
+  function speedWord(rank = 3) { return rank <= 2.5 ? '· quick (acts again sooner)' : rank >= 4 ? '· slow (next turn comes later)' : '· normal speed'; }
   function pushMenu(kind, data) { menuStack.push({ kind, data }); focusIdx = 0; panelT = performance.now(); renderMenu(); }
   function popMenu() {
     if (menuStack.length <= 1) return;
@@ -557,7 +572,7 @@ export async function runBattle(encId, ctx = {}) {
     if (top.kind === 'main') {
       const resSk = L.res && SKILLS[L.res.id];
       items = [
-        { label: 'Attack', sub: '', on: () => chooseTarget(u, L.attack.target, L.attack.targets, { type: 'attack' }), hover: { type: 'attack', target: bestFoe(u, { type: 'attack' }) }, desc: esc(SKILLS[u.attack].desc) + (matchupHint(u, SKILLS[u.attack]) ? '<br>' + matchupHint(u, SKILLS[u.attack]) : '') },
+        { label: 'Attack', sub: '', on: () => chooseTarget(u, L.attack.target, L.attack.targets, { type: 'attack' }), hover: { type: 'attack', target: bestFoe(u, { type: 'attack' }) }, desc: `<b class="bt-dname">Attack</b> <span class="bt-dspd">${speedWord(SKILLS[u.attack].rank)}</span><br>` + esc(SKILLS[u.attack].desc) + (matchupHint(u, SKILLS[u.attack]) ? '<br>' + matchupHint(u, SKILLS[u.attack]) : '') },
         { label: 'Skills', sub: '', disabled: b.has(u, 'hushed'), on: () => pushMenu('skills'), desc: b.has(u, 'hushed') ? 'Hushed — no skills until it passes (or a cleanse).' : 'Use one of his skills.' },
         { label: 'Item', sub: '', disabled: !L.items.length, on: () => pushMenu('items'), desc: L.items.length ? 'Use something from the bag.' : 'The bag is empty.' },
         { label: 'Guard', sub: '', on: () => finish({ type: 'guard' }), hover: { type: 'guard' }, desc: 'Brace: half damage until his next turn. A quick action.' },
@@ -572,7 +587,7 @@ export async function runBattle(encId, ctx = {}) {
         label: sk.name, sub: sk.mp ? `${sk.mp} MP` : '', disabled: !s.usable,
         on: () => chooseTarget(u, s.target, s.targets, { type: 'skill', skill: s.id }),
         hover: { type: 'skill', skill: s.id, target: s.target === 'foe' ? bestFoe(u, { type: 'skill', skill: s.id }) : s.target === 'ally' ? lowestAlly() : 'all' },
-        desc: `${esc(sk.desc)} ${matchupHint(u, sk) ? '<br>' + matchupHint(u, sk) : ''} ${s.reason ? `<br><span class="bad">${esc(s.reason)}</span>` : ''}` }; });
+        desc: `<b class="bt-dname">${esc(sk.name)}</b>${sk.mp ? ` <span class="bt-dmp">${sk.mp} MP</span>` : ''} <span class="bt-dspd">${speedWord(sk.rank)}</span><br>${esc(sk.desc)} ${matchupHint(u, sk) ? '<br>' + matchupHint(u, sk) : ''} ${s.reason ? `<br><span class="bad">${esc(s.reason)}</span>` : ''}` }; });
       items.push({ label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' });
     } else if (top.kind === 'items') {
       items = L.items.map(it => ({ label: ITEMS[it.id].name, sub: `×${it.count}`, disabled: !it.usable,
@@ -581,8 +596,8 @@ export async function runBattle(encId, ctx = {}) {
     } else if (top.kind === 'swap') {
       const outs = b.activeHeroes().sort((a, c) => a.slot - c.slot);
       for (const o of outs) for (const r of b.reserves().filter(x => x.hp > 0)) {
-        items.push({ label: `${r.name} ⇄ ${o.name}`, sub: `${r.hp}/${r.mhp}`, on: () => finish({ type: 'swap', out: o.uid, in: r.uid }), hover: { type: 'swap', out: o.uid, in: r.uid },
-          desc: `${esc(CHARS[r.id].blurb)}${o === u ? ' <b>Acts at once.</b>' : ''}` });
+        items.push({ label: `${r.name} in for ${o.name}`, sub: `${r.hp} HP · ${r.mp} MP`, on: () => finish({ type: 'swap', out: o.uid, in: r.uid }), hover: { type: 'swap', out: o.uid, in: r.uid },
+          desc: `<b>${esc(r.name)}</b> (HP ${r.hp}/${r.mhp}, MP ${r.mp}/${r.mmp}) replaces <b>${esc(o.name)}</b> (HP ${o.hp}/${o.mhp}).<br>${esc(CHARS[r.id].blurb)}${o === u ? ' <b>He acts at once.</b>' : ''}` });
       }
       items.push({ label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' });
     } else if (top.kind === 'res') {
@@ -673,15 +688,16 @@ export async function runBattle(encId, ctx = {}) {
   window.addEventListener('resize', onResize); window.addEventListener('orientationchange', onResize);
 
   // ---------- intro ----------
-  window.__battle = { get over() { return b.over; }, summary: () => b.summary(), battle: b };
+  window.__battle = { get over() { return b.over; }, summary: () => b.summary(), battle: b, drawn: () => [...drawnSet] };
   relayout();
   requestAnimationFrame(draw);
   await wait(200);
   if (settings.auto && !FAST) { banner('Auto-battle is ON — tap AUTO (top right) to take control', 'info', 2200); await wait(900); }
-  if (enc.intro) { banner(enc.intro, enc.boss ? 'boss' : 'info', 3200); await wait(enc.boss ? 1600 : 900); }
+  const introOk = enc.intro && !Object.keys(CHARS).some(id => !(G.party || []).includes(id) && enc.intro.includes(CHARS[id].name));
+  if (introOk) { banner(enc.intro, enc.boss ? 'boss' : 'info', 3200); await wait(enc.boss ? 1600 : 900); }
   hint('queue', `<b>Turn order</b> — the strip at the top shows who acts next. ${coarse ? 'Pick' : 'Hover or pick'} an action to preview the new order: quick actions come round sooner.`);
   const tagged = b.livingFoes().find(f => f.tags.length);
-  if (tagged) { const tg = tagged.tags[0]; hint('tag_' + tg, `<b>${TAG_INFO[tg].icon} ${TAG_INFO[tg].name}</b> — ${esc(TAG_INFO[tg].desc)} ${coarse ? 'Tap' : 'Click'} a foe's name for details.`); }
+  if (tagged) { const tg = tagged.tags[0]; hint('tag_' + tg, `<b>${TAG_INFO[tg].icon} ${TAG_INFO[tg].name}</b> — ${esc(tagDesc(tg))} ${coarse ? 'Tap' : 'Click'} a foe's name for details.`); }
 
   // ---------- main loop ----------
   let guard = 0;
@@ -721,6 +737,7 @@ export async function runBattle(encId, ctx = {}) {
   function showResults(out) {
     return new Promise(resolve => {
       const ups = {}; for (const x of out.ups) ups[x.id] = x.lv;
+      hintQ.length = 0; hintOn = null; clearTimeout(hintTimer); hintsEl.hidden = true; tipEl.hidden = true;
       const box = el('div', 'bt-results');
       const items = Object.entries(out.items).map(([k, n]) => `<li>${esc(ITEMS[k]?.name || k)} ×${n}</li>`).join('');
       box.innerHTML = `<div class="bt-rpanel"><h2>Victory</h2>

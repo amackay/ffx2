@@ -12,7 +12,8 @@ import { runBattle } from './battle.js';
 import { openMenu, openSaveMenu, anyBuyable } from '../ui/menu.js';
 import { openShop } from '../ui/shop.js';
 
-const SPEED = 250;          // logical px / s
+const SPEED = 290;          // logical px / s (walking); running is RUN x this
+const RUN = 1.8;
 const SPACING = 78;         // between party members
 const NEAR = 78;            // interaction radius
 const PROMPT = { npc: 'Talk', echo: 'Fight the echo', chest: 'Open', camp: 'Rest', save: 'Ring the save-bell', shop: 'Browse', exit: 'Go' };
@@ -31,6 +32,20 @@ export function runRoad(areaId, startX) {
     const P = { x: clamp(Math.max(startX ?? 100, 46 + SPACING * (party().length - 1)), 40, len - 40), facing: 1, walking: false, t: 0 };
     G.x = P.x;
     let fol = [], folSig = '';
+    // the leader's path, newest first; followers walk it at even spacing
+    let trail = [];
+    for (let d = 0; d <= SPACING * 5 + 40; d += 8) trail.push(P.x - d);
+    let padRun = false;
+    const lastDown = { '-1': 0, '1': 0 };
+    function trailAt(dist) {
+      let acc = 0;
+      for (let i = 1; i < trail.length; i++) {
+        const seg = Math.abs(trail[i] - trail[i - 1]);
+        if (acc + seg >= dist) return trail[i - 1] + (trail[i] - trail[i - 1]) * ((dist - acc) / (seg || 1));
+        acc += seg;
+      }
+      return trail[trail.length - 1] - (dist - acc) * P.facing;
+    }
     function syncFollowers() {
       const ids = party().filter(id => id !== 'orrin');
       const sig = ids.join(',');
@@ -63,8 +78,12 @@ export function runRoad(areaId, startX) {
     const mkArrow = (dir, glyph) => {
       const b = button(glyph, 'pad-btn', null);
       b.setAttribute('aria-label', dir < 0 ? 'Walk left' : 'Walk right');
-      const on = e => { e.preventDefault(); padDir = dir; target = null; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_) { /* */ } };
-      const off = () => { if (padDir === dir) padDir = 0; b.classList.remove('on'); };
+      const on = e => {
+        e.preventDefault(); padDir = dir; target = null; b.classList.add('on');
+        const now = performance.now(); padRun = now - lastDown[dir] < 320; lastDown[dir] = now;   // double-tap-hold runs
+        try { b.setPointerCapture(e.pointerId); } catch (_) { /* */ }
+      };
+      const off = () => { if (padDir === dir) { padDir = 0; padRun = false; } b.classList.remove('on'); };
       b.addEventListener('pointerdown', on);
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, off));
       return b;
@@ -102,7 +121,7 @@ export function runRoad(areaId, startX) {
       // tapped an object? walk to it and interact on arrival
       let best = null, bd = 60;
       for (const o of objs) if (isInteractive(o) && Math.abs(o.x - wx) < bd) { bd = Math.abs(o.x - wx); best = o; }
-      target = { x: clamp(best ? best.x - 40 * Math.sign(best.x - P.x || 1) : wx, 40, len - 40), obj: best };
+      target = { x: clamp(best ? best.x - 40 * Math.sign(best.x - P.x || 1) : wx, 40, len - 40), obj: best, run: Math.abs(wx - P.x) > view.W * 0.45 };
     };
     canvas.addEventListener('pointerdown', onTap);
 
@@ -177,7 +196,7 @@ export function runRoad(areaId, startX) {
         });
         case 'shop': return guard(() => openShop(o.shop, o.name));
         case 'exit': return guard(async () => {
-          if (o.need && !flag(o.need)) { toast(o.needMsg || 'The way isn\'t open yet.'); return; }
+          if (o.need && !o.back && !flag(o.need)) { toast(o.needMsg || 'The way isn\'t open yet.'); return; }
           if (o.to) { audio.sfx('door'); await fade('out', 450); return { kind: 'area', area: o.to, x: o.atX ?? 100 }; }
           if (o.scene) return runScene(o.scene);
         });
@@ -192,6 +211,7 @@ export function runRoad(areaId, startX) {
         autosave();
       } else if (r === 'fled') {
         P.x = clamp(P.x - 140, 40, len - 40); fol.forEach((f, i) => f.x = P.x - (i + 1) * SPACING);
+        trail = []; for (let d = 0; d <= SPACING * 5 + 40; d += 8) trail.push(P.x - d);
       }
       return { kind: 'end' };
     }
@@ -229,7 +249,8 @@ export function runRoad(areaId, startX) {
       const px = P.x;
       if (dir) {
         P.facing = dir; P.walking = true;
-        let step = SPEED * dt;
+        P.running = held.run || padRun || !!(target && target.run);
+        let step = SPEED * (P.running ? RUN : 1) * dt;
         if (target && !(held.left || held.right || padDir)) step = Math.min(step, Math.abs(target.x - P.x));
         let nx = P.x + dir * step;
         // foes block the road
@@ -249,16 +270,23 @@ export function runRoad(areaId, startX) {
         guard(() => sceneFrom(o.scene));
         return;
       }
-      // followers (rebuilt when someone joins or leaves mid-road)
+      // followers (rebuilt when someone joins or leaves mid-road) walk the leader's trail
       syncFollowers();
-      let lead = P;
-      for (const f of fol) {
-        const want = lead.x - lead.facing * SPACING;
-        const d = want - f.x;
-        if (Math.abs(d) > 4) { const step = Math.sign(d) * Math.min(Math.abs(d), SPEED * 1.15 * dt * (Math.abs(d) > SPACING ? 1.5 : 1)); f.x += step; f.facing = Math.sign(d); f.walking = true; }
-        else { f.walking = false; f.facing = lead.facing; }
-        lead = f;
+      if (Math.abs(P.x - trail[0]) >= 2) {
+        trail.unshift(P.x);
+        let acc = 0;
+        for (let i = 1; i < trail.length; i++) { acc += Math.abs(trail[i] - trail[i - 1]); if (acc > SPACING * 6 + 60) { trail.length = i + 1; break; } }
       }
+      const fspeed = SPEED * RUN * 1.25 * dt;
+      fol.forEach((f, i) => {
+        let want = trailAt((i + 1) * SPACING);
+        // don't stand on top of chests, people, shops…
+        const side = Math.sign(want - P.x) || -P.facing;
+        for (const o of objs) if (o.type !== 'foe' && o.type !== 'trigger' && o.type !== 'echo' && isInteractive(o) && Math.abs(want - o.x) < 36) want = o.x + side * 36;
+        const d = want - f.x;
+        if (Math.abs(d) > 3) { f.x += Math.sign(d) * Math.min(Math.abs(d), fspeed); f.facing = Math.sign(d); f.walking = true; }
+        else { f.walking = false; f.facing = P.facing; }
+      });
       near = nearest();
     };
 
@@ -279,7 +307,7 @@ export function runRoad(areaId, startX) {
           switch (o.type) {
             case 'npc': shadow(sx, 26 * fs);
               if (o.enemy) A.drawEnemy(c, o.look, sx, gy, fs * 0.85, { pose: 'idle', t: t + o.i, facing: o.x > P.x ? -1 : 1 });
-              else A.drawFigure(c, o.look, sx, gy, fs, { pose: 'idle', t: t + o.i, facing: o.x > P.x ? -1 : 1 });
+              else A.drawFigure(c, (o.sprite && (A.PORTRAIT_IDS || []).includes(o.sprite)) ? o.sprite : o.look, sx, gy, fs, { pose: 'idle', t: t + o.i, facing: o.x > P.x ? -1 : 1 });
               break;
             case 'foe': if (foeLive(o)) { const es = A.enemySize(o.look) || { w: 120 }; shadow(sx, es.w * 0.36 * fs); A.drawEnemy(c, o.look, sx, gy, fs * 0.85, { pose: 'idle', t: t + o.i, facing: -1 }); } break;
             case 'echo': if (!o.gone) { c.save(); c.globalAlpha = 0.65 + 0.25 * Math.sin(t * 2 + o.i); A.drawEnemy(c, o.look || 'wisp', sx, gy - 10 + Math.sin(t * 1.7) * 6, fs * 0.75, { pose: 'idle', t, facing: -1 }); c.restore(); } break;
@@ -326,7 +354,7 @@ export function runRoad(areaId, startX) {
     S.road = {
       get info() {
         return { area: areaId, x: Math.round(P.x), length: len, busy, near: near && { type: near.type, x: near.x, i: near.i },
-          objects: objs.map(o => ({ i: o.i, type: o.type, x: o.x, scene: o.scene || null, enc: o.enc || null,
+          objects: objs.map(o => ({ i: o.i, type: o.type, x: o.x, scene: o.scene || null, enc: o.enc || null, back: !!o.back,
             done: o.type === 'foe' ? !foeLive(o) : o.type === 'chest' ? !!G.opened[o.id] : o.type === 'trigger' ? flag(trigKey(o)) : o.type === 'camp' ? flag(o.scene + '_done') : !!o.gone })) };
       },
       walkTo(x) { if (!busy) { target = { x: clamp(x, 40, len - 40), obj: null }; } },

@@ -2,13 +2,14 @@
 // runScene(id) -> {kind:'end'} | {kind:'area', area, x} | {kind:'credits'}
 import { SCRIPTS } from '../data/script/index.js';
 import { G, addAff, join, leave, autosave, maxStats } from './state.js';
-import { S } from './game.js';
+import { S, Jump } from './game.js';
 import { A, D, audio } from './deps.js';
 import { wrap, TS } from './view.js';
 import { openDialogue, closeDialogue, showLine, showChoices, showCard, hideBox } from '../ui/dialogue.js';
 import { fade, sleep, toast, getFader } from '../ui/dom.js';
 import { runBattle } from '../scene/battle.js';
 import { runPuzzle } from '../scene/puzzle.js';
+import { drawStage, resolveBg, onBg, onSay, onNar, resetCast } from '../scene/stage.js';
 
 let skipping = false;
 let depth = 0;
@@ -56,11 +57,13 @@ export function shake(ms = 300) {
 function sceneDraw(prevDraw) {
   return (ctx, w, h, t, dt) => {
     if (S.bg) {
-      try { A.drawBackdrop(ctx, S.bg, 0, w, h, t); } catch (e) { ctx.fillStyle = '#121528'; ctx.fillRect(0, 0, w, h); }
+      const bg = resolveBg(S.bg);
+      try { A.drawBackdrop(ctx, bg, 0, w, h, t); } catch (e) { ctx.fillStyle = '#121528'; ctx.fillRect(0, 0, w, h); }
       // soft vignette so the text box reads
       const g = ctx.createLinearGradient(0, h * 0.5, 0, h);
-      g.addColorStop(0, 'rgba(8,9,20,0)'); g.addColorStop(1, 'rgba(8,9,20,0.55)');
+      g.addColorStop(0, 'rgba(8,9,20,0)'); g.addColorStop(1, 'rgba(8,9,20,0.45)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      if (S.mode === 'scene') drawStage(ctx, bg, w, h, t);
     } else if (prevDraw) prevDraw(ctx, w, h, t, dt);
     else { ctx.fillStyle = '#0d1020'; ctx.fillRect(0, 0, w, h); }
   };
@@ -69,6 +72,7 @@ function sceneDraw(prevDraw) {
 export async function runScene(id, opts = {}) {
   const prev = { mode: S.mode, draw: S.draw, bg: S.bg };
   if (!opts.keepBg) S.bg = null;
+  if (depth === 0) resetCast();
   S.mode = 'scene'; S.sceneId = id;
   S.draw = sceneDraw(prev.draw);
   skipping = false;
@@ -101,9 +105,10 @@ async function exec(id) {
   const jump = lbl => { if (!(lbl in labels)) { console.warn('[script] missing label', lbl, 'in', id); return cmds.length; } return labels[lbl]; };
   let pc = 0;
   while (pc < cmds.length) {
+    if (S.pendingJump) { const j = S.pendingJump; S.pendingJump = null; throw new Jump(j); }
     const c = cmds[pc++];
     if (!c || typeof c !== 'object') continue;
-    if (c.bg !== undefined) S.bg = c.bg;
+    if (c.bg !== undefined) { if (c.bg !== S.bg) onBg(); S.bg = c.bg; }
     if (c.music !== undefined) audio.music(c.music);
     if (c.sfx && !skipping) audio.sfx(c.sfx);
     applyState(c);
@@ -126,12 +131,14 @@ async function exec(id) {
     if (c.goto) { pc = jump(c.goto); continue; }
     if (c.if && !c.choice) { let ok = false; try { ok = !!c.if(G); } catch (e) { console.warn(e); } if (ok && c.go) pc = jump(c.go); continue; }
     if (c.say !== undefined) {
+      onSay(c);
       if (skipping) { G.log.push({ n: c.name || nameOf(c.say), w: c.say, t: c.t }); continue; }
       hideBox(false);
       await showLine({ who: c.say, name: c.name, look: c.look, e: c.e, t: c.t });
       continue;
     }
     if (c.nar !== undefined) {
+      onNar();
       if (skipping) { G.log.push({ t: c.nar }); continue; }
       hideBox(false);
       await showLine({ t: c.nar });

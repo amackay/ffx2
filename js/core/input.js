@@ -14,7 +14,7 @@ const KEYMAP = {
 const stack = [];
 const gestureCbs = [];
 let gestured = false;
-export const held = { left: false, right: false, up: false, down: false, fast: false, fastBtn: false };
+export const held = { left: false, right: false, up: false, down: false, fast: false, fastBtn: false, run: false };
 
 export function pushHandler(fn) { stack.push(fn); return () => { const i = stack.lastIndexOf(fn); if (i >= 0) stack.splice(i, 1); }; }
 export function dispatch(action, ev) {
@@ -37,6 +37,7 @@ export const isFast = () => held.fast || held.fastBtn;
 window.addEventListener('keydown', e => {
   gesture();
   if (e.key === 'Control') { held.fast = true; return; }
+  if (e.key === 'Shift') { held.run = true; return; }
   const a = KEYMAP[e.key];
   if (!a) return;
   if (a in held) held[a] = true;
@@ -48,6 +49,7 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => {
   if (e.key === 'Control') { held.fast = false; return; }
+  if (e.key === 'Shift') { held.run = false; return; }
   const a = KEYMAP[e.key];
   if (a && a in held) held[a] = false;
 });

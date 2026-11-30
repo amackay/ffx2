@@ -116,8 +116,8 @@ const RENDER = {
     RENDER._carWho = cur;
     for (const id of G.party) {
       const b = button('', 'who' + (id === cur ? ' on' : ''), () => { RENDER._carWho = id; ctx.rerender(); });
-      b.append(portraitCanvas(id, 'neutral', 46), el('span', '', nm(id)));
       const ch = G.chars[id]?.chimes || 0;
+      b.append(portraitCanvas(id, 'neutral', 46), el('span', '', nm(id)), html('span', 'who-ch' + (ch ? ' some' : ''), `♪${ch}`));
       if (ch > 0 && hasBuyable(id)) b.append(el('i', 'dot'));
       sel.append(b);
     }
@@ -135,7 +135,7 @@ const RENDER = {
     const owned = new Set(c.nodes || []);
     const cols = el('div', 'strands');
     const detail = el('div', 'node-detail panel-inset');
-    detail.innerHTML = '<span class="muted">Choose a bell to see what it does. The next bell on each strand can be rung once you have the chimes.</span>';
+    detail.innerHTML = '<span class="muted">Tap a bell for details. Strands are rung top to bottom; the glowing bell is ready to ring.</span>';
     car.strands.forEach((st, si) => {
       const col = el('div', 'strand');
       col.append(html('div', 'strand-h', `<div class="sc">${escapeHtml(st.name)}</div><div class="strand-d">${escapeHtml(st.desc || '')}</div>`));
@@ -146,7 +146,7 @@ const RENDER = {
         let state = 'locked';
         if (isOwned) state = 'owned';
         else if (!nextFound) { nextFound = true; state = chimes >= (n.cost || 0) ? 'buyable' : 'next'; }
-        const b = button(`<span class="nb">${bellIcon(state === 'owned')}</span><span class="nn">${escapeHtml(n.name)}</span><span class="nc">${state === 'owned' ? 'rung' : (n.cost || 0) + '♪'}</span>`, 'node ' + state, () => {
+        const b = button(`<span class="nb">${bellIcon(state === 'owned')}</span><span class="nn">${escapeHtml(n.name)}<small class="ne">${escapeHtml(nodeEffect(n))}</small></span><span class="nc">${state === 'owned' ? 'rung' : (n.cost || 0) + '♪'}</span>`, 'node ' + state, () => {
           cols.querySelectorAll('.node.sel').forEach(x => x.classList.remove('sel')); b.classList.add('sel');
           detail.innerHTML = `<div class="nd-name">${escapeHtml(n.name)}</div><div class="nd-desc">${escapeHtml(n.desc || (n.skill ? 'Teaches ' + skillName(n.skill) : ''))}</div>`;
           if (state === 'buyable') detail.append(button(`Ring this bell · ${n.cost || 0} chime${n.cost === 1 ? '' : 's'}`, 'primary', () => {
@@ -162,7 +162,7 @@ const RENDER = {
       col.append(line);
       cols.append(col);
     });
-    body.append(cols, detail);
+    body.append(detail, cols);
   },
 
   items(body, ctx) {
@@ -246,6 +246,13 @@ const BOND_TEXT = {
   lucan: ['He has not forgiven you for being chosen.', 'He has stopped sharpening arrows in your direction.', 'He sings under his breath when you\'re near.', 'He was never chosen. So he chose. *You.*'],
 };
 
+function nodeEffect(n) {
+  const SN = D.STAT_NAMES || {};
+  const parts = [];
+  for (const [k, v] of Object.entries(n.stat || {})) parts.push(`${v > 0 ? '+' : ''}${v}${/Pct$|^crit$/.test(k) ? '%' : ''} ${SN[k] || k.toUpperCase()}`);
+  if (n.skill) parts.push(`learns ${skillName(n.skill)}`);
+  return parts.join(' · ') || (n.desc || '');
+}
 export function hasBuyable(id) {
   const car = D.CARILLON?.[id]; const c = G.chars[id]; if (!car || !c) return false;
   const owned = new Set(c.nodes || []);
