@@ -15,3 +15,8 @@ Title: **Seven Bells North**. Bible: docs/design.md. Interfaces: docs/architectu
 - Commit+push at least every 30 min; `npm test` must pass before push once it exists.
 - Only I run git. Agents own disjoint files.
 - End every chat turn with one line: `date -u` + DEADLINE.
+
+## Integration notes (for areas.js placement)
+- ch0/1: flags bell1 (cald_bell), bell2 (fens_bell). fens_arrive trigger near start. Items given: copper_bell, tonic, honeycake, smokepot, bellsalt, draught.
+- ch2: lan_npc1 Dace (look elder; place before archive exit), lan_npc2 Master Holloway (scholar), lan_npc3 Bram (innkeep). All after x>400. Items: lantern_shard, strong_tonic, draught, honeycake.
+- ch3: stair_npc1 Brother Fenn (monk), stair_npc2 Shem (elder), stair_npc3 Brother Osk (monk). Items: quick_rope, bellsalt, strong_tonic.

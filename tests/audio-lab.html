@@ -79,7 +79,7 @@ async function renderTrack(id, secs = 20, startBeat = 0, solo = -1) {
   p.pump(0.4);
   for (let t = 0.25; t < secs; t += 0.25) ctx.suspend(t).then(() => { p.pump(t + 0.4); ctx.resume(); });
   const buf = await ctx.startRendering();
-  return { id, ...analyze(buf, 0.1), loops: p.loops, cpuMs: Math.round(performance.now() - t0), notes: stats.total };
+  return { id, ...analyze(buf, 0.1), loops: p.loops, cpuMs: Math.round(performance.now() - t0), notes: stats.total, peakActive: stats.peak };
 }
 async function renderSfx(id, secs = 3) {
   const ctx = new OfflineAudioContext(2, Math.floor(44100 * secs), 44100);

@@ -90,7 +90,7 @@ const QUAL = {
   '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], sus4: [0, 5, 7],
   sus2: [0, 2, 7], 5: [0, 7], add9: [0, 4, 7, 14], madd9: [0, 3, 7, 14], m9: [0, 3, 7, 10, 14],
   maj9: [0, 4, 7, 11, 14], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9], dim: [0, 3, 6], '7sus4': [0, 5, 7, 10],
-  aug: [0, 4, 8], m7b5: [0, 3, 6, 10], 9: [0, 4, 7, 10, 14], mmaj7: [0, 3, 7, 11], '5add9': [0, 7, 14],
+  aug: [0, 4, 8], m7b5: [0, 3, 6, 10], 9: [0, 4, 7, 10, 14], mmaj7: [0, 3, 7, 11], '5add9': [0, 7, 14], dim7: [0, 3, 6, 9], '7b9': [0, 4, 7, 10, 13],
 };
 export function chord(sym) {
   const m = /^([A-G](?:#|b)?)([^/]*)(?:\/([A-G](?:#|b)?))?$/.exec(sym);
@@ -191,4 +191,31 @@ export function hits(str, step, midi = 60, v = 1) {
     i++;
   }
   return { ev, len: i * step };
+}
+
+// transpose a progression by s semitones
+export function trProg(p, s) {
+  const m = (x) => (((x + s) % 12) + 12) % 12;
+  return { len: p.len, ch: p.ch.map((x) => ({ ...x, c: { ...x.c, root: m(x.c.root), bass: m(x.c.bass) } })) };
+}
+// join progressions end to end
+export function catProg(...ps) {
+  const ch = []; let t = 0;
+  for (const p of ps) { for (const x of p.ch) ch.push({ ...x, t: x.t + t }); t += p.len; }
+  return { ch, len: t };
+}
+// rhythmic chord stabs: pattern like "x - x x" with one char-token per step
+export function compLine(p, pattern, step, o = {}) {
+  const pv = padLine(p, o);
+  const pat = pattern.trim().split(/\s+/);
+  const ev = [];
+  for (const e of pv.ev) {
+    const n = Math.round(e.d / (o.hold ?? 1) / step);
+    for (let i = 0; i < n; i++) {
+      const k = pat[i % pat.length];
+      if (k === '-') continue;
+      ev.push({ t: e.t + i * step, n: e.n, d: o.len ?? step * 0.8, v: (o.v ?? 1) * (k === 'X' ? 1.2 : k === 'o' ? 0.6 : 1) });
+    }
+  }
+  return { ev, len: p.len };
 }

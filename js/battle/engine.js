@@ -169,7 +169,7 @@ export function createBattle(opts) {
     const tags = t.side === 'foe' ? b.tagsOf(t) : [];
     let hit = 1;
     const notes = [];
-    if (tags.includes('swift') && !sk.sure) { hit *= 0.4; }
+    if (tags.includes('swift')) { if (!sk.sure) hit *= 0.4; else notes.push('sure'); }
     if (tags.includes('airborne') && phys && !sk.ranged && !sk.sure) hit *= 0.6;
     if (t.side === 'hero' && t.id === 'jas' && phys && !has(t, 'guard')) hit *= 0.88;
     const atk = phys ? att.str : att.mag, df = phys ? t.def : t.res;
@@ -194,7 +194,7 @@ export function createBattle(opts) {
     if (miss) return { dmg: 0, miss: true, notes, elem };
     const crit = R() < critP;
     let dmg = base * m * (crit ? 1.5 : 1) * (0.92 + R() * 0.16);
-    return { dmg: Math.max(1, Math.round(dmg)), crit, notes, elem, weak: em > 1 || notes.includes('cracked') || notes.includes('tone') || notes.includes('pierce') || notes.includes('downed') };
+    return { dmg: Math.max(1, Math.round(dmg)), crit, notes, elem, weak: em > 1 || notes.includes('sure') || notes.includes('cracked') || notes.includes('tone') || notes.includes('pierce') || notes.includes('downed') };
   }
   b.expect = (att, t, sk) => calc(att, t, sk, true);
 

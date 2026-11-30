@@ -1,0 +1,83 @@
+// Battle balance simulator: plays the whole encounter sequence in order with the auto-battle policy,
+// level-ups, joins, Peal learning and a simple auto chime spender, across many seeds.
+// Usage: node tests/battle-sim.mjs [seeds=50] [--verbose]
+// Assumptions (mirror the intended road): every visible foe fought once, no echoes, no shop purchases,
+// a full rest at each chapter start and at the camp before each boss, start inventory {tonic:3}.
+import { battleFromGame, makeRng, settleBattle } from '../js/battle/engine.js';
+import { chooseEnemyAction, chooseAutoAction } from '../js/battle/ai.js';
+import { initChar, joinLevel, grantXp, grantChimes, computeStats, learnSkill, fullHeal } from '../js/data/chars.js';
+import { autoSpend } from '../js/data/carillon.js';
+import { ENCOUNTERS, BATTLE_ORDER } from '../js/data/encounters.js';
+
+const SEEDS = +(process.argv.find(a => /^\d+$/.test(a)) || 50);
+const VERBOSE = process.argv.includes('--verbose');
+const JOINS = { 1: 'jas', 2: 'ilyas', 3: 'lucan' };
+const PEALS = { boss_fenwarden: 'peal_ember', boss_index: 'peal_rime', boss_choirkite: 'peal_gale', boss_nameless: 'peal_true', boss_ossian: 'peal_open' };
+const ROUTES = ['hal', 'jas', 'ilyas', 'lucan', 'none'];
+
+export function simFight(G, encId, seed) {
+  const b = battleFromGame(encId, G, makeRng(seed));
+  let minRatio = 1, downed = false, heroActs = 0, n = 0;
+  while (!b.isOver() && n++ < 1500) {
+    const u = b.current();
+    const a = u.side === 'foe' ? chooseEnemyAction(b, u) : chooseAutoAction(b, u);
+    if (u.side === 'hero' && a.type !== 'swap') heroActs++;
+    const ev = b.act(a);
+    if (ev.some(e => e.t === 'down' && b.unit(e.uid).side === 'hero')) downed = true;
+    const hs = b.activeHeroes(); const r = hs.reduce((s, h) => s + h.hp, 0) / hs.reduce((s, h) => s + h.mhp, 0);
+    minRatio = Math.min(minRatio, r);
+  }
+  const result = b.isOver() || 'lose';
+  const finale = b.usedFinale;
+  return { b, result, minRatio, downed, rounds: heroActs / Math.min(3, b.heroes().length), finale };
+}
+
+export function runCampaign(seed, { route = null, log = null } = {}) {
+  const G = { party: ['orrin', 'hal'], chars: { orrin: initChar('orrin', 1), hal: initChar('hal', 2) }, inv: { tonic: 3 }, coin: 0, route: null, seen: {} };
+  const rows = [];
+  let chapter = 0;
+  for (const encId of BATTLE_ORDER) {
+    const enc = ENCOUNTERS[encId];
+    if (enc.chapter !== chapter) {
+      chapter = enc.chapter;
+      if (JOINS[chapter]) { const id = JOINS[chapter]; G.chars[id] = initChar(id, joinLevel(G)); G.party.push(id); }
+      if (chapter === 4) G.route = route;
+      fullHeal(G);
+    }
+    if (enc.boss) fullHeal(G);
+    autoSpend(G);
+    let tries = 0, f;
+    const snap = JSON.stringify(G);
+    for (;;) {
+      f = simFight(G, encId, (seed * 1009 + tries * 7919 + encId.length * 31) >>> 0);
+      tries++;
+      if (f.result === 'win' || tries >= 5) break;
+      Object.assign(G, JSON.parse(snap));
+    }
+    const out = settleBattle(G, f.b, f.result, { grantXp, grantChimes, computeStats });
+    if (PEALS[encId] && f.result === 'win') learnSkill(G, 'orrin', PEALS[encId]);
+    const lv = G.party.map(id => G.chars[id].lv);
+    rows.push({ encId, boss: !!enc.boss, firstWin: tries === 1 && f.result === 'win', tries, rounds: f.rounds, minRatio: f.minRatio, downed: f.downed, lv: lv.join('/'), coin: G.coin, finale: f.finale });
+    if (log) log(`${encId.padEnd(18)} ${f.result} tries=${tries} rounds=${f.rounds.toFixed(1)} minHP=${(f.minRatio * 100).toFixed(0)}% down=${f.downed} lv=${lv.join('/')} xp+${out.xp} coin=${G.coin}`);
+  }
+  return { rows, G };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const agg = {};
+  for (let s = 1; s <= SEEDS; s++) {
+    const route = ROUTES[s % ROUTES.length];
+    const { rows } = runCampaign(s, { route, log: VERBOSE && s === 1 ? console.log : null });
+    for (const r of rows) {
+      const a = agg[r.encId] = agg[r.encId] || { n: 0, wins: 0, rounds: 0, minHP: 0, dipped: 0, downed: 0, lv: {}, coin: 0, finale: 0 };
+      a.n++; if (r.firstWin) a.wins++; a.rounds += r.rounds; a.minHP += r.minRatio; if (r.minRatio < 0.4) a.dipped++; if (r.downed) a.downed++;
+      a.lv[r.lv] = (a.lv[r.lv] || 0) + 1; a.coin += r.coin; if (r.finale) a.finale++;
+    }
+  }
+  console.log(`\nSeeds: ${SEEDS}  (win% = first-try auto win rate)`);
+  console.log('encounter          win%  rounds  avgMinHP  dip<40%  downed  levels(after, mode)   coin');
+  for (const id of BATTLE_ORDER) {
+    const a = agg[id]; const lvMode = Object.entries(a.lv).sort((x, y) => y[1] - x[1])[0][0];
+    console.log(`${id.padEnd(18)} ${(100 * a.wins / a.n).toFixed(0).padStart(4)}  ${(a.rounds / a.n).toFixed(1).padStart(6)}  ${(100 * a.minHP / a.n).toFixed(0).padStart(7)}%  ${(100 * a.dipped / a.n).toFixed(0).padStart(6)}%  ${(100 * a.downed / a.n).toFixed(0).padStart(5)}%  ${lvMode.padEnd(20)} ${Math.round(a.coin / a.n)}`);
+  }
+}

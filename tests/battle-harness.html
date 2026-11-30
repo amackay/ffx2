@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Battle harness — Seven Bells North</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05060d; overflow: hidden; color: #eee; font-family: Georgia, serif; }
+  #wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #stage { display: block; }
+  #ui { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #ctl { position: fixed; right: 6px; bottom: 6px; z-index: 99; font: 12px system-ui; background: rgba(0,0,0,.6); padding: 4px 6px; border-radius: 6px; }
+  #ctl select, #ctl button { font: inherit; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="stage"></canvas><div id="ui"></div></div>
+<div id="ctl"><select id="enc"></select> <button id="go">Fight</button></div>
+<script type="module">
+import { runBattle } from '../js/battle/view.js';
+import { initChar, joinLevel } from '../js/data/chars.js';
+import { autoSpend } from '../js/data/carillon.js';
+import { ENCOUNTERS, BATTLE_ORDER } from '../js/data/encounters.js';
+
+const qs = new URLSearchParams(location.search);
+const canvas = document.getElementById('stage'), ui = document.getElementById('ui'), wrap = document.getElementById('wrap');
+const view = { W: 960, H: 540, scale: 1 };
+function layout() {
+  const iw = innerWidth, ih = innerHeight, a = iw / ih;
+  let W, H; if (a >= 1) { H = 540; W = Math.round(Math.min(1200, Math.max(720, 540 * a))); } else { W = 540; H = Math.round(Math.min(1100, Math.max(720, 540 / a))); }
+  const scale = Math.min(iw / W, ih / H), dpr = Math.min(devicePixelRatio || 1, 2.5);
+  Object.assign(view, { W, H, scale });
+  canvas.width = Math.round(W * scale * dpr); canvas.height = Math.round(H * scale * dpr);
+  canvas.style.width = W * scale + 'px'; canvas.style.height = H * scale + 'px';
+  wrap.style.width = W * scale + 'px'; wrap.style.height = H * scale + 'px';
+  ui.style.width = W + 'px'; ui.style.height = H + 'px'; ui.style.transform = `scale(${scale})`;
+  document.documentElement.style.setProperty('--tap', Math.max(44, Math.ceil(44 / scale)) + 'px');
+}
+layout(); addEventListener('resize', layout);
+
+// expected party per chapter (level, members)
+const CH = [
+  { party: ['orrin', 'hal'], lv: { orrin: 1, hal: 2 } },
+  { party: ['orrin', 'hal', 'jas'], lv: 4 },
+  { party: ['orrin', 'hal', 'jas', 'ilyas'], lv: 7 },
+  { party: ['orrin', 'hal', 'jas', 'ilyas', 'lucan'], lv: 9 },
+  { party: ['orrin', 'hal', 'jas', 'ilyas', 'lucan'], lv: 12 },
+  { party: ['orrin', 'hal', 'jas', 'ilyas', 'lucan'], lv: 14 },
+];
+const sel = document.getElementById('enc');
+for (const id of [...BATTLE_ORDER, ...Object.keys(ENCOUNTERS).filter(k => !BATTLE_ORDER.includes(k))]) sel.append(new Option(id, id));
+sel.value = qs.get('enc') || 'fens_1';
+
+function fakeG(encId) {
+  const ch = CH[ENCOUNTERS[encId].chapter] || CH[1];
+  const G = { party: (qs.get('party') || ch.party.join(',')).split(','), chars: {}, inv: { tonic: 4, draught: 2, balm: 2, bellsalt: 1, smokepot: 1 }, coin: 0, seen: {}, route: qs.get('route') || null, seedN: +(qs.get('seed') || 7) };
+  for (const id of G.party) { const lv = +(qs.get('lv') || (typeof ch.lv === 'object' ? ch.lv[id] : ch.lv) || 1); G.chars[id] = initChar(id, lv); }
+  autoSpend(G);
+  if (ENCOUNTERS[encId].chapter >= 5 && encId === 'boss_firstringer') G.chars.orrin.learned = ['peal_ember', 'peal_rime', 'peal_gale', 'peal_true', 'peal_open'];
+  return G;
+}
+const settings = { battleSpeed: +(qs.get('speed') || 1), auto: qs.has('auto'), music: 0.7, sfx: 0.8 };
+async function go() {
+  const encId = sel.value; const G = fakeG(encId);
+  window.__G = G;
+  const r = await runBattle(encId, { G, settings, view, canvas, ui });
+  console.log('[harness] result', r, G);
+  window.__result = r;
+}
+document.getElementById('go').onclick = go;
+if (!qs.has('idle')) go();
+</script>
+</body>
+</html>

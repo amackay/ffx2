@@ -204,13 +204,15 @@ export function runRoad(areaId, startX) {
       if (dir) target = null;
       else if (target) {
         const d = target.x - P.x;
-        if (Math.abs(d) < 6) { const o = target.obj; target = null; if (o && Math.abs(o.x - P.x) < NEAR + 10) { near = o; interact(o); return; } }
+        if (Math.abs(d) < 2) { const o = target.obj; target = null; if (o && Math.abs(o.x - P.x) < NEAR + 10) { near = o; interact(o); return; } }
         else dir = Math.sign(d);
       }
       const px = P.x;
       if (dir) {
         P.facing = dir; P.walking = true;
-        let nx = P.x + dir * SPEED * dt;
+        let step = SPEED * dt;
+        if (target && !(held.left || held.right || padDir)) step = Math.min(step, Math.abs(target.x - P.x));
+        let nx = P.x + dir * step;
         // foes block the road
         for (const o of objs) if (foeLive(o) && px <= o.x - 70 && nx > o.x - 70) {
           nx = o.x - 70; P.x = nx; P.walking = false;
