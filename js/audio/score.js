@@ -596,10 +596,33 @@ function theme_lucan() {
   };
 }
 
+// ============================================================== MORNING — F major, 4/4, 58 bpm, 14 bars
+// The morning after, at a grey dawn. Few voices, lots of air: a far bell gives the motif's rising
+// fifth (C G) as the light comes; the flute answers with a fragment of the love theme's middle (F A G);
+// the bells carry on the motif (F A E | D | Bb) slowly; the flute recalls the love theme's first
+// notes (C F E F) over a suspended C, and the loop opens again onto F. No percussion, nothing sweet:
+// add9 / maj7 / sus colours, long rests. Sits a tier below `love`.
+function morning() {
+  const p = prog('Fadd9:8 Bbmaj7:8 Dm7:8 Csus4:4 C:4 Fadd9:8 Bbmaj7:4 Gm7:4 Csus4:8');
+  const bell = N('C5:2@0.6 G5:6@0.55 r:24 F5:2@0.5 A5:2@0.5 E5:4@0.45 D5:4@0.45 Bb4:4@0.45 r:8');
+  const fl = N('r:8 F5:2 A5:4 G5:2 | F5:3 E5:1 D5:4 | C5:4 r:4 | r:16 | r:8 C5:1 F5:1.5 E5:.5 F5:5', 0.75);
+  return {
+    bpm: 58, delay: 2,
+    parts: [
+      P('bell', bell, 0.75, { rev: 0.7, dly: 0.25, lead: 1, o: { decay: 5, bright: 0.7 } }),
+      P('flute', fl, 0.7, { rev: 0.6, dly: 0.15, lead: 1, o: { vib: 0.005, breath: 1.5, att: 0.15, rel: 0.6 } }),
+      P('harp', arpLine(p, '0 - 2 - 4 - - -', 1, { lo: 48, v: 0.5 }), 0.45, { rev: 0.55, pan: -0.25, o: { decay: 2.4 } }),
+      P('pad', padLine(p, { lo: 53, hi: 69, v: 0.7 }), 0.3, { rev: 0.7, o: { wave: 'triangle', cut: 900, att: 3, rel: 3 } }),
+      P('bass', bassLine(p, 'R:8', { lo: 36, v: 0.5 }), 0.5, { rev: 0.2 }),
+      P('wind', N('C5:28@0.3 G4:28@0.25'), 0.2, { rev: 0.4, pan: 0.3, o: { q: 3 } }),
+    ],
+  };
+}
+
 export const TRACKS = {
   title: title(), caldmere: caldmere(), road_fens: road_fens(), lanthorn: lanthorn(), stair: stair(),
   hushed: hushed(), mouth: mouth(), camp: camp(), love: love(), battle: battle(), boss: boss(),
-  final: final(), final2: final2(), shrine: shrine(),
+  final: final(), final2: final2(), shrine: shrine(), morning: morning(),
   theme_hal: theme_hal(), theme_jas: theme_jas(), theme_ilyas: theme_ilyas(), theme_lucan: theme_lucan(), victory: victory(), sorrow: sorrow(), ending: ending(),
 };
 
