@@ -605,7 +605,7 @@ function theme_lucan() {
 function morning() {
   const p = prog('Fadd9:8 Bbmaj7:8 Dm7:8 Csus4:4 C:4 Fadd9:8 Bbmaj7:4 Gm7:4 Csus4:8');
   const bell = N('C5:2@0.6 G5:6@0.55 r:24 F5:2@0.5 A5:2@0.5 E5:4@0.45 D5:4@0.45 Bb4:4@0.45 r:8');
-  const fl = N('r:8 F5:2 A5:4 G5:2 | F5:3 E5:1 D5:4 | C5:4 r:4 | r:16 | r:8 C5:1 F5:1.5 E5:.5 F5:5', 0.75);
+  const fl = N('r:8 F5:2 A5:4 G5:2 | F5:3 E5:1 D5:4 | C5:4 r:4 | r:16 | C5:1 F5:1.5 E5:.5 F5:5', 0.75);
   return {
     bpm: 58, delay: 2,
     parts: [
