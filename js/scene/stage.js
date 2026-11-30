@@ -29,6 +29,7 @@ export function setPoses(obj) {
   for (const [k, v] of Object.entries(obj || {})) {
     if (v == null) { delete poses[k]; continue; }
     poses[k] = String(v);
+    if (G.party.includes(k)) orrinOn = true;   // staging the company means Orrin is with them
     if (k !== 'orrin' && !cast.some(m => m.key === k || m.look === k)) { cast.push({ key: k, look: k, born: performance.now() }); if (cast.length > CAST_MAX) cast.shift(); }
   }
 }

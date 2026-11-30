@@ -305,7 +305,7 @@ export function hasBuyable(id) {
   return car.strands.some(st => { const n = st.nodes.find(n => !owned.has(n.id)); return n && (c.chimes || 0) >= (n.cost || 0); });
 }
 function fitsChar(it, id) { if (!it.for) return true; return Array.isArray(it.for) ? it.for.includes(id) : it.for === id; }
-function statLine(it) { if (!it || !it.stats) return it?.desc || ''; return Object.entries(it.stats).map(([k, v]) => `${k.toUpperCase()} ${v > 0 ? '+' : ''}${v}`).join(' · '); }
+function statLine(it) { if (!it || !it.stats) return it?.desc || ''; return Object.entries(it.stats).map(([k, v]) => `${(D.STAT_NAMES && D.STAT_NAMES[k]) || k.toUpperCase()} ${v > 0 ? '+' : ''}${v}${/Pct$|^crit$/.test(k) ? '%' : ''}`).join(' · '); }
 
 // ---------------------------------------------------------------------------------------------
 // Small modal list picker
