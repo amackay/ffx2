@@ -4,4 +4,5 @@ START:    Mon Nov 30 09:32:15 UTC 2026
 DEADLINE: Tue Dec  1 09:32:15 UTC 2026
 
 ## Log
+- 09:55 Five build agents launched (spine, battle, art, audio, head writer). Push access fixed by user at ~09:38.
 - 09:32 START. Clock recorded. Beginning research + scaffolding.
