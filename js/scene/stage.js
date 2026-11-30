@@ -72,7 +72,7 @@ export function drawCg(c, w, h, t) {
   return covered;
 }
 // c = a {say:...} command
-const CAST_MAX = 5;        // everyone but Orrin: room for the whole company plus one more
+const CAST_MAX = 6;        // everyone but Orrin: the whole company plus Ossian and the First Ringer
 export function onSay(c) {
   if (c.say === 'orrin') { speakerKey = 'orrin'; orrinOn = true; return; }
   const look = c.say === 'npc' ? (c.look || null) : c.say;

@@ -24,7 +24,7 @@ const CHESTS = { 1: { tonic: 3 }, 2: { tonic: 3 }, 3: { tonic: 2 }, 4: { tonic: 
 const ROUTES = ['hal', 'jas', 'ilyas', 'lucan', 'none'];
 
 export function simFight(G, encId, seed, policy = chooseAutoAction, extra = {}) {
-  const b = battleFromGame(encId, G, makeRng(seed), extra);
+  const b = battleFromGame(encId, G, makeRng(seed), extra); if (process.env.NOCAP) b.noCap = true;
   let minRatio = 1, downed = false, heroActs = 0, n = 0;
   while (!b.isOver() && n++ < 1500) {
     const u = b.current();
@@ -40,7 +40,7 @@ export function simFight(G, encId, seed, policy = chooseAutoAction, extra = {}) 
   return { b, result, minRatio, downed, heroActs, rounds: heroActs / Math.min(3, b.heroes().length), finale };
 }
 
-export function runCampaign(seed, { route = null, log = null } = {}) {
+export function runCampaign(seed, { route = null, log = null, onBefore = null } = {}) {
   const G = { party: ['orrin', 'hal'], chars: { orrin: initChar('orrin', 1), hal: initChar('hal', 2) }, inv: { tonic: 5 }, coin: 0, route: null, seen: {} };
   const rows = [];
   let chapter = 0;
@@ -55,6 +55,7 @@ export function runCampaign(seed, { route = null, log = null } = {}) {
     // camps sit before the third regular fight of each chapter; bosses start whole (engine rule)
     if (/_3$/.test(encId)) fullHeal(G);
     if (!NOSPEND) autoSpend(G);
+    if (onBefore) onBefore(encId, G);
     let tries = 0, f;
     const snap = JSON.stringify(G);
     for (;;) {
@@ -74,12 +75,13 @@ export function runCampaign(seed, { route = null, log = null } = {}) {
 
 if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--table')) {
   const bosses = BATTLE_ORDER.filter(id => ENCOUNTERS[id].boss);
-  console.log(`First-try boss win % (${SEEDS} seeds, bells auto-bought${NOSPEND ? ' — NO bells' : ''})`);
+  console.log(`First-try boss win % / avg hero turns (${SEEDS} seeds, bells auto-bought${NOSPEND ? ' — NO bells' : ''})`);
   console.log('policy  difficulty  ' + bosses.map(b => b.replace('boss_', '').slice(0, 9).padStart(10)).join(''));
-  for (const pol of ['naive', 'casual', 'manual', 'auto']) for (const d of ['gentle', 'standard', 'stern']) {
+  for (const pol of (arg('policy') ? [arg('policy')] : ['naive', 'casual', 'manual', 'auto'])) for (const d of (arg('difficulty') ? [arg('difficulty')] : ['gentle', 'standard', 'stern'])) {
     POLICY = POLICIES[pol]; DIFF = d; const w = {};
-    for (let sd = 1; sd <= SEEDS; sd++) for (const r of runCampaign(sd, { route: ROUTES[sd % ROUTES.length] }).rows) if (r.boss) w[r.encId] = (w[r.encId] || 0) + (r.firstWin ? 1 : 0);
-    console.log(`${pol.padEnd(8)}${d.padEnd(12)}` + bosses.map(b => (Math.round(100 * w[b] / SEEDS) + '%').padStart(10)).join(''));
+    const t = {};
+    for (let sd = 1; sd <= SEEDS; sd++) for (const r of runCampaign(sd, { route: ROUTES[sd % ROUTES.length] }).rows) if (r.boss) { w[r.encId] = (w[r.encId] || 0) + (r.firstWin ? 1 : 0); t[r.encId] = (t[r.encId] || 0) + r.acts; }
+    console.log(`${pol.padEnd(8)}${d.padEnd(12)}` + bosses.map(b => `${Math.round(100 * w[b] / SEEDS)}%/${Math.round(t[b] / SEEDS)}t`.padStart(10)).join(''));
   }
 } else if (import.meta.url === `file://${process.argv[1]}`) {
   const agg = {};

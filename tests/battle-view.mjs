@@ -105,6 +105,40 @@ for (const vp of LAYOUTS) for (const id of Object.keys(ENCOUNTERS)) {
   if (uniq.length) { fails++; console.log(`FAIL ${label}\n  ${uniq.slice(0, 6).join('\n  ')}`); }
   await page.close();
 }
+// default targets + focus reset (keyboard, with a resting mouse over the last button pressed)
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const errs = [];
+  page.on('pageerror', e => errs.push('pageerror: ' + e.message));
+  await page.goto(`${base}?enc=fens_1&noctl&party=orrin,hal,jas`);
+  const cur = () => page.evaluate(() => { const b = window.__battle && window.__battle.battle; const c = b && b.current(); return c && c.side === 'hero' && document.querySelector('.bt-cbtn') ? c.id : null; });
+  try {
+    await page.waitForFunction(() => window.__battle && window.__battle.battle && document.querySelector('.bt-cbtn'), null, { timeout: 20000 });
+    await page.evaluate(() => { const b = window.__battle.battle; const j = b.byId('jas'); j.hp = Math.round(j.mhp * 0.5); });
+    // press Guard with the mouse and leave it resting there; the next man's menu must start on Attack
+    let checkedFocus = false, checkedHeal = false;
+    for (let i = 0; i < 40 && !(checkedFocus && checkedHeal); i++) {
+      await page.waitForTimeout(250); const id = await cur(); if (!id) continue;
+      if (checkedFocus || i === 0) {
+        if (id === 'orrin' && !checkedHeal) {
+          await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+          const k = await page.locator('.bt-clist .bt-cbtn').allTextContents(); const idx = k.findIndex(t => /Mending Hum/.test(t));
+          await page.locator('.bt-clist .bt-cbtn').nth(idx).click(); await page.mouse.move(5, 5); await page.waitForTimeout(300);
+          const f = await page.evaluate(() => document.querySelector('.bt-cbtn.focus')?.textContent || '');
+          if (!/Jas/.test(f)) errs.push(`heal default target was "${f}", wanted the wounded Jas`);
+          checkedHeal = true; await page.keyboard.press('Enter'); continue;
+        }
+      }
+      const g = page.locator('.bt-cbtn', { hasText: 'Guard' }).first(); const box = await g.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.up();
+      for (let w = 0; w < 30; w++) { await page.waitForTimeout(200); const nid = await cur(); if (nid) break; }
+      const f = await page.evaluate(() => document.querySelector('.bt-cbtn.focus')?.textContent || '');
+      if (!checkedFocus) { if (!/^Attack/.test(f.trim())) errs.push(`next hero's menu started on "${f}", wanted Attack`); checkedFocus = true; }
+    }
+    if (!checkedHeal) errs.push('never reached Orrin to test the heal default');
+  } catch (e) { errs.push('did not finish: ' + e.message.split('\n')[0]); }
+  if (errs.length) { fails++; console.log(`FAIL defaults\n  ${errs.join('\n  ')}`); }
+  await page.close();
+}
 // victory panel (non-fast so it stays up a moment)
 for (const vp of LAYOUTS) {
   const page = await browser.newPage({ viewport: vp }); const errs = [];

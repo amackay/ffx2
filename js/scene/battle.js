@@ -75,7 +75,7 @@ export async function runBattle(encId, opts = {}) {
   await loadData();
   const snap = snapshot();
   const prev = { mode: S.mode, draw: S.draw };
-  let losses = 0, favour = false;
+  let losses = 0, favour = false, attempt = 0;
   for (;;) {
     S.mode = 'battle';
     S.battleSummary = { enc: encId, active: true, result: null };
@@ -90,7 +90,7 @@ export async function runBattle(encId, opts = {}) {
       try {
         result = await mod.runBattle(encId, {
           G, settings, view, canvas, ctx, ui, layer: bl, audio, art: A, data: D, fast: FAST || !!S.battleFast, timeScale: TS,
-          boss: !!opts.boss || /^boss_/.test(encId), canLose: !!opts.lose, favour,
+          boss: !!opts.boss || /^boss_/.test(encId), canLose: !!opts.lose, favour, attempt: attempt++,
         });
       } catch (e) {
         console.error('[battle] runBattle threw', e && e.stack ? e.stack : e);

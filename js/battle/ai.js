@@ -68,7 +68,7 @@ export function chooseEnemyAction(b, u) {
       if (u.hp < u.mhp * 0.6 && !u.mem.healedRecently && n % 3 === 0) { u.mem.healedRecently = 3; return act(b, u, 'b_benediction', { say }); }
       if (u.mem.healedRecently) u.mem.healedRecently--;
       if (b.has(u, 'windup')) return act(b, u, 'b_mercy', { say });
-      if (n % 5 === 3) return act(b, u, 'b_lift', { say });
+      if (n === 2 || n % 5 === 3) return act(b, u, 'b_lift', { say });
       const k = n % 3;
       return act(b, u, k === 0 ? 'b_sermon' : k === 1 ? 'b_censure' : 'b_litany', { say });
     }
@@ -328,6 +328,8 @@ export function chooseCasualAction(b, u) {
   }
   if (L.res && L.res.usable) return { type: 'res', target: (b.livingFoes()[0] || {}).uid };
   const foes = b.livingFoes(); const f = foes[Math.floor(b.rng() * foes.length)];
+  const openP = L.skills.find(s => s.id === 'peal_open' && s.usable); if (openP) return { type: 'skill', skill: 'peal_open', target: 'all' };
+  if (b.finale && !b.usedFinale && foes.some(x => x.ai === 'firstringer' && x.hp <= 1)) return { type: 'guard' };
   const dmg = L.skills.filter(s => s.usable && ['phys', 'mag'].includes(SKILLS[s.id].kind) && !SKILLS[s.id].finale);
   if (dmg.length && b.rng() < 0.5) { const s = dmg[Math.floor(b.rng() * dmg.length)]; return { type: 'skill', skill: s.id, target: SKILLS[s.id].target === 'foes' ? 'all' : f?.uid }; }
   const open = L.skills.find(s => s.id === 'peal_open' && s.usable); if (open && b.rng() < 0.5) return { type: 'skill', skill: 'peal_open', target: 'all' };

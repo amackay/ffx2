@@ -11,7 +11,7 @@ export const ELEMS = ['flame', 'frost', 'storm', 'tone'];
 // settings.difficulty: foe damage / HP multipliers; stern bosses also act a little faster.
 export const DIFFICULTY = {
   gentle: { dmg: 0.75, hp: 0.85, bossDmg: 0.75, bossHp: 0.85, bossSpd: 1 },
-  standard: { dmg: 1, hp: 1, bossDmg: 1.3, bossHp: 1.15, bossSpd: 1 },
+  standard: { dmg: 1, hp: 1, bossDmg: 1.1, bossHp: 1.0, bossSpd: 1 },
   stern: { dmg: 1.25, hp: 1.2, bossDmg: 1.5, bossHp: 1.3, bossSpd: 1.1 },
 };
 const TICK_K = 360, TICK_C = 6;
@@ -252,14 +252,21 @@ export function createBattle(opts) {
   function removeStatus(t, id, ev) { if (t.st[id]) { delete t.st[id]; ev.push({ t: 'status', uid: t.uid, id, on: false }); } }
   function pushBack(t, amt, ev) {
     if (!inPlay(t)) return;
-    if (t.boss) amt = Math.round(amt * 0.55);
+    if (t.boss) {
+      if (t.st.windup) { ev.push({ t: 'text', text: `${t.name} will not be moved from its wind-up.`, kind: 'info' }); return; }
+      t.mem.pushes = (t.mem.pushes || 0) + 1; amt = Math.round(amt * 0.55 / t.mem.pushes); // diminishing returns until it acts
+      if (amt <= 0) return;
+    }
     t.ctr += amt; ev.push({ t: 'delay', uid: t.uid, amount: amt });
   }
 
   function dealDamage(src, t, amount, ev, info = {}) {
     if (!alive(t)) return;
     t.hp = Math.max(0, t.hp - amount);
-    if (t.ai === 'firstringer' && t.mem.phase2 && !b.finale) t.hp = Math.max(t.hp, Math.round(t.mhp * 0.06)); // it will not end until the bell is rung open
+    if (t.ai === 'firstringer' && !info.finale) {
+      if (t.mem.phase2 && !b.finale) t.hp = Math.max(t.hp, Math.round(t.mhp * 0.06)); // it gathers for Unmake; no ending yet
+      t.hp = Math.max(t.hp, 1); // only the Open Peal ends the First Ringer
+    }
     ev.push({ t: 'dmg', src: src?.uid, uid: t.uid, amount, crit: !!info.crit, weak: !!info.weak, notes: info.notes || [], elem: info.elem || null, hp: t.hp });
     if (t.side === 'hero') {
       const covering = has(t, 'cover');
@@ -292,6 +299,7 @@ export function createBattle(opts) {
     const partner = b.route && b.route !== 'none' ? units.find(x => x.id === b.route && x.side === 'hero') : null;
     ev.push({ t: 'text', text: partner ? `${partner.name} says Orrin's name, and holds it. The rope is in Orrin's hands: ring it open.` : 'Hal, Jas, Ilyas and Lucan say his name together, and hold it. The rope is in Orrin\'s hands: ring it open.', kind: 'boss' });
     const o = b.byId('orrin'); if (o && !o.skills.includes('peal_open')) o.skills.push('peal_open');
+    if (o && !o.active) { const out = b.activeHeroes().slice().sort((a, c) => (a.hp > 0) - (c.hp > 0) || c.slot - a.slot)[0]; if (out) { doSwap(out, { out: out.uid, in: o.uid }, ev); setCtr(o, 0); o.tie = -(++tieN); } }
     if (o) { if (o.hp <= 0) revive(null, o, 0.5, ev); o.mp = o.mmp; ev.push({ t: 'mp', uid: o.uid, amount: o.mmp }); }
     ev.push({ t: 'phase', uid: units.find(x => x.ai === 'firstringer')?.uid, anchor: true });
   };
@@ -402,7 +410,7 @@ export function createBattle(opts) {
         if (sk.target === 'foes' && u.side === 'foe' && t.side === 'hero' && units.some(x => x.side === 'hero' && inPlay(x) && has(x, 'cover') && x !== t)) amt = Math.round(amt * 0.5);
         if (sk.finale) amt = Math.max(amt, Math.round(t.mhp * 0.4));
         if (r.weak && u.side === 'hero') weakHits++;
-        dealDamage(u, t, amt, ev, r);
+        dealDamage(u, t, amt, ev, sk.finale ? { ...r, finale: true } : r);
         if (u.side === 'hero' && r.crit && u.id === 'lucan') addRes(u, 18, ev);
         if (alive(t) && t.side === 'foe' && u.side === 'hero') {
           const open = (tag, st, text) => { if (t.tags.includes(tag) && !has(t, st)) { applyStatus(u, t, st, 2, ev, fresh); ev.push({ t: 'expose', uid: t.uid, tag, status: st }); ev.push({ t: 'text', text, kind: 'info' }); } };
@@ -563,6 +571,11 @@ export function createBattle(opts) {
       b.lastHeroActor = u.uid;
     }
     if (alive(u)) { u.ctr = delayOf(u, rank); u.tie = ++tieN; }
+    // fair telegraph: after a wind-up, every man on the line gets a turn before the blow lands
+    if (u.side === 'foe' && u.st.windup && alive(u)) { const hs = units.filter(x => x.side === 'hero' && inPlay(x)); if (hs.length) u.ctr = Math.max(u.ctr, Math.max(...hs.map(h => h.ctr)) + 1); }
+    // a boss always acts at least once every three hero turns, however much it is slowed or pushed back
+    if (u.side === 'hero') for (const f of units) if (f.side === 'foe' && f.boss && inPlay(f)) { f.mem.since = (f.mem.since || 0) + 1; if (f.mem.since >= 4 && !b.noCap) { f.ctr = Math.min(f.ctr, Math.max(0, Math.min(...units.filter(x => inPlay(x) && x !== f).map(x => x.ctr)) - 0)); f.tie = -(++tieN); } }
+    if (u.side === 'foe' && u.boss) { u.mem.since = 0; u.mem.pushes = 0; }
     endOfTurn(u, ev, fresh);
     checkOver(ev);
     normalize();

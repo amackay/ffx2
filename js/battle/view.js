@@ -54,7 +54,7 @@ export async function runBattle(encId, ctx = {}) {
   const V = () => ctx.view || { W: 960, H: 540 };
 
   G.battleN = (G.battleN || 0) + 1;
-  const rng = typeof ctx.rng === 'function' ? ctx.rng : makeRng(((G.seedN || 1) ^ hashStr(encId) ^ (G.battleN * 7919)) >>> 0);
+  const rng = typeof ctx.rng === 'function' ? ctx.rng : makeRng(((G.seedN || 1) ^ hashStr(encId) ^ (G.battleN * 7919) ^ ((ctx.attempt || 0) * 104729)) >>> 0); // every retry is a fresh fight
   const b = battleFromGame(encId, G, rng, { favour: !!ctx.favour, difficulty: settings.difficulty || 'standard' });
   const music = enc.music || (enc.boss ? 'boss' : 'battle');
   try { audio.music(music); } catch (e) { /* */ }
@@ -98,7 +98,7 @@ export async function runBattle(encId, ctx = {}) {
   const vis = new Proxy({}, { get(o, k) { if (!(k in o) && typeof k === 'string') { const u = b.unit(k); o[k] = { pose: 'idle', poseT: 0, dx: 0, alpha: u && (u.active || u.side === 'foe') ? 1 : 0, flash: 0, x: 0, y: 0, scale: 1, shake: 0 }; } return o[k]; } });
   for (const u of b.units) void vis[u.uid];
   let shakeT = 0, flashT = 0, targetSel = null, hoverUid = null, t0 = performance.now(), last = t0, frameN = 0;
-  let layout = {}, drawnSet = new Set(), stilledN = 0, stripEase = 0;
+  let layout = {}, drawnSet = new Set(), stilledN = 0, stripEase = 0, shownQueue = null;
 
   function computeLayout() {
     const { W, H } = V();
@@ -306,7 +306,7 @@ export async function runBattle(encId, ctx = {}) {
   }
   // Telegraphs: which foes have a big blow coming, its name, and how many of our turns before it lands.
   function telegraphs() {
-    const out = {}; const q = b.queue(14);
+    const out = {}; const q = shownQueue || b.queue(14);
     for (const f of b.livingFoes()) {
       if (!b.has(f, 'windup')) continue;
       const i = q.findIndex(x => x.uid === f.uid);
@@ -420,7 +420,7 @@ export async function runBattle(encId, ctx = {}) {
   function refreshQueue() {
     const n = layout.portrait ? 9 : 12;
     const base = b.queue(n);
-    const q = previewAction ? b.queue(n, previewAction) : base;
+    const q = previewAction ? b.queue(n, previewAction) : base; shownQueue = q;
     const cur = b.current();
     let nextSelf = -1;
     if (previewAction && cur) nextSelf = q.findIndex((x, i) => i > 0 && x.uid === cur.uid);
@@ -547,7 +547,8 @@ export async function runBattle(encId, ctx = {}) {
   // ---------- player input ----------
   let pending = null; // {resolve, autoNow}
   let menuStack = [];
-  let focusIdx = 0, panelT = 0;
+  let focusIdx = 0, panelT = 0, movedSinceRender = false, duetAnnounced = false;
+  root.addEventListener('pointermove', e => { if (e.movementX || e.movementY) movedSinceRender = true; }, true);
   // A tap counts unless its finger went down before the panel it lands on was drawn (carry-through), or
   // it arrives within 150 ms of a redraw without any pointerdown we saw (synthetic double-fire).
   let downT = -1;
@@ -673,7 +674,7 @@ export async function runBattle(encId, ctx = {}) {
         { label: 'Item', sub: '', disabled: !L.items.length, on: () => pushMenu('items'), desc: L.items.length ? 'Use something from the bag.' : 'The bag is empty.' },
         { label: 'Guard', sub: '', on: () => finish({ type: 'guard' }), hover: { type: 'guard' }, desc: 'Brace: half damage until his next turn. A quick action.' },
         { label: 'Swap', sub: '', disabled: !L.swaps.length, on: () => pushMenu('swap'), desc: L.swaps.length ? 'Free: send someone back and bring a reserve in. If he replaces whoever is acting, the new man acts at once.' : 'No one in reserve.' },
-        { label: L.duet?.usable ? 'Resonance ♥' : 'Resonance', cls: (L.res?.usable || L.duet?.usable) ? 'glow' : '', disabled: !(L.res?.usable || L.duet?.usable),
+        { label: L.duet?.usable ? 'Duet ♥' : 'Resonance', cls: (L.res?.usable || L.duet?.usable) ? 'glow' : '', disabled: !(L.res?.usable || L.duet?.usable),
           on: () => { if (L.duet?.usable) pushMenu('res'); else chooseTarget(u, L.res.target, L.res.targets, { type: 'res' }); },
           desc: resSk ? `<b>${esc(resSk.name)}</b>: ${esc(resSk.desc)} ${L.duet?.usable ? `<br><b>${esc(SKILLS[L.duet.id].name)}</b> is ready.` : ''}<br><i>${esc(CHARS[u.id].resRule)}</i> (${Math.round(u.resonance)}%)` : '' },
         ...(L.skills.find(x => x.id === 'peal_open' && x.usable) ? [{ label: '✦ Open Peal', cls: 'glow finale', on: () => finish({ type: 'skill', skill: 'peal_open', target: 'all' }), hover: { type: 'skill', skill: 'peal_open', target: 'all' }, desc: `<b class="bt-dname">The Open Peal</b> <span class="bt-dspd">· free, once</span><br>${esc(SKILLS.peal_open.desc)}` }] : []),
@@ -704,9 +705,12 @@ export async function runBattle(encId, ctx = {}) {
         { label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' }];
     } else if (top.kind === 'target') {
       const ts = targetSel;
-      head = `<div class="bt-chead"><b>Choose ${ts.all ? 'targets' : 'a target'}</b><span class="bt-crole">${coarse ? 'Tap a foe or a name below' : 'Click, or ← → and Enter · Esc: back'}</span></div>`;
-      if (ts.all) items = [{ label: top.data.targetType === 'foes' ? 'All foes' : 'Whole line', cls: 'glow', on: () => ts.done('all'), desc: '' }];
-      else items = ts.valid.map(uid => { const t = b.unit(uid); return { label: t.name, sub: `${t.hp}/${t.mhp}`, uid, on: () => ts.done(uid), desc: '' }; });
+      const ask = ts.action; const askSk = ask.type === 'item' ? null : b.skillOf(u, ask); const askIt = ask.type === 'item' ? ITEMS[ask.item] : null;
+      const askName = askSk ? (ask.type === 'attack' ? 'Attack' : askSk.name) : askIt?.name || '';
+      const tdesc = askSk ? `<b class="bt-dname">${esc(askName)}</b>${askSk.mp ? ` <span class="bt-dmp">${askSk.mp} MP</span>` : ''}<br>${esc(askSk.desc || '')}${matchupHint(u, askSk) ? '<br>' + matchupHint(u, askSk) : ''}` : askIt ? `<b class="bt-dname">${esc(askIt.name)}</b><br>${esc(askIt.desc)}` : '';
+      head = `<div class="bt-chead"><b>${esc(askName)}: choose ${ts.all ? 'targets' : 'a target'}</b><span class="bt-crole">${coarse ? 'Tap a foe or a name below' : 'Click, or ← → and Enter · Esc: back'}</span></div>`;
+      if (ts.all) items = [{ label: top.data.targetType === 'foes' ? 'All foes' : 'Whole line', cls: 'glow', on: () => ts.done('all'), desc: tdesc }];
+      else items = ts.valid.map(uid => { const t = b.unit(uid); return { label: t.name, sub: `${t.hp}/${t.mhp}`, uid, on: () => ts.done(uid), desc: tdesc }; });
       items.push({ label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' });
     }
     const listCls = top.kind === 'main' ? 'main' : 'list';
@@ -714,6 +718,7 @@ export async function runBattle(encId, ctx = {}) {
     items = items.filter(it => it.cls !== 'back');
     if (menuStack.length > 1 && (layout.portrait || layout.mini)) { head = top.kind === 'target' ? head : ''; items.unshift({ label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' }); }
     else if (menuStack.length > 1) head = head.replace(/<\/div>$/, '<button class="bt-back" aria-label="Back">‹ Back</button></div>');
+    movedSinceRender = false;
     cmdEl.innerHTML = head + `<div class="bt-clist ${listCls}"></div><div class="bt-desc"></div>`;
     const backBtn = cmdEl.querySelector('.bt-back'); if (backBtn) backBtn.onclick = e => { e.stopPropagation(); if (carried(e)) return; popMenu(); };
     const list = cmdEl.querySelector('.bt-clist'), descEl = cmdEl.querySelector('.bt-desc');
@@ -723,7 +728,7 @@ export async function runBattle(encId, ctx = {}) {
       if (it.disabled) bt.classList.add('dis');
       bt.onclick = e => { e.stopPropagation(); if (carried(e)) return; if (it.disabled) { sfx('cancel'); descEl.innerHTML = it.desc || ''; return; } it.on(); };
       const hv = () => { focusIdx = i; markFocus(); };
-      bt.onpointerenter = hv; bt.onfocus = hv;
+      bt.onpointerenter = e => { if (e.pointerType === 'mouse' && !movedSinceRender) return; hv(); }; bt.onfocus = hv;
       list.append(bt); return bt;
     });
     function markFocus() {
@@ -768,6 +773,7 @@ export async function runBattle(encId, ctx = {}) {
       pending = { unit: u, resolve, autoNow: () => finish(chooseAutoAction(b, u)) };
       refreshAll(true);
       menuStack = [{ kind: 'main' }]; focusIdx = 0; panelT = performance.now(); renderMenu();
+      if (!duetAnnounced && b.legalActions(u).duet?.usable) { duetAnnounced = true; banner(b.route === 'none' ? 'Duet ready — All Together' : `Duet ready — Orrin & ${CHARS[b.route]?.name || ''}`, 'res', 1800); }
       if (b.route && b.route !== 'none' && (u.id === 'orrin')) { const p = b.reserves().find(r => r.id === b.route && r.hp > 0); if (p && u.resonance >= 50 && p.resonance >= 50) hint('duetbench', `<b>A Duet is ready</b> — but ${esc(p.name)} is in reserve. <b>Swap</b> him onto the line, then use <b>Resonance ♥</b>.`); }
       if (b.route === 'none' && u.id === 'orrin' && b.legalActions(u).duet?.usable) hint('duetall', '<b>All Together</b> is ready — Orrin and the two beside him can ring as one. Find it under <b>Resonance ♥</b>.');
       if (b.reserves().length && b.turn > 1) hint('swap', `<b>Swapping is free.</b> Use <b>Swap</b> to bring a reserve in — if you swap out the man whose turn it is, the newcomer acts at once. Match the man to the foe.`);
@@ -845,7 +851,7 @@ export async function runBattle(encId, ctx = {}) {
       const box = el('div', 'bt-results');
       const items = Object.entries(out.items).map(([k, n]) => `<li>${esc(ITEMS[k]?.name || k)} ×${n}</li>`).join('');
       box.innerHTML = `<div class="bt-rpanel"><h2>Victory</h2>
-        ${stilledN ? `<p class="bt-rnote">${stilledN === 1 ? 'One of the forgotten was' : `${stilledN} of the forgotten were`} stilled — gently, and not for ever.</p>` : ''}<div class="bt-rgrid"><div><span>XP</span><b>${out.xp}</b></div><div><span>Coin</span><b>${out.coin}</b></div>${out.chimes ? `<div><span>Chimes</span><b>+${out.chimes}</b></div>` : ''}</div>
+        ${stilledN ? `<p class="bt-rnote">${stilledN === 1 ? 'One of the forgotten was' : `${stilledN} of the forgotten were`} stilled — gently, and not for ever.</p>` : ''}<div class="bt-rgrid"><div><span>XP</span><b>${out.xp}</b></div><div><span>Coin</span><b>${out.coin}</b></div>${out.chimes ? `<div><span>Chimes</span><b>+${out.chimes}</b><small class="bt-rbreak">${[out.ups.length ? `${out.ups.length} level-up${out.ups.length === 1 ? '' : 's'}` : '', out.chimes - out.ups.length > 0 ? `${out.chimes - out.ups.length} boss bonus` : ''].filter(Boolean).join(' + ')}</small></div>` : ''}</div>
         ${items ? `<ul class="bt-ritems">${items}</ul>` : ''}
         <div class="bt-rmen">${(G.party || []).map(id => { const c = G.chars[id]; if (!c) return ''; return `<div class="bt-rman ${ups[id] ? 'up' : ''}"><img src="${portrait(id, 48)}" alt=""><b>${esc(CHARS[id].name)}</b><span>Lv ${c.lv}${ups[id] ? ' ▲' : ''}</span>${ups[id] ? '<em>Level up! +Chime</em>' : ''}</div>`; }).join('')}</div>
         ${canSpend() ? '<p class="bt-rnote chimes">Unspent Chimes: ring new bells on the Carillon (menu) — or let the bells choose.</p><button class="bt-cbtn bt-rspend">Let the bells choose</button>' : ''}
