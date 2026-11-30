@@ -422,3 +422,5 @@ body.portrait .set-k { width: 100%; }
 .dlg-layer.right .dlg-next { right: 226px; }
 body.portrait .dlg-layer.right .dlg-next { right: 22px; }
 .dlg-portrait canvas { border-color: rgba(216,168,91,.55); }
+.shop-list { min-height: 0; flex: 1; }
+.log-pane .log-body, .save-box > div:last-child { min-height: 0; overflow-y: auto; }
