@@ -153,3 +153,28 @@ advance(), choices() -> [{i,t,aff,route,go}], choose(i), walkTo(x), interact(), 
 `?fast=1` in the URL makes text instant and animations ~20x faster (used by the playthrough test).
 `tests/playthrough.mjs <route>` plays title → credits for route ∈ hal|jas|ilyas|lucan|none using real
 UI paths (auto-battle is a real player feature). `npm test` runs engine unit tests + all five routes.
+
+## Addenda (authoritative)
+- Extra script commands: `{area:'fens_road', x:100}` ends the scene and puts the player on that road.
+  Choice options may have `if:(G)=>bool` (hidden when false) and `route:'hal'` (tag for tests/UI heart icon).
+- New game runs scene `prologue_open`. Camps: `{type:'camp', scene:'camp1'}` — resting always heals; the
+  scene runs once (flag `<scene>_done` set by the spine). Camp scenes themselves offer "who do you sit with".
+- Data interfaces (battle-owned, used by spine menus):
+  `CHARS[id] = {name, role, base:{hp,mp,str,mag,def,res,spd}, growth, skills:[...], weapon, resName}`;
+  `initChar(id, lv) -> G.chars entry`; `computeStats(id, G) -> {mhp,mmp,str,mag,def,res,spd, skills:[ids]}`;
+  `grantXp(G, xp) -> [{id, lv}]`; `CARILLON[id] = {strands:[{name, desc, nodes:[{id,name,desc,cost,stat?,skill?}]}]}`;
+  `buyNode(G, charId, nodeId) -> bool` (nodes in a strand bought in order; cost in chimes);
+  `SKILLS[id] = {name, desc, mp, ...}`; `ITEMS[id] = {name, desc, type:'consumable'|'weapon'|'charm'|'key', price, for?, stats?}`;
+  `useItem(G, itemId, charId) -> bool` (field use); `equip(G, charId, itemId)`; `SHOPS[id] = [itemIds]`.
+- Encounter ids: tut_1; fens_1 fens_2 fens_3 fens_echo boss_fenwarden; lan_1 lan_2 lan_3 lan_echo boss_index;
+  stair_1 stair_2 stair_3 stair_echo boss_choirkite; hush_1 hush_2 hush_3 hush_echo boss_nameless;
+  mouth_1 mouth_2 mouth_3 mouth_echo boss_ossian boss_firstringer.
+- Enemy looks (art draws these; battle data references them): reedwight, boglamp(swift wisp), mirecrab(armored),
+  fenwarden(boss: rusted bell-knight, armored), inkmoth(airborne), pageghast(warded), lampwraith(swift),
+  index(boss: a tower of card-drawers and books, warded), snowkite(airborne), cairnback(armored), choirshade(warded),
+  choirkite(boss: vast kite-like bird of banners, airborne), hollow(grey faceless man), hollowhound(swift hollow),
+  stillbell(armored hollow, a walking cracked bell), nameless(boss: Edric as a tall Hollow in rotted Toll vestments),
+  verger(Order soldier, armored), cantor(Order chanter, warded), censer(flying brass censer, airborne),
+  ossian(boss: old Precentor in white), firstringer(boss: huge, a robed shape of grey silence with a bell for a head), wisp(echo).
+- Local dev: `python3 -m http.server <port>` from repo root. Playwright: `import { chromium } from '/opt/node-tools/node_modules/playwright/index.mjs'`
+  (or createRequire → require('playwright')); `chromium.launch()` needs no options. Never `playwright install`.
