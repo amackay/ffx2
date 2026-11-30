@@ -4,6 +4,8 @@ START:    Mon Nov 30 09:32:15 UTC 2026
 DEADLINE: Tue Dec  1 09:32:15 UTC 2026
 
 ## Log
+- 15:55 Round 6 running: spine (meta-save, Keepsakes gallery/jukebox/endings, skip-read-text, ending pips), art (distinct eve CGs, vigil/bell_open polish, epi_<man> CGs — script editor must add {cg:"epi_X"} cues after).
+
 - 15:50 Shipped to main: CG illustrations (kiss/eve per man, vigil, bell_open, chair), sit/kneel staging, side content placed (8 heart scenes, 9 lost names + names_roll, 3 wayside NPCs), character themes scored into script. Second playtest wave running (full-route desktop pt4, phone regression pt5).
 - 14:50 Shipped to main (1f59cf5): side content script, character themes, battle round 4. Contact sheets reviewed (tests/shots.mjs). Round 5 running: art (js/art/cg.js CGs kiss_*/eve_*/vigil/bell_open/chair, sit/kneel poses, trace/heart props, wisp artifact), spine (place hearts/names/NPCs with `if`, {cg} {pose} {close} commands, completionist test run), battle (exit cleanup, phone hero spacing). THEN: script editor inserts {cg}/{pose} cues; second playtest wave.
 - 12:35 Story playtest in (writing praised; continuity + pacing + repetition findings). Round 4 dispatched: script editor (continuity, repetition across routes, more Lucan, new backdrops), battle (final boss -40% HP, hollow packs, Ossian lines, "stilled"), art (7 story backdrops, edric_whole), spine (hushed readability, chimes reminder, personal credits, subtitle).
