@@ -5,25 +5,26 @@
 // a full rest at each chapter's camp (before its third fight), bosses start whole (engine rule),
 // inventory = start tonics + the chests in js/data/areas.js (tonics only).
 import { battleFromGame, makeRng, settleBattle } from '../js/battle/engine.js';
-import { chooseEnemyAction, chooseAutoAction } from '../js/battle/ai.js';
+import { chooseEnemyAction, chooseAutoAction, chooseManualAction } from '../js/battle/ai.js';
 import { initChar, joinLevel, grantXp, grantChimes, computeStats, learnSkill, fullHeal } from '../js/data/chars.js';
 import { autoSpend } from '../js/data/carillon.js';
 import { ENCOUNTERS, BATTLE_ORDER } from '../js/data/encounters.js';
 
 const SEEDS = +(process.argv.find(a => /^\d+$/.test(a)) || 50);
 const VERBOSE = process.argv.includes('--verbose');
-const NOSPEND = process.argv.includes('--nospend'); // models a player who never opens the Carillon
+const NOSPEND = process.argv.includes('--nospend');
+const POLICY = process.argv.includes('--manual') ? chooseManualAction : chooseAutoAction; // --manual: competent human // models a player who never opens the Carillon
 const JOINS = { 1: 'jas', 2: 'ilyas', 3: 'lucan' };
 const PEALS = { boss_fenwarden: 'peal_ember', boss_index: 'peal_rime', boss_choirkite: 'peal_gale', boss_nameless: 'peal_true', boss_ossian: 'peal_open' };
 const CHESTS = { 1: { tonic: 3 }, 2: { tonic: 3 }, 3: { tonic: 2 }, 4: { tonic: 2 }, 5: { tonic: 3 } };
 const ROUTES = ['hal', 'jas', 'ilyas', 'lucan', 'none'];
 
-export function simFight(G, encId, seed) {
-  const b = battleFromGame(encId, G, makeRng(seed));
+export function simFight(G, encId, seed, policy = chooseAutoAction, extra = {}) {
+  const b = battleFromGame(encId, G, makeRng(seed), extra);
   let minRatio = 1, downed = false, heroActs = 0, n = 0;
   while (!b.isOver() && n++ < 1500) {
     const u = b.current();
-    const a = u.side === 'foe' ? chooseEnemyAction(b, u) : chooseAutoAction(b, u);
+    const a = u.side === 'foe' ? chooseEnemyAction(b, u) : policy(b, u);
     if (u.side === 'hero' && a.type !== 'swap') heroActs++;
     const ev = b.act(a);
     if (ev.some(e => e.t === 'down' && b.unit(e.uid).side === 'hero')) downed = true;
@@ -53,7 +54,7 @@ export function runCampaign(seed, { route = null, log = null } = {}) {
     let tries = 0, f;
     const snap = JSON.stringify(G);
     for (;;) {
-      f = simFight(G, encId, (seed * 1009 + tries * 7919 + encId.length * 31) >>> 0);
+      f = simFight(G, encId, (seed * 1009 + tries * 7919 + encId.length * 31) >>> 0, POLICY);
       tries++;
       if (f.result === 'win' || tries >= 5) break;
       Object.assign(G, JSON.parse(snap));

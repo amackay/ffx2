@@ -33,10 +33,10 @@ export function chooseEnemyAction(b, u) {
   switch (u.ai) {
     case 'fenwarden': {
       if (b.has(u, 'windup')) return act(b, u, 'b_greattoll');
-      const cyc = u.hp < u.mhp * 0.5 ? 3 : 4;
-      const k = n % cyc;
-      if (k === cyc - 1) return act(b, u, 'b_windup');
-      return act(b, u, k === 1 && cyc === 4 ? 'e_rustspit' : 'b_hammer');
+      // hammer → winds up → GREAT TOLL → rust spit → … (telegraph comes early so everyone learns it)
+      const k = n % 4;
+      if (k === 1) return act(b, u, 'b_windup');
+      return act(b, u, k === 3 ? 'e_rustspit' : 'b_hammer');
     }
     case 'index': {
       const k = n % 4;
@@ -61,7 +61,7 @@ export function chooseEnemyAction(b, u) {
     case 'ossian': {
       const censers = b.livingFoes().filter(f => f.mem.summoned === u.uid).length;
       const say = n % 2 === 0 ? OSSIAN_LINES[(n / 2) % OSSIAN_LINES.length] : null;
-      if ((n === 1 || n % 5 === 1) && censers === 0) return act(b, u, 'b_summon', { say });
+      if ((n === 1 || n % 9 === 1) && censers === 0) return act(b, u, 'b_summon', { say });
       if (u.hp < u.mhp * 0.6 && !u.mem.healedRecently && n % 3 === 0) { u.mem.healedRecently = 3; return act(b, u, 'b_benediction', { say }); }
       if (u.mem.healedRecently) u.mem.healedRecently--;
       const k = n % 3;
@@ -260,3 +260,37 @@ function bestReserve(b, reserves) {
 }
 
 void ITEMS;
+
+// A competent-but-not-optimal human, for balance sims: knows the matchups, heals around 35%, guards the
+// telegraphed blow, uses Resonance when full; never swaps for matchups, never uses Duets/Cover cleverly,
+// and a quarter of the time just takes a plain Attack.
+export function chooseManualAction(b, u) {
+  u = u || b.current();
+  const L = b.legalActions(u);
+  const H = b.activeHeroes().filter(h => b.unitAlive(h)), D = b.activeHeroes().filter(h => !b.unitAlive(h));
+  const foes = b.livingFoes(); const inv = b.inv; const has = id => (inv[id] || 0) > 0;
+  const open = L.skills.find(s => s.id === 'peal_open' && s.usable); if (open) return { type: 'skill', skill: 'peal_open', target: 'all' };
+  if (D.length) { const r = b.reserves().find(x => b.unitAlive(x)); if (r && !H.some(h => h.id === 'lucan')) return { type: 'swap', out: D[0].uid, in: r.uid }; }
+  const low = H.slice().sort((a, c) => a.hp / a.mhp - c.hp / c.mhp)[0];
+  if (D.length && L.skills.find(s => s.id === 'raise' && s.usable)) return { type: 'skill', skill: 'raise', target: D[0].uid };
+  if (D.length && has('bellsalt')) return { type: 'item', item: 'bellsalt', target: D[0].uid };
+  const marked = H.find(h => b.has(h, 'unnamed'));
+  if (marked && L.skills.find(s => s.id === 'cleanse' && s.usable)) return { type: 'skill', skill: 'cleanse', target: marked.uid };
+  if (marked && has('balm')) return { type: 'item', item: 'balm', target: marked.uid };
+  if (low && low.hp < low.mhp * 0.35) {
+    for (const h of ['hymn', 'mend']) if (L.skills.find(s => s.id === h && s.usable)) return { type: 'skill', skill: h, target: low.uid };
+    if (has('tonic')) return { type: 'item', item: 'tonic', target: low.uid };
+  }
+  if (foes.some(f => b.has(f, 'windup'))) return { type: 'guard' };
+  // follows the intro's advice once: bring in the man who answers the boss's tag
+  const boss = foes.find(f => f.boss);
+  if (boss && !b.manualSwapped) {
+    const ans = { armored: 'hal', swift: 'jas', warded: 'ilyas', airborne: 'lucan', hollow: 'orrin' };
+    const need = boss.tags.map(t => ans[t]).find(id => id && !H.some(h => h.id === id));
+    const r = need && b.reserves().find(x => x.id === need && b.unitAlive(x));
+    if (r && u.id !== 'orrin') { b.manualSwapped = true; return { type: 'swap', out: u.uid, in: r.uid }; }
+  }
+  if (L.res && L.res.usable) return { type: 'res', target: (foes[0] || {}).uid || 'all' };
+  if (b.rng() < 0.25) return { type: 'attack', target: foes[Math.floor(b.rng() * foes.length)]?.uid };
+  return bestOffense(b, u).action;
+}

@@ -184,7 +184,8 @@ export function showChoices(options) {
     const setSel = i => { sel = (i + btns.length) % btns.length; btns.forEach((b, j) => b.classList.toggle('sel', j === sel)); };
     setSel(0);
     lay.append(list);
-    const ready = guardLayer(lay);
+    // steady tapping through dialogue must not land on a choice: 650 ms guard, fresh tap-down required
+    const ready = guardLayer(lay, FAST ? 120 : 650);
     const pop = pushHandler(a => {
       if (a === 'up' || a === 'left') { setSel(sel - 1); audio.sfx('cursor'); return true; }
       if (a === 'down' || a === 'right') { setSel(sel + 1); audio.sfx('cursor'); return true; }
@@ -199,19 +200,22 @@ export function showChoices(options) {
 }
 
 // ---------- title cards ----------
-export function showCard(lines, ms = 2600) {
+// opts.hold: the card stays until a deliberate tap/confirm, accepted only after ~1.5 s, with a cue
+export function showCard(lines, ms = 2600, opts = {}) {
   return new Promise(resolve => {
-    const lay = layer('card-layer', 92);
+    const hold = !!opts.hold;
+    const lay = layer('card-layer' + (hold ? ' hold' : ''), 92);
     const [a, b] = Array.isArray(lines) ? lines : [lines];
-    lay.innerHTML = `<div class="card"><div class="card-rule"></div><div class="card-a">${markup(a || '')}</div>${b ? `<div class="card-b">${markup(b)}</div>` : ''}<div class="card-rule"></div></div>`;
+    lay.innerHTML = `<div class="card"><div class="card-rule"></div><div class="card-a">${markup(a || '')}</div>${b ? `<div class="card-b">${markup(b)}</div>` : ''}<div class="card-rule"></div>${hold ? '<div class="card-cue">tap to continue</div>' : ''}</div>`;
     let finished = false;
     const end = () => { if (finished) return; finished = true; pop(); S.advanceFn = null; lay.classList.add('out'); setTimeout(() => { lay.remove(); resolve(); }, 500 / Math.min(TS, 5)); };
-    const ready = guardLayer(lay);
+    const ready = guardLayer(lay, hold ? (FAST ? 100 : 1500) : undefined);
+    if (hold) setTimeout(() => lay.classList.add('ready'), FAST ? 100 : 1500);
     const pop = pushHandler(a => { if (a === 'confirm') { if (ready()) end(); return true; } return 'block'; });
     lay.addEventListener('click', end);
     S.advanceFn = end;
     requestAnimationFrame(() => lay.classList.add('in'));
-    sleep(ms).then(end);
+    if (!hold) sleep(ms).then(end);
   });
 }
 

@@ -42,7 +42,7 @@ export const ENEMIES = {
   boglamp: E('Bog-Lamp', 'boglamp', 2, { hp: 0.55, def: 0.7, spd: 1.35 }, { tags: ['swift'], weak: ['frost'], resist: ['flame'], moves: [['e_flicker', 2], ['e_bogfire', 1]], steal: 'draught', desc: 'A light that leads travellers into deep water.' }),
   mirecrab: E('Mirecrab', 'mirecrab', 3, { hp: 1.05, def: 1.3, spd: 0.8 }, { tags: ['armored'], weak: ['storm'], moves: [['e_claw', 2], ['e_heavy', 1]], drop: { item: 'tonic', chance: 0.4 }, steal: 'balm', desc: 'A shell like a capsized boat.' }),
   wisp: E('Wisp', 'wisp', 2, { hp: 0.6, xp: 1.4 }, { moves: [['e_flicker', 1]], desc: 'An echo of something that once glowed.' }),
-  fenwarden: E('The Fen-Warden', 'fenwarden', 5, { hp: 3.7, str: 1.0, def: 1.25, xp: 4, coin: 4, boss: 1 }, {
+  fenwarden: E('The Fen-Warden', 'fenwarden', 5, { hp: 2.9, str: 0.95, def: 1.25, xp: 4, coin: 4, boss: 1 }, {
     tags: ['armored'], weak: ['storm'], boss: true, ai: 'fenwarden', moves: [['b_hammer', 1]], steal: 'bellsalt',
     desc: 'A drowned bell-knight. It still keeps the shrine. It keeps it from everyone.' }),
   // ---- Ch2 Lanthorn ----
@@ -56,7 +56,7 @@ export const ENEMIES = {
   snowkite: E('Snowkite', 'snowkite', 8, { hp: 0.75, spd: 1.15 }, { tags: ['airborne'], weak: ['storm'], resist: ['frost'], moves: [['e_claw', 2], ['e_frostbreath', 1]], steal: 'tonic', desc: 'Rides the updraft off the Stair. Hates bells.' }),
   cairnback: E('Cairnback', 'cairnback', 8, { hp: 1.1, def: 1.35, spd: 0.75 }, { tags: ['armored'], weak: ['flame'], resist: ['frost'], moves: [['e_claw', 2], ['e_heavy', 1]], drop: { item: 'strong_tonic', chance: 0.25 }, steal: 'bellsalt', desc: 'A pile of saints\' cairn-stones that got up and walked.' }),
   choirshade: E('Choirshade', 'choirshade', 9, { hp: 0.85 }, { tags: ['warded'], weak: ['storm'], moves: [['e_icicle', 2], ['e_dirge', 1], ['e_wardself', 1]], steal: 'draught', desc: 'A chorister who sang himself out of his body.' }),
-  choirkite: E('The Choir-Kite', 'choirkite', 10, { hp: 3.6, str: 1.0, spd: 1.05, xp: 4, coin: 4, boss: 1 }, {
+  choirkite: E('The Choir-Kite', 'choirkite', 10, { hp: 3.2, str: 0.95, spd: 1.05, xp: 4, coin: 4, boss: 1 }, {
     tags: ['airborne'], weak: ['storm'], boss: true, ai: 'choirkite', moves: [['b_dive', 1]], steal: 'quick_rope',
     desc: 'A vast bird of torn choir-banners, riding the wind off the Highchoir.' }),
   // ---- Ch4 Hushed lands ----
@@ -70,10 +70,10 @@ export const ENEMIES = {
   verger: E('Verger', 'verger', 13, { hp: 1.0, def: 1.3, spd: 0.85 }, { tags: ['armored'], weak: ['storm'], moves: [['e_halberd', 3], ['e_heavy', 1]], drop: { item: 'strong_tonic', chance: 0.25 }, steal: 'tonic', desc: 'A soldier of the Order. He believes he is keeping you safe.' }),
   cantor: E('Cantor', 'cantor', 13, { hp: 0.85 }, { tags: ['warded'], weak: ['frost'], moves: [['e_chant', 2], ['e_mend', 1], ['e_shush', 1]], steal: 'draught', desc: 'An Order chanter. His voice is a wall.' }),
   censer: E('Censer', 'censer', 13, { hp: 0.7, spd: 1.15 }, { tags: ['airborne'], weak: ['frost'], resist: ['flame'], moves: [['e_smoke', 2], ['e_flicker', 1]], steal: 'balm', desc: 'A brass censer swinging on no chain at all.' }),
-  ossian: E('Precentor Ossian', 'ossian', 15, { hp: 1.0, mag: 1.02, res: 1.1, xp: 4, coin: 5, boss: 1 }, {
+  ossian: E('Precentor Ossian', 'ossian', 15, { hp: 0.9, mag: 0.8, res: 1.1, xp: 4, coin: 5, boss: 1 }, {
     tags: [], boss: true, ai: 'ossian', moves: [['b_censure', 1]], steal: 'strong_tonic',
     desc: 'Gentle, grandfatherly, sincere. He believes forgetting is mercy.' }),
-  firstringer: E('The First Ringer', 'firstringer', 16, { hp: 2.3, mag: 1.25, str: 1.0, xp: 0, coin: 0, boss: 1 }, {
+  firstringer: E('The First Ringer', 'firstringer', 16, { hp: 2.0, mag: 1.0, str: 1.0, xp: 0, coin: 0, boss: 1 }, {
     tags: [], boss: true, ai: 'firstringer', moves: [['b_greytoll', 1]], final: true,
     desc: 'The Hush wearing a voice. A robed shape of grey silence with a bell for a head.' }),
 };

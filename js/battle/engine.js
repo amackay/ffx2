@@ -32,13 +32,15 @@ export function enemySpec(eid) {
 }
 
 // Build a battle for an encounter from game state.
-export function battleFromGame(encId, G, rng) {
+export function battleFromGame(encId, G, rng, extra = {}) {
   const enc = ENCOUNTERS[encId]; if (!enc) throw new Error('unknown encounter ' + encId);
   const ids = (G.party || []).filter(id => CHARS[id] && G.chars[id]);
   const party = ids.slice(0, 3).map(id => heroSpec(id, G)), reserve = ids.slice(3).map(id => heroSpec(id, G));
   // Bell-shrine grace: every man enters a boss fight whole.
   if (enc.boss) for (const h of [...party, ...reserve]) { h.hp = h.mhp; h.mp = h.mmp; }
-  return createBattle({ party, reserve, enemies: enc.enemies.map(enemySpec), rng, boss: !!enc.boss, enc: encId, route: G.route, inv: G.inv });
+  // "The bells' favour" (offered after repeated defeats): +20% max HP, 15% less damage taken, for this fight only.
+  if (extra.favour) for (const h of [...party, ...reserve]) { const f = h.hp / h.mhp; h.mhp = Math.round(h.mhp * 1.2); h.hp = Math.max(1, Math.round(h.mhp * f)); }
+  return createBattle({ party, reserve, enemies: enc.enemies.map(enemySpec), rng, boss: !!enc.boss, enc: encId, route: G.route, inv: G.inv, favour: !!extra.favour });
 }
 
 // ---------- battle ----------
@@ -49,7 +51,7 @@ export function createBattle(opts) {
   const units = [];
   const b = {
     units, rng, boss: !!opts.boss, enc: opts.enc || null, route: opts.route || null, turn: 0, over: null, finale: false,
-    inv: { ...(opts.inv || {}) }, loot: {}, usedItems: {}, lastHeroActor: null, log: [], swapsDone: 0,
+    favour: !!opts.favour, inv: { ...(opts.inv || {}) }, loot: {}, usedItems: {}, lastHeroActor: null, log: [], swapsDone: 0,
   };
 
   function mkUnit(spec, side, active, slot) {
@@ -198,6 +200,7 @@ export function createBattle(opts) {
     if (!phys) m *= 1 + (att.magPct || 0) / 100;
     if (elem === 'tone' && att.effects?.includes('toneUp')) m *= 1.25;
     if (has(t, 'guard')) m *= 0.5;
+    if (t.side === 'hero' && b.favour) m *= 0.85;
     if (has(t, 'ward')) m *= 0.6;
     if (has(t, 'rust') && t.side === 'foe') m *= 1.1;
     if (b.exposed(t)) { m *= 1.25; notes.push('exposed'); }

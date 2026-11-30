@@ -57,7 +57,8 @@ Commands are plain objects:
 {bg:'caldmere_square'}                    // backdrop id for scene mode (see backdrops list)
 {music:'road'} / {music:null}             // track id
 {sfx:'bell'}
-{card:['Chapter One','The Marrow Fens']}  // full-screen title card
+{card:['Chapter One','The Marrow Fens']}  // full-screen title card (auto-closes after ~2.6 s or on tap)
+{card:['Tonight decides…','…'], hold:true}  // a card that waits for a deliberate tap (accepted after ~1.5 s, with a cue); skip stops here
 {nar:'Narration text.'}
 {say:'hal', e:'soft', t:'Line.'}          // speaker id, expression, text. e optional (default 'neutral')
 {say:'npc', name:'Old Tam', look:'tam', t:'Line.'}  // one-off NPC: name + portrait look id (optional)

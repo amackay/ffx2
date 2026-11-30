@@ -46,7 +46,7 @@ async function placeholderBattle(encId) {
   return 'win';
 }
 
-function gameOverMenu(encId, failed = false) {
+function gameOverMenu(encId, failed = false, losses = 0) {
   return new Promise(resolve => {
     S.gameover = !failed;
     S.battleError = failed;
@@ -57,8 +57,10 @@ function gameOverMenu(encId, failed = false) {
       : '<div class="go-title">The Hush closes in</div><p class="go-sub">Every road has its bad nights. Try again?</p>';
     const row = el('div', 'go-row');
     const done = v => { pop(); lay.remove(); S.gameover = false; S.battleError = false; resolve(v); };
+    if (!failed && losses >= 2) box.querySelector('.go-sub').textContent = 'This one is hard. The bells can lend you their favour for the next try — more strength, lighter blows. No cost, no mark against you.';
     row.append(
-      button('Retry the battle', 'primary', () => done('retry')),
+      ...(!failed && losses >= 2 ? [button('Retry with the bells\' favour', 'primary', () => done('favour'))] : []),
+      button('Retry the battle', !failed && losses >= 2 ? '' : 'primary', () => done('retry')),
       button('Load a save', '', async () => { const slot = await openSaveMenu('load', { pickOnly: true }); if (slot) done({ load: slot }); }),
       button('Return to title', '', () => done('title')),
     );
@@ -73,6 +75,7 @@ export async function runBattle(encId, opts = {}) {
   await loadData();
   const snap = snapshot();
   const prev = { mode: S.mode, draw: S.draw };
+  let losses = 0, favour = false;
   for (;;) {
     S.mode = 'battle';
     S.battleSummary = { enc: encId, active: true, result: null };
@@ -87,7 +90,7 @@ export async function runBattle(encId, opts = {}) {
       try {
         result = await mod.runBattle(encId, {
           G, settings, view, canvas, ctx, ui, layer: bl, audio, art: A, data: D, fast: FAST || !!S.battleFast, timeScale: TS,
-          boss: !!opts.boss || /^boss_/.test(encId), canLose: !!opts.lose,
+          boss: !!opts.boss || /^boss_/.test(encId), canLose: !!opts.lose, favour,
         });
       } catch (e) {
         console.error('[battle] runBattle threw', e);
@@ -114,7 +117,9 @@ export async function runBattle(encId, opts = {}) {
       if (r && r.load) throw new Jump({ load: r.load });
     }
     if (result === 'lose' && !opts.lose) {
-      const r = await gameOverMenu(encId);
+      losses++;
+      const r = await gameOverMenu(encId, false, losses);
+      if (r === 'favour') { favour = true; restore(snap); continue; }
       if (r === 'retry') { restore(snap); try { if (S.retryHook) S.retryHook(G, encId); } catch (e) { /* review-tool hook */ } continue; }
       if (r === 'title') throw new Jump({ title: true });
       if (r && r.load) throw new Jump({ load: r.load });

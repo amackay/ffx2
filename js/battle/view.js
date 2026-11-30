@@ -55,7 +55,7 @@ export async function runBattle(encId, ctx = {}) {
 
   G.battleN = (G.battleN || 0) + 1;
   const rng = typeof ctx.rng === 'function' ? ctx.rng : makeRng(((G.seedN || 1) ^ hashStr(encId) ^ (G.battleN * 7919)) >>> 0);
-  const b = battleFromGame(encId, G, rng);
+  const b = battleFromGame(encId, G, rng, { favour: !!ctx.favour });
   const music = enc.music || (enc.boss ? 'boss' : 'battle');
   try { audio.music(music); } catch (e) { /* */ }
   const sfx = id => { try { if (id) audio.sfx(id); } catch (e) { /* */ } };
@@ -68,14 +68,15 @@ export async function runBattle(encId, ctx = {}) {
   try {
   root.innerHTML = `
     <div class="bt-top"><div class="bt-queue" aria-label="Turn order"></div>
-      <div class="bt-toggles"><button class="bt-tog bt-speed" title="Battle speed"></button><button class="bt-tog bt-auto" title="Auto-battle"></button></div></div>
+      <div class="bt-toggles">${ctx.favour ? '<span class="bt-favour" title="The bells\' favour: +20% max HP, 15% less damage taken">✦ Favour</span>' : ''}<button class="bt-tog bt-speed" title="Battle speed"></button><button class="bt-tog bt-auto" title="Auto-battle"></button></div></div>
     <div class="bt-banner"></div>
+    <div class="bt-foebar" aria-label="Foes"></div>
     <div class="bt-plates"></div>
     <div class="bt-bottom"><div class="bt-hintbar" hidden></div><div class="bt-party"></div><div class="bt-cmd"></div></div>
     <div class="bt-tip" hidden></div>`;
   host.appendChild(root);
   const $ = s => root.querySelector(s);
-  const qEl = $('.bt-queue'), bannerEl = $('.bt-banner'), platesEl = $('.bt-plates'), partyEl = $('.bt-party'), cmdEl = $('.bt-cmd'), hintsEl = $('.bt-hintbar'), tipEl = $('.bt-tip');
+  const qEl = $('.bt-queue'), bannerEl = $('.bt-banner'), platesEl = $('.bt-plates'), partyEl = $('.bt-party'), cmdEl = $('.bt-cmd'), hintsEl = $('.bt-hintbar'), foebarEl = $('.bt-foebar'), tipEl = $('.bt-tip');
   const speedBtn = $('.bt-speed'), autoBtn = $('.bt-auto');
   const saveSettings = () => { try { const k = 'sbn.settings.v1'; const o = JSON.parse(localStorage.getItem(k) || '{}'); Object.assign(o, { battleSpeed: settings.battleSpeed, auto: settings.auto }); localStorage.setItem(k, JSON.stringify(o)); } catch (e) { /* */ } };
   const renderToggles = () => { speedBtn.textContent = `${settings.battleSpeed || 1}×`; autoBtn.innerHTML = settings.auto ? 'AUTO <b>ON</b>' : 'Auto'; autoBtn.title = settings.auto ? 'Auto-battle is on — tap to take control' : 'Turn on auto-battle'; autoBtn.classList.toggle('on', !!settings.auto); root.classList.toggle('auto', !!settings.auto); };
@@ -97,34 +98,43 @@ export async function runBattle(encId, ctx = {}) {
   const vis = new Proxy({}, { get(o, k) { if (!(k in o) && typeof k === 'string') { const u = b.unit(k); o[k] = { pose: 'idle', poseT: 0, dx: 0, alpha: u && (u.active || u.side === 'foe') ? 1 : 0, flash: 0, x: 0, y: 0, scale: 1, shake: 0 }; } return o[k]; } });
   for (const u of b.units) void vis[u.uid];
   let shakeT = 0, flashT = 0, targetSel = null, hoverUid = null, t0 = performance.now(), last = t0, frameN = 0;
-  let layout = {}, drawnSet = new Set(), stilledN = 0;
+  let layout = {}, drawnSet = new Set(), stilledN = 0, stripEase = 0;
 
   function computeLayout() {
     const { W, H } = V();
     const portrait = H > W;
     const bottomH = root.querySelector('.bt-bottom').offsetHeight || 170;
-    const topH = 62;
+    let topH = 62;
+    if (portrait) {
+      // banner strip (eased so figures glide rather than jump) + the foe bar
+      const bs = bannerEl.classList.contains('on') ? (bannerEl.offsetHeight || 0) + 6 : 0;
+      stripEase += (bs - stripEase) * (FAST ? 1 : 0.18); if (Math.abs(bs - stripEase) < 0.5) stripEase = bs;
+      bannerEl.style.top = topH + 'px';
+      foebarEl.style.top = (topH + stripEase) + 'px';
+      topH += stripEase + (foebarEl.offsetHeight || 0) + 4;
+    }
     const feetY = H - bottomH - (portrait ? 18 : 12);
-    const avail = Math.max(90, feetY - topH - 46);
+    const avail = Math.max(90, feetY - topH - (portrait ? 14 : 46));
     const s = Math.max(0.5, Math.min(portrait ? (W < 500 ? 0.98 : 1.1) : 1.05, avail / 175));
     const heroes = b.activeHeroes().sort((a, c) => a.slot - c.slot);
-    const hs = portrait ? [[0.36, 24], [0.15, 0], [0.26, 150]] : [[0.30, 26], [0.19, 0], [0.10, 52]];
-    const depthK = portrait ? Math.min(1, avail / 380) : 1;
+    const hs = portrait ? [[0.37, 14], [0.22, 0], [0.075, 26]] : [[0.30, 26], [0.19, 0], [0.10, 52]];
+    const depthK = portrait ? Math.min(1, avail / 300) : 1;
     heroes.forEach((u, i) => { const v = vis[u.uid]; const [fx, dy0] = hs[i] || hs[0]; const dy = dy0 * depthK; v.x = W * fx; v.y = feetY - dy * s; v.scale = s * (1 - Math.min(dy, 120) / 600); });
     const foes = b.foes().filter(f => f.hp > 0 || vis[f.uid].alpha > 0.02);
     const n = foes.length;
     const fsl = portrait
-      ? (n <= 1 ? [[0.70, 10]] : n === 2 ? [[0.66, 0], [0.84, 120]] : n === 3 ? [[0.64, 0], [0.87, 50], [0.73, 175]] : [[0.62, 0], [0.86, 40], [0.70, 170], [0.90, 210]])
+      ? (n <= 1 ? [[0.73, 6]] : n === 2 ? [[0.64, 0], [0.86, 22]] : n === 3 ? [[0.60, 0], [0.90, 14], [0.75, 44]] : [[0.58, 0], [0.88, 10], [0.70, 40], [0.92, 60]])
       : (n <= 1 ? [[0.72, 10]] : n === 2 ? [[0.67, 28], [0.83, 0]] : n === 3 ? [[0.66, 34], [0.80, 0], [0.90, 60]] : [[0.62, 30], [0.74, 0], [0.86, 40], [0.93, 70]]);
     foes.forEach((u, i) => {
       const v = vis[u.uid]; const [fx, dy0] = fsl[Math.min(i, fsl.length - 1)]; const dy = dy0 * depthK;
       const sz = esize(u.look);
       const maxH = u.boss ? avail * 0.86 : 170 * s;
-      const maxW = u.boss ? W * 0.42 : W * (portrait ? 0.24 : 0.17);
+      const maxW = u.boss ? W * 0.42 : W * (portrait ? (n >= 3 ? 0.2 : 0.24) : 0.17);
       v.scale = Math.max(0.15, Math.min(u.boss ? 1.6 * s : s, maxH / Math.max(1, sz.h), maxW / Math.max(1, sz.w))) || 0.5;
       v.x = W * fx; v.y = feetY - dy * s;
     });
-    layout = { W, H, portrait, feetY, topH, s };
+    layout = { W, H, portrait, feetY, topH, s, mini: !portrait && H <= 460 };
+    root.classList.toggle('mini', layout.mini);
   }
   const esize = look => { try { const z = A.enemySize ? A.enemySize(look) : null; if (z && z.w > 0 && z.h > 0 && isFinite(z.w) && isFinite(z.h)) return z; } catch (e) { /* */ } return { w: 120, h: 140 }; };
   const unitBox = u => {
@@ -222,14 +232,14 @@ export async function runBattle(encId, ctx = {}) {
     if (plates[u.uid]) return plates[u.uid];
     const p = el('div', 'bt-plate ' + (u.side === 'hero' ? 'hero' : 'foe') + (u.boss ? ' boss' : ''));
     const hit = el('button', 'bt-hit'); hit.setAttribute('aria-label', u.name);
-    hit.onclick = e => { e.stopPropagation(); if (tooSoon()) return; onUnitTap(u); };
+    hit.onclick = e => { e.stopPropagation(); if (carried(e)) return; onUnitTap(u); };
     hit.onpointerenter = () => { hoverUid = u.uid; if (targetSel) targetSel.cursor = u.uid; };
     hit.onpointerleave = () => { if (hoverUid === u.uid) hoverUid = null; };
     platesEl.append(hit);
     if (u.side === 'foe') {
       p.innerHTML = `<div class="bt-pname"></div><div class="bt-pbar"><i></i></div><div class="bt-ptags"></div>`;
       p.setAttribute('role', 'button'); p.tabIndex = -1;
-      p.onclick = e => { e.stopPropagation(); if (tooSoon()) return; if (targetSel && targetSel.valid.includes(u.uid)) onUnitTap(u); else showFoeTip(u, p); };
+      p.onclick = e => { e.stopPropagation(); if (carried(e)) return; if (targetSel && targetSel.valid.includes(u.uid)) onUnitTap(u); else showFoeTip(u, p); };
       platesEl.append(p);
     }
     plates[u.uid] = { p, hit };
@@ -248,18 +258,24 @@ export async function runBattle(encId, ctx = {}) {
       pl.hit.style.display = ''; Object.assign(pl.hit.style, { left: box.x + 'px', top: box.y + 'px', width: box.w + 'px', height: box.h + 'px' });
       const tgt = targetSel && targetSel.valid.includes(u.uid);
       pl.hit.classList.toggle('targetable', !!tgt);
+      if (u.side === 'foe' && layout.portrait) { pl.p.style.display = 'none'; continue; }
       if (u.side === 'foe') {
         pl.p.style.display = u.hp > 0 ? '' : 'none';
         const w = Math.max(150, Math.min(220, box.w));
         let top = Math.max(layout.topH + 4, box.y - 52);
-        const left = Math.max(4, Math.min(layout.W - w - 4, vis[u.uid].x - w / 2));
+        let left = Math.max(4, Math.min(layout.W - w - 4, vis[u.uid].x - w / 2));
         const ph = pl.p.offsetHeight || 46;
         if (u.hp > 0) {
-          for (let guard = 0; guard < 4; guard++) {
-            const hit = placed.find(r => left < r.l + r.w && left + w > r.l && top < r.t + r.h && top + ph > r.t);
-            if (!hit) break;
-            top = hit.t + hit.h + 2;
-          }
+          // candidates: above the sprite, nudged sideways, then stacked; always inside the stage
+          const minT = layout.topH + 2, maxT = Math.max(minT, layout.feetY - ph - 4);
+          const clampL = l => Math.max(4, Math.min(layout.W - w - 4, l));
+          const hits = (l, t) => placed.find(r => l < r.l + r.w && l + w > r.l && t < r.t + r.h && t + ph > r.t);
+          const t0 = Math.min(maxT, Math.max(minT, top));
+          const cands = [[left, t0]];
+          for (const r of placed) cands.push([left, Math.min(maxT, r.t + r.h + 4)], [left, Math.max(minT, r.t - ph - 4)]);
+          for (const d of [0.3, -0.3, 0.5, -0.5]) { cands.push([clampL(left + w * d), t0]); for (const r of placed) cands.push([clampL(left + w * d), Math.min(maxT, r.t + r.h + 4)]); }
+          let best = cands.find(([l, t]) => t >= minT && t <= maxT && !hits(l, t)) || [left, t0];
+          left = best[0]; top = best[1];
           placed.push({ l: left, t: top, w, h: ph });
         }
         Object.assign(pl.p.style, { left: left + 'px', top: top + 'px', width: w + 'px' });
@@ -268,7 +284,27 @@ export async function runBattle(encId, ctx = {}) {
       }
     }
   }
+  const EXP_LABEL = { armored: 'ARMOR BROKEN', warded: 'WARD CRACKED', airborne: 'GROUNDED', hollow: 'STILLED' };
+  function tagChips(u, compact) {
+    return u.tags.map(tg => { const st = b.EXPOSE[tg]; const n = st && u.st[st] > 0 ? u.st[st] : 0;
+      return n ? `<span class="bt-tag tag-${tg} exposed">✸<span>${compact ? EXP_LABEL[tg].split(' ')[1] : EXP_LABEL[tg]} ${n}</span></span>`
+        : `<span class="bt-tag tag-${tg}">${TAG_INFO[tg].icon}<span>${TAG_INFO[tg].name}</span></span>`; }).join('')
+      + (u.weak.length ? `<span class="bt-weakgrp">${u.weak.map(e => `<span style="color:${ELEM_INFO[e].color}">${ELEM_INFO[e].icon}</span>`).join('')}</span>` : '');
+  }
+  function refreshFoebar() {
+    if (!layout.portrait) { foebarEl.hidden = true; return; }
+    foebarEl.hidden = false;
+    const foes = b.foes().filter(f => f.hp > 0);
+    const html = foes.map(u => `<button class="bt-fchip ${u.boss ? 'boss' : ''} ${targetSel && targetSel.valid.includes(u.uid) ? 'targetable' : ''} ${targetSel && targetSel.cursor === u.uid ? 'tcur' : ''}" data-uid="${u.uid}">
+      <span class="bt-fname">${esc(u.name)}</span><span class="bt-pbar"><i style="width:${100 * u.hp / u.mhp}%"></i></span><span class="bt-ftags">${tagChips(u, true)}</span></button>`).join('');
+    if (foebarEl.dataset.h !== html) {
+      foebarEl.innerHTML = html; foebarEl.dataset.h = html;
+      foebarEl.style.setProperty('--n', Math.max(1, foes.length));
+      foebarEl.querySelectorAll('.bt-fchip').forEach(c => { c.onclick = e => { e.stopPropagation(); if (carried(e)) return; const u = b.unit(c.dataset.uid); if (!u) return; if (targetSel && targetSel.valid.includes(u.uid)) onUnitTap(u); else showFoeTip(u, c); }; });
+    }
+  }
   function refreshPlates() {
+    refreshFoebar();
     for (const u of b.foes()) {
       const pl = plateFor(u); if (u.side !== 'foe') continue;
       pl.p.querySelector('.bt-pname').textContent = u.name;
@@ -495,7 +531,12 @@ export async function runBattle(encId, ctx = {}) {
   let pending = null; // {resolve, autoNow}
   let menuStack = [];
   let focusIdx = 0, panelT = 0;
-  const tooSoon = () => performance.now() - panelT < 320;
+  // A tap counts unless its finger went down before the panel it lands on was drawn (carry-through), or
+  // it arrives within 150 ms of a redraw without any pointerdown we saw (synthetic double-fire).
+  let downT = -1;
+  root.addEventListener('pointerdown', () => { downT = performance.now(); }, true);
+  const carried = e => !!(e && e.detail) && (downT < panelT || performance.now() - panelT < 150 && downT < 0);
+  const tooSoon = () => false;
 
   function onUnitTap(u) {
     if (targetSel && targetSel.valid.includes(u.uid)) { const ts = targetSel; ts.done(ts.all ? 'all' : u.uid); return; }
@@ -644,15 +685,18 @@ export async function runBattle(encId, ctx = {}) {
       items.push({ label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' });
     }
     const listCls = top.kind === 'main' ? 'main' : 'list';
+    if ((layout.portrait || layout.mini) && top.kind === 'main') head = '';
     items = items.filter(it => it.cls !== 'back');
-    if (menuStack.length > 1) head = head.replace(/<\/div>$/, '<button class="bt-back" aria-label="Back">‹ Back</button></div>');
+    if (menuStack.length > 1 && (layout.portrait || layout.mini)) { head = top.kind === 'target' ? head : ''; items.unshift({ label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' }); }
+    else if (menuStack.length > 1) head = head.replace(/<\/div>$/, '<button class="bt-back" aria-label="Back">‹ Back</button></div>');
     cmdEl.innerHTML = head + `<div class="bt-clist ${listCls}"></div><div class="bt-desc"></div>`;
-    const backBtn = cmdEl.querySelector('.bt-back'); if (backBtn) backBtn.onclick = e => { e.stopPropagation(); if (e.detail && tooSoon()) return; popMenu(); };
+    const backBtn = cmdEl.querySelector('.bt-back'); if (backBtn) backBtn.onclick = e => { e.stopPropagation(); if (carried(e)) return; popMenu(); };
     const list = cmdEl.querySelector('.bt-clist'), descEl = cmdEl.querySelector('.bt-desc');
+    if (items[0]?.cls === 'back' && focusIdx === 0 && items.length > 1 && top.kind !== 'target') focusIdx = 1;
     const btns = items.map((it, i) => {
       const bt = el('button', 'bt-cbtn ' + (it.cls || ''), `<span>${esc(it.label)}</span>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}`);
       if (it.disabled) bt.classList.add('dis');
-      bt.onclick = e => { e.stopPropagation(); if (e.detail && tooSoon()) return; if (it.disabled) { sfx('cancel'); descEl.innerHTML = it.desc || ''; return; } it.on(); };
+      bt.onclick = e => { e.stopPropagation(); if (carried(e)) return; if (it.disabled) { sfx('cancel'); descEl.innerHTML = it.desc || ''; return; } it.on(); };
       const hv = () => { focusIdx = i; markFocus(); };
       bt.onpointerenter = hv; bt.onfocus = hv;
       list.append(bt); return bt;
@@ -727,7 +771,7 @@ export async function runBattle(encId, ctx = {}) {
   if (settings.auto && !FAST) { banner('Auto-battle is ON — tap AUTO (top right) to take control', 'info', 2200); await wait(900); }
   const introOk = enc.intro && !Object.keys(CHARS).some(id => !(G.party || []).includes(id) && enc.intro.includes(CHARS[id].name));
   if (introOk) { banner(enc.intro, enc.boss ? 'boss' : 'info', 3200); await wait(enc.boss ? 1600 : 900); }
-  hint('queue', `<b>Turn order</b> — the strip at the top shows who acts next. ${coarse ? 'Pick' : 'Hover or pick'} an action to preview the new order: quick actions come round sooner.`);
+  hint('queue', coarse ? `<b>Turn order</b> — the strip at the top shows who acts next. While you choose a target it previews the new order: quick actions come round sooner.` : `<b>Turn order</b> — the strip at the top shows who acts next. Hover or pick an action to preview the new order: quick actions come round sooner.`);
   const tagged = b.livingFoes().find(f => f.tags.length);
   if (tagged) { const tg = tagged.tags[0]; hint('tag_' + tg, `<b>${TAG_INFO[tg].icon} ${TAG_INFO[tg].name}</b> — ${esc(tagDesc(tg))} ${coarse ? 'Tap' : 'Click'} a foe's name for details.`); }
 

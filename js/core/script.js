@@ -5,7 +5,7 @@ import { G, addAff, join, leave, autosave, maxStats } from './state.js';
 import { markName } from './meta.js';
 import { S, Jump } from './game.js';
 import { A, D, audio } from './deps.js';
-import { wrap, TS, ui } from './view.js';
+import { wrap, TS, ui, view } from './view.js';
 import { openDialogue, closeDialogue, showLine, showChoices, showCard, hideBox } from '../ui/dialogue.js';
 import { fade, sleep, toast, getFader } from '../ui/dom.js';
 import { runBattle } from '../scene/battle.js';
@@ -56,11 +56,28 @@ export function shake(ms = 300) {
   ], { duration: Math.max(60, ms / TS), iterations: 1 });
 }
 
+// Scene backdrops are painted into an offscreen canvas and re-rendered at ~15 fps (their ambient
+// animation is slow drift), then blitted every frame — the backdrops' soft glows are costly on phones.
+let bdCanvas = null, bdKey = '', bdAt = 0;
+function drawBackdropCached(ctx, bg, w, h, t) {
+  const k = view.k, W = Math.ceil(w * k), H = Math.ceil(h * k);
+  if (!bdCanvas) bdCanvas = document.createElement('canvas');
+  const key = `${bg}|${W}x${H}`, now = performance.now();
+  if (key !== bdKey || now - bdAt > 66) {
+    if (bdCanvas.width !== W || bdCanvas.height !== H) { bdCanvas.width = W; bdCanvas.height = H; }
+    const x = bdCanvas.getContext('2d');
+    x.setTransform(k, 0, 0, k, 0, 0);
+    try { A.drawBackdrop(x, bg, 0, w, h, t); } catch (e) { x.fillStyle = '#121528'; x.fillRect(0, 0, w, h); }
+    bdKey = key; bdAt = now;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(bdCanvas, 0, 0); ctx.restore();
+}
+
 function sceneDraw(prevDraw) {
   return (ctx, w, h, t, dt) => {
     if (S.bg) {
       const bg = resolveBg(S.bg);
-      try { A.drawBackdrop(ctx, bg, 0, w, h, t); } catch (e) { ctx.fillStyle = '#121528'; ctx.fillRect(0, 0, w, h); }
+      drawBackdropCached(ctx, bg, w, h, t);
       // soft vignette so the text box reads
       const g = ctx.createLinearGradient(0, h * 0.5, 0, h);
       g.addColorStop(0, 'rgba(8,9,20,0)'); g.addColorStop(1, 'rgba(8,9,20,0.45)');
@@ -153,7 +170,7 @@ async function execInner(id) {
       await showLine({ t: c.nar });
       continue;
     }
-    if (c.card) { if (!skipping) { hideBox(true); await showCard(c.card); } continue; }
+    if (c.card) { if (!skipping || c.hold) { skipping = false; hideBox(true); await showCard(c.card, 2600, { hold: !!c.hold }); } continue; }
     if (c.fade) { if (!skipping) await fade(c.fade, c.ms || 700); else await fade(c.fade, 60); continue; }
     if (c.wait) { if (!skipping) { hideBox(true); await sleep(c.wait); } continue; }
     if (c.shake) { if (!skipping) shake(c.shake); continue; }

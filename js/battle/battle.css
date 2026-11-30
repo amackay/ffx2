@@ -190,7 +190,7 @@
 .bt-root:not(.portrait) .bt-clist { grid-column: 1; align-content: start; }
 .bt-root:not(.portrait) .bt-clist.main { grid-template-columns: repeat(3, 1fr); }
 .bt-root:not(.portrait) .bt-clist.list { grid-template-columns: 1fr; max-height: calc(var(--tapH) * 3 + 12px); }
-.bt-root:not(.portrait) .bt-desc { grid-column: 2; grid-row: 2; align-self: stretch; overflow-y: auto; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(227, 189, 107, 0.2); max-height: calc(var(--tapH) * 3 + 12px); }
+.bt-root:not(.portrait) .bt-desc { grid-column: 2; align-self: stretch; overflow-y: auto; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(227, 189, 107, 0.2); max-height: calc(var(--tapH) * 3 + 12px); }
 .bt-root:not(.portrait) .bt-log { grid-column: 1 / -1; }
 .bt-dname { color: var(--gold2); font-weight: normal; }
 .bt-dmp { font: 600 max(12px, var(--mf, 0px)) system-ui, sans-serif; color: #a9cfff; }
@@ -201,3 +201,67 @@
 .bt-plate.bt-hidden { opacity: 0; pointer-events: none; }
 .bt-banner { z-index: 3; }
 .bt-b { background: rgba(14, 14, 30, 0.95); }
+.bt-favour { align-self: center; padding: 4px 10px; border-radius: 12px; border: 1px solid var(--gold2); color: var(--gold2); font-size: max(12px, var(--mf, 0px)); background: rgba(60, 40, 8, 0.85); }
+
+/* ---- round 5: phone portrait = banner strip + foe bar on top, party cards in a row ---- */
+.bt-foebar { position: absolute; left: 6px; right: 6px; display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 5px; z-index: 2; }
+.bt-foebar[hidden] { display: none; }
+.bt-fchip { min-height: max(44px, var(--tapH)); padding: 3px 6px 4px; border-radius: 10px; border: 1px solid rgba(255, 140, 120, 0.4); background: rgba(14, 12, 28, 0.88); display: flex; flex-direction: column; align-items: stretch; gap: 2px; text-align: left; cursor: pointer; }
+.bt-fchip.boss { border-color: var(--gold); }
+.bt-fchip.targetable { border-color: #fff4c4; box-shadow: 0 0 0 1px rgba(255, 244, 196, 0.4); }
+.bt-fchip.tcur { background: rgba(90, 62, 18, 0.95); border-color: var(--gold2); }
+.bt-fname { font-size: max(13px, var(--mf, 0px)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-fchip.boss .bt-fname { color: var(--gold2); }
+.bt-fchip .bt-pbar { width: 100%; margin: 1px 0; }
+.bt-ftags { display: flex; flex-wrap: wrap; gap: 3px; }
+.bt-ftags .bt-tag { height: auto; padding: 1px 5px; }
+.bt-root.portrait .bt-banner { left: 6px; right: 6px; transform: none; max-width: none; text-align: center; }
+.bt-root.portrait .bt-b { display: block; border-radius: 10px; padding: 5px 10px; font-size: max(14px, var(--mf, 0px)); line-height: 1.3; }
+.bt-root.portrait .bt-party { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.bt-root.portrait .bt-row { flex-direction: column; align-items: stretch; gap: 2px; padding: 3px 5px 4px; min-height: 0; }
+.bt-root.portrait .bt-row .bt-face { display: none; }
+.bt-root.portrait .bt-rmain { display: flex; flex-direction: column; gap: 2px; }
+.bt-root.portrait .bt-rname { flex-direction: row; align-items: center; justify-content: space-between; gap: 4px; }
+.bt-root.portrait .bt-rname b { font-size: max(15px, calc(var(--mf, 0px) * 1.05)); }
+.bt-root.portrait .bt-hp .num { min-width: 0; text-align: left; font-size: max(14px, var(--mf, 0px)); }
+.bt-root.portrait .bt-hp, .bt-root.portrait .bt-mprow { flex-wrap: nowrap; gap: 4px; }
+.bt-root.portrait .bt-hp .bar, .bt-root.portrait .bt-hp .bt-bar { min-width: 30px; }
+.bt-root.portrait .bt-mprow .num { min-width: 0; text-align: left; }
+.bt-root.portrait .bt-reserve { grid-column: 1 / -1; }
+.bt-root.portrait .bt-desc { max-height: calc(var(--mf, 13px) * 4.2); overflow-y: auto; }
+.bt-root .bt-back { min-height: max(44px, var(--tapH)); }
+.bt-root.portrait .bt-chead { min-height: 0; }
+/* safe area */
+.bt-bottom { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); padding-left: calc(10px + env(safe-area-inset-left, 0px)); padding-right: calc(10px + env(safe-area-inset-right, 0px)); }
+/* landscape: hint docks over the info card, never over the field */
+.bt-root:not(.portrait) .bt-hintbar { left: auto; right: calc(10px + env(safe-area-inset-right, 0px)); top: 8px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: calc((100% - 40% - 28px) * 0.44); align-items: flex-start; flex-direction: column; overflow-y: auto; z-index: 2; box-shadow: none; }
+.bt-root:not(.portrait) .bt-hintbar .bt-x { align-self: flex-end; }
+.bt-root.portrait .bt-hp { flex-wrap: wrap; row-gap: 2px; }
+.bt-root.portrait .bt-hp .bt-bar { flex: 1 1 100%; }
+.bt-root.portrait .bt-mprow { flex-wrap: wrap; row-gap: 2px; }
+.bt-root.portrait .bt-mprow .bt-bar.mp { display: none; }
+.bt-root.portrait .bt-mprow .bt-bar.res { flex: 1 1 40%; }
+.bt-root.portrait .bt-rname { justify-content: flex-start; }
+
+.bt-root.portrait .bt-reserve { display: none; }
+.bt-root.portrait .bt-clist.list { max-height: calc(max(44px, var(--tapH)) * 2 + 10px); }
+.bt-root.portrait .bt-desc { max-height: calc(max(13px, var(--mf, 0px)) * 2.8); min-height: 0; }
+/* short landscape stages: one-line nameplates */
+.bt-root.mini .bt-plate { min-height: 0; padding: 0; }
+.bt-root.mini .bt-pname { font-size: max(12px, var(--mf, 0px)); }
+.bt-root.mini .bt-pbar { height: 4px; margin: 1px auto 2px; }
+.bt-root.mini .bt-tag span { display: none; }
+.bt-root.mini .bt-tag.exposed span { display: inline; }
+.bt-root.mini .bt-tag, .bt-root.mini .bt-weakgrp { height: 20px; padding: 0 5px; }
+.bt-root.mini .bt-weakgrp::before { content: ''; margin: 0; }
+.bt-root.mini .bt-row { min-height: 36px; padding-top: 1px; padding-bottom: 1px; }
+.bt-root.mini .bt-face { width: 32px; height: 32px; }
+.bt-root.mini .bt-party { gap: 2px; }
+.bt-root.mini .bt-reserve .lbl { display: none; }
+.bt-root.mini .bt-clist.main { grid-template-columns: repeat(4, 1fr); }
+.bt-root.mini .bt-clist.list { grid-template-columns: repeat(2, 1fr); max-height: calc(max(44px, var(--tapH)) * 2 + 8px); }
+.bt-root.mini .bt-desc { max-height: calc(max(44px, var(--tapH)) * 2 + 8px); }
+.bt-root.mini .bt-cmd { grid-template-rows: auto auto; min-height: 0; }
+.bt-root.portrait .bt-cmd { min-height: 0; }
+.bt-root.mini .bt-reserve { display: none; }
+.bt-root.mini .bt-plate::after { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }

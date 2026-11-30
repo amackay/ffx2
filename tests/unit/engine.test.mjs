@@ -218,7 +218,7 @@ test('bosses: mechanics fire (windup telegraph, catalogue, reshelve, forget, sum
   const G = mkG(['orrin', 'hal', 'jas', 'ilyas', 'lucan'], 12); G.route = 'lucan'; autoSpend(G); G.chars.orrin.learned = ['peal_ember', 'peal_rime', 'peal_gale', 'peal_true'];
   for (const seed of [13, 14, 15, 16, 17, 18]) for (const enc of ['boss_fenwarden', 'boss_index', 'boss_choirkite', 'boss_nameless', 'boss_ossian', 'boss_firstringer']) {
     // mirror the campaign: level, chimes from levels + boss bonuses, auto-spent
-    const G2 = JSON.parse(JSON.stringify(G)); const lv = { boss_fenwarden: 5, boss_index: 7, boss_choirkite: 8, boss_nameless: 10, boss_ossian: 12, boss_firstringer: 12 }[enc];
+    const G2 = JSON.parse(JSON.stringify(G)); const lv = { boss_fenwarden: 3, boss_index: 7, boss_choirkite: 8, boss_nameless: 10, boss_ossian: 12, boss_firstringer: 12 }[enc];
     const bonus = { boss_fenwarden: 0, boss_index: 2, boss_choirkite: 4, boss_nameless: 6, boss_ossian: 8, boss_firstringer: 8 }[enc];
     for (const id of G2.party) { const keep = enc === 'boss_fenwarden' ? [] : G2.chars[id].learned; G2.chars[id] = initChar(id, lv); G2.chars[id].chimes += bonus; G2.chars[id].learned = keep; }
     autoSpend(G2);

@@ -85,6 +85,25 @@ function measureBox(h) {
   return boxTop || h;
 }
 
+// offscreen helper: draw something, tint only its own pixels (source-atop), then blit — a cheap stand-in for ctx.filter
+let off = null, offx = null;
+function drawTinted(c, draw, bx, by, bw, bh, tint, alpha = 1) {
+  const k = view.k, W = Math.ceil(view.W * k), H = Math.ceil(view.H * k);
+  if (!off) { off = document.createElement('canvas'); offx = off.getContext('2d'); }
+  if (off.width !== W || off.height !== H) { off.width = W; off.height = H; }
+  const x0 = Math.max(0, Math.floor(bx * k)), y0 = Math.max(0, Math.floor(by * k));
+  const x1 = Math.min(W, Math.ceil((bx + bw) * k)), y1 = Math.min(H, Math.ceil((by + bh) * k));
+  if (x1 <= x0 || y1 <= y0) return;
+  offx.setTransform(1, 0, 0, 1, 0, 0); offx.globalCompositeOperation = 'source-over'; offx.clearRect(x0, y0, x1 - x0, y1 - y0);
+  offx.setTransform(k, 0, 0, k, 0, 0);
+  try { draw(offx); } catch (e) { /* */ }
+  offx.globalCompositeOperation = 'source-atop'; offx.fillStyle = tint; offx.fillRect(bx, by, bw, bh);
+  offx.globalCompositeOperation = 'source-over';
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha *= alpha;
+  c.drawImage(off, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+  c.restore();
+}
+
 export function drawStage(c, bg, w, h, t) {
   const camp = /^camp/.test(bg);
   if (!cast.length && !camp && !orrinOn) return;
@@ -129,10 +148,12 @@ export function drawStage(c, bg, w, h, t) {
       g.addColorStop(0, 'rgba(24,24,34,0.32)'); g.addColorStop(1, 'rgba(24,24,34,0)');
       c.fillStyle = g; c.fillRect(p.x - hh, feet - hh * 1.2, hh * 2, hh * 1.3);
     }
-    if (pale) c.filter = dim ? 'contrast(1.12) brightness(0.92)' : 'contrast(1.15)';
-    else if (dim) c.filter = 'brightness(0.78) saturate(0.9)';
     const s = sc * (p.back ? 0.92 : 1);
-    try { A.drawFigure(c, p.look, p.x, feet - (p.back ? 4 : 0), s, { pose: p.pose || 'idle', t: t * 0.9 + p.x * 0.01, facing: p.facing, lean: p.lean || 0 }); } catch (e) { /* */ }
+    const fy = feet - (p.back ? 4 : 0);
+    const opts = { pose: p.pose || 'idle', t: t * 0.9 + p.x * 0.01, facing: p.facing, lean: p.lean || 0 };
+    // non-speakers are dimmed with a tint composited onto the figure alone (no per-frame ctx.filter: it is slow on phones)
+    if (dim) drawTinted(c, x => A.drawFigure(x, p.look, p.x, fy, s, opts), p.x - 130 * s, fy - 240 * s, 260 * s, 252 * s, pale ? 'rgba(12,14,32,0.14)' : 'rgba(12,14,32,0.26)', 1);
+    else { try { A.drawFigure(c, p.look, p.x, fy, s, opts); } catch (e) { /* */ } }
     c.restore();
   }
   if (camp) {

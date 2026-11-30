@@ -539,3 +539,8 @@ body.portrait .cg-grid { grid-template-columns: 1fr 1fr; }
 body.compact .btn.toggle-row small { font-size: 15px; }
 .toggle-row .tick { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--gold); flex: none; }
 .toggle-row.on .tick { background: radial-gradient(circle at 40% 35%, #ffe7a8, #c08a3a); box-shadow: 0 0 8px rgba(243,207,134,.5); }
+
+.card-cue { margin-top: 22px; font-size: 15px; font-variant: small-caps; letter-spacing: .2em; color: var(--muted); opacity: 0; transition: opacity .5s; }
+.card-layer.hold.ready .card-cue { opacity: 1; animation: cuepulse 2.4s ease-in-out infinite; }
+@keyframes cuepulse { 50% { color: var(--gold-hi); } }
+body.compact .card-cue { font-size: max(16px, var(--fmin2, 15px)); }

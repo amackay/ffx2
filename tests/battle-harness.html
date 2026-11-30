@@ -6,7 +6,7 @@
 <title>Battle harness — Seven Bells North</title>
 <style>
   html, body { margin: 0; height: 100%; background: #05060d; overflow: hidden; color: #eee; font-family: Georgia, serif; }
-  #wrap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #wrap { position: absolute; left: 50%; top: 0; transform: translateX(-50%); }
   #stage { display: block; }
   #ui { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
   #ctl { position: fixed; right: 6px; bottom: 6px; z-index: 99; font: 12px system-ui; background: rgba(0,0,0,.6); padding: 4px 6px; border-radius: 6px; }
@@ -23,11 +23,17 @@ import { autoSpend } from '../js/data/carillon.js';
 import { ENCOUNTERS, BATTLE_ORDER } from '../js/data/encounters.js';
 
 const qs = new URLSearchParams(location.search);
+if (qs.has('noctl')) document.getElementById('ctl').style.display = 'none';
 const canvas = document.getElementById('stage'), ui = document.getElementById('ui'), wrap = document.getElementById('wrap');
 const view = { W: 960, H: 540, scale: 1 };
 function layout() {
-  const iw = innerWidth, ih = innerHeight, a = iw / ih;
-  let W, H; if (a >= 1) { H = 540; W = Math.round(Math.min(1200, Math.max(720, 540 * a))); } else { W = 540; H = Math.round(Math.min(1100, Math.max(720, 540 / a))); }
+  // mirrors js/core/view.js (phones: 440-tall landscape / 440-wide portrait); ?safe=N simulates a bottom safe-area inset
+  const safe = +(qs.get('safe') || 0);
+  document.body.style.paddingBottom = safe + 'px';
+  const iw = innerWidth, ih = innerHeight - safe, a = iw / ih;
+  let W, H;
+  if (a >= 1) { H = ih < 500 ? 440 : 540; W = Math.round(Math.min(H * 20 / 9, Math.max(H * 4 / 3, H * a))); }
+  else { W = iw < 500 ? 440 : 540; H = Math.round(Math.min(W * 2.04, Math.max(W * 4 / 3, W / a))); }
   const scale = Math.min(iw / W, ih / H), dpr = Math.min(devicePixelRatio || 1, 2.5);
   Object.assign(view, { W, H, scale });
   canvas.width = Math.round(W * scale * dpr); canvas.height = Math.round(H * scale * dpr);
