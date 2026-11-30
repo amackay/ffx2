@@ -622,3 +622,7 @@ body.compact .set-desc { font-size: var(--fmin2); }
 body.compact .choice-lead { font-size: var(--fmin1); }
 body.compact .choice-lead .cl-n { font-size: var(--fmin2); }
 body.portrait .choices { margin-top: 70px; }
+/* modals: the single grid cell is exactly the stage, so % heights resolve against it (fixes boxes drifting
+   off-screen after a rotation) */
+.modal { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); align-items: center; justify-items: center; }
+.modal > .panel { max-height: calc(100% - 16px); }

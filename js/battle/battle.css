@@ -275,3 +275,4 @@
 .bt-chip.warn { border-color: #ff9d5c; box-shadow: 0 0 10px rgba(255, 140, 60, 0.9); }
 .bt-chipwarn { position: absolute; right: 1px; top: 0; font-size: max(14px, var(--mf, 0px)); color: #ffd27a; text-shadow: 0 0 4px #000, 0 0 2px #000; }
 .bt-fchip.warn { border-color: #ff9d5c; }
+.bt-plate .bt-warnline { white-space: normal; }

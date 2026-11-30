@@ -86,8 +86,8 @@ async function main() {
   document.getElementById('game').classList.add('ready');
   for (;;) {
     resetUI();
-    S.ended = false;
     const choice = await runTitle();
+    S.ended = false;   // stays true on the title after the credits (tests poll it), cleared when play resumes
     await fade('out', 500);
     ui.querySelectorAll('.title-layer').forEach(l => l.remove());   // never let the title show through scene one
     try {
