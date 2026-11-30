@@ -101,9 +101,9 @@ export const CARILLON = {
   lucan: { strands: [
     { name: 'The Hymn Strand', desc: 'The First Voice of the Highchoir. He was born for this.', nodes: [
       S('l_a1', 'Clear Voice', 1, { mag: 3 }),
-      K('l_a2', 'Psalm', 1, 'psalm', 'Learn Psalm: heal the whole line.'),
+      K('l_a2', 'Grace', 1, 'grace', 'Learn Grace: Regen and Ward on one ally.'),
       S('l_a3', 'Long Breath', 2, { mp: 8 }),
-      K('l_a4', 'Grace', 2, 'grace', 'Learn Grace: Regen and Ward on one ally.'),
+      S('l_a4', 'Antiphonal', 2, { mag: 3, res: 3 }),
       S('l_a5', 'Descant', 3, { mag: 5 }),
       S('l_a6', 'Choirmaster', 3, { mag: 4, mp: 10 }) ] },
     { name: 'The Bow Strand', desc: 'Gold leaf and white ash, and a pride that never once missed.', nodes: [

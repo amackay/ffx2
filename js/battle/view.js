@@ -7,6 +7,7 @@ import { ITEMS } from '../data/items.js';
 import { ENCOUNTERS } from '../data/encounters.js';
 import { TAG_INFO, ELEM_INFO } from '../data/enemies.js';
 import { CHARS, grantXp, grantChimes, computeStats } from '../data/chars.js';
+import { autoSpend, nextNodes } from '../data/carillon.js';
 
 const FASTQ = (() => { try { return new URLSearchParams(location.search).has('fast'); } catch (e) { return false; } })();
 
@@ -637,6 +638,7 @@ export async function runBattle(encId, ctx = {}) {
   window.__battle = { over: result, summary: () => ({ ...b.summary(), over: result }) };
   return result;
 
+  function canSpend() { return (G.party || []).some(id => G.chars[id] && nextNodes(G, id).some(n => n && n.cost <= (G.chars[id].chimes || 0))); }
   function showResults(out) {
     return new Promise(resolve => {
       const ups = {}; for (const x of out.ups) ups[x.id] = x.lv;
@@ -646,12 +648,14 @@ export async function runBattle(encId, ctx = {}) {
         <div class="bt-rgrid"><div><span>XP</span><b>${out.xp}</b></div><div><span>Coin</span><b>${out.coin}</b></div>${out.chimes ? `<div><span>Chimes</span><b>+${out.chimes}</b></div>` : ''}</div>
         ${items ? `<ul class="bt-ritems">${items}</ul>` : ''}
         <div class="bt-rmen">${(G.party || []).map(id => { const c = G.chars[id]; if (!c) return ''; return `<div class="bt-rman ${ups[id] ? 'up' : ''}"><img src="${portrait(id, 48)}" alt=""><b>${esc(CHARS[id].name)}</b><span>Lv ${c.lv}${ups[id] ? ' ▲' : ''}</span>${ups[id] ? '<em>Level up! +Chime</em>' : ''}</div>`; }).join('')}</div>
-        ${out.ups.length ? '<p class="bt-rnote">New Chimes can be spent on the Carillon (menu).</p>' : ''}
+        ${canSpend() ? '<p class="bt-rnote">Unspent Chimes: ring new bells on the Carillon (menu) — or let the bells choose.</p><button class="bt-cbtn bt-rspend">Let the bells choose</button>' : ''}
         <button class="bt-cbtn glow bt-rgo">Continue</button></div>`;
       root.append(box);
       if (out.ups.length) sfx('levelup');
       const done = () => { resultsKey = null; box.remove(); resolve(); };
       box.querySelector('.bt-rgo').onclick = done;
+      const sp = box.querySelector('.bt-rspend');
+      if (sp) sp.onclick = e => { e.stopPropagation(); const n = autoSpend(G); sfx(n ? 'bell' : 'cancel'); sp.disabled = true; sp.textContent = n ? `${n} bell${n === 1 ? '' : 's'} rung` : 'Nothing to ring yet'; };
       resultsKey = done;
       if (settings.auto || FAST) setTimeout(() => { if (resultsKey === done) done(); }, FAST ? 250 : 2600);
       setTimeout(() => box.querySelector('.bt-rgo').focus(), 50);

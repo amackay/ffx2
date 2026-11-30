@@ -18,12 +18,13 @@ const NOTE_NAMES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 function bellLayout(W, H) {
   const out = [];
   if (W >= 700) {
-    const span = Math.min(W - 120, 900), gap = span / 6;
-    for (let i = 0; i < 7; i++) out.push({ x: W / 2 - span / 2 + i * gap, y: H * 0.47 + Math.pow(i - 3, 2) * 5 - 20, r: 48 - i * 3.5 });
+    const span = Math.min(W - 200, 820), gap = span / 6, beam = H * 0.34;
+    for (let i = 0; i < 7; i++) { const r = 46 - i * 3.6; out.push({ x: W / 2 - span / 2 + i * gap, y: beam + r * 1.48, r, beam }); }
   } else {
     for (let i = 0; i < 7; i++) {
       const row = i < 4 ? 0 : 1, n = row ? 3 : 4, j = row ? i - 4 : i, gap = Math.min(120, (W - 60) / n);
-      out.push({ x: W / 2 + (j - (n - 1) / 2) * gap, y: H * (row ? 0.56 : 0.38), r: 46 - i * 3 });
+      const beam = H * (row ? 0.53 : 0.33), r = 46 - i * 3;
+      out.push({ x: W / 2 + (j - (n - 1) / 2) * gap, y: beam + r * 1.48, r, beam });
     }
   }
   return out;
@@ -76,11 +77,10 @@ export function runPuzzle(id) {
       bells = bellLayout(w, h);
       try { A.drawBackdrop(c, bg, 0, w, h, t); } catch (e) { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); }
       c.fillStyle = 'rgba(8,8,22,0.62)'; c.fillRect(0, 0, w, h);
-      // beam
-      const by = bells[0].y - bells[0].r * 1.5;
+      // beams
       c.fillStyle = '#2c1e18';
-      if (w >= 700) c.fillRect(bells[0].x - 70, by - 8, bells[6].x - bells[0].x + 140, 10);
-      else { c.fillRect(bells[0].x - 60, by - 8, bells[3].x - bells[0].x + 120, 10); c.fillRect(bells[4].x - 60, bells[4].y - bells[4].r * 1.5 - 8, bells[6].x - bells[4].x + 120, 10); }
+      const rows = w >= 700 ? [[0, 6]] : [[0, 3], [4, 6]];
+      for (const [a, z] of rows) { c.fillRect(bells[a].x - 60, bells[a].beam - 10, bells[z].x - bells[a].x + 120, 10); c.fillStyle = '#4a3226'; c.fillRect(bells[a].x - 60, bells[a].beam - 10, bells[z].x - bells[a].x + 120, 2); c.fillStyle = '#2c1e18'; }
       for (let i = 0; i < 7; i++) {
         swing[i] = Math.max(0, swing[i] - dt * 1.4 * TS);
         glow[i] = Math.max(0, glow[i] - dt * 1.6 * TS);

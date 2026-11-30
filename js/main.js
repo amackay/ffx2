@@ -1,7 +1,7 @@
 // Seven Bells North — boot, main loop, scene manager.
 import { layout, view, ctx, ui, resetTransform, FAST } from './core/view.js';
 import { S, Jump } from './core/game.js';
-import { G, settings, newGame, load, setAreaNamer, saveSettings } from './core/state.js';
+import { G, settings, newGame, load, setAreaNamer, saveSettings, autosave } from './core/state.js';
 import { loadArt, loadAudio, loadData, audio, A } from './core/deps.js';
 import { onFirstGesture, clearHandlers } from './core/input.js';
 import { ready as scriptsReady, loadedFiles } from './data/script/index.js';
@@ -20,6 +20,7 @@ let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   S.t += dt;
+  if (document.body.dataset.mode !== S.mode) document.body.dataset.mode = S.mode;
   if (S.mode !== 'title' && S.mode !== 'credits' && S.mode !== 'boot') G.playMs = (G.playMs || 0) + dt * 1000;
   try { if (S.update) S.update(dt); } catch (e) { console.error(e); S.update = null; }
   if (S.mode !== 'battle' && S.draw) {
@@ -86,6 +87,11 @@ async function main() {
     await fade('out', 400);
   }
 }
+
+// keep progress when a phone backgrounds the tab
+const saveOnHide = () => { if (S.mode === 'road' && S.road && !S.road.info.busy) autosave(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveOnHide(); });
+window.addEventListener('pagehide', saveOnHide);
 
 // ---------- test hooks ----------
 window.__t = {

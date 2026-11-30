@@ -102,7 +102,6 @@ export default {
     { say: 'orrin', e: 'soft', t: 'You kept it.' },
     { say: 'tam', e: 'angry', t: 'To remind you to be *humble*. Take the tonics too. And that Warden of yours has been standing in my yard like a gatepost since noon. Feed him.' },
     { give: { copper_bell: 1, tonic: 2 } },
-    { nar: 'Received a Copper Handbell and 2 Tonics.' },
     { goto: 'done' },
     { label: 'again' },
     { say: 'tam', e: 'neutral', t: 'Still letting the heat out. Go on. I\'ll see you at the gate.' },
@@ -112,7 +111,7 @@ export default {
 
   cald_townsman: [
     { bg: 'caldmere' },
-    { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Toll. Hah. I put three coppers on the Lessing boy. Should have bet on the quiet one.' },
+    { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Toll. Hah. I put three coppers on young Lessing. Should have bet on the quiet one.' },
     { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Ah, I\'ll live. My granda saw the Toll before last walk out of here. Said he was a tall lad who sang off-key the whole way to the gate.' },
     { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Granda used to say his name every spring. For luck. Then one spring he got halfway and stopped, mouth open, like a fish.' },
     { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Never got it back. None of us had it. He sat by our empty chair for a week after.' },
@@ -120,7 +119,6 @@ export default {
     { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Ours. Same as yours. Everyone\'s got one.' },
     { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Here. Honey-cake. My husband baked for the Choosing and we\'ve no one left to give it to. Eat it on the road, and sing on key.' },
     { give: { honeycake: 1 } },
-    { nar: 'Received a Honey-Cake.' },
   ],
 
   cald_bell: [

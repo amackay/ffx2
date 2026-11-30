@@ -51,7 +51,7 @@ function def(id, o) {
 }
 
 def('orrin', { skin: '#f1c9a5', sk2: '#d69a7a', rim: '#9fe0d8', hair: '#c2602c', hair2: '#7e3418', hairHi: '#f2a466', eye: '#2c8c86', brow: 3, browCol: '#8a3e1c',
-  fw: 35.5, jw: 30, cw: 11, cy: 146, freckles: 1, hairF: hairOrrin, hairB: hairOrrinBack, body: bodyOrrin, soot: 1 });
+  fw: 35.5, jw: 31, cw: 11.5, cy: 147, squareJaw: 0.5, freckles: 1, hairF: hairOrrin, hairB: hairOrrinBack, body: bodyOrrin, soot: 1 });
 def('hal', { skin: '#d9a47e', sk2: '#ad7458', rim: '#a8c4ff', hair: '#3a2a22', hair2: '#1e1410', hairHi: '#6a5040', eye: '#5c7ea6', brow: 4.4, browCol: '#2a1c16',
   fw: 40, jw: 38, cw: 17, cy: 151, ey: 95, es: 18.5, ew: 20, my: 130, ny: 117, nw: 22, sw: 92, squareJaw: 1, beard: 'short', hairF: hairHal, body: bodyHal, scarBrow: 1 });
 def('jas', { skin: '#bd7d55', sk2: '#8d5536', rim: '#ffb08a', hair: '#21161a', hair2: '#0e0809', hairHi: '#5a3a3a', eye: '#b07a26', brow: 3, browCol: '#1a0f0f',
@@ -62,15 +62,15 @@ def('lucan', { skin: '#f7ddca', sk2: '#d9a896', rim: '#ffe6a0', hair: '#eed58e',
   fw: 34, jw: 28.5, cw: 10, cy: 147, ew: 21, lashes: 1, lip: '#c07a74', hairF: hairLucan, hairB: hairLucanBack, body: bodyLucan });
 def('ossian', { skin: '#ecc8ac', sk2: '#c49a84', rim: '#fff0c8', hair: '#eeebe4', hair2: '#b8b4ac', hairHi: '#ffffff', eye: '#7c8c9c', brow: 3.2, browCol: '#d8d4cc',
   fw: 35, jw: 30, cw: 12, cy: 148, age: 2, hairF: hairOssian, hairB: hairOssianBack, body: bodyOssian, lip: '#b07a70' });
-def('tam', { skin: '#c98d66', sk2: '#9a6248', rim: '#ffb070', hair: '#e8e4dc', hair2: '#aaa49a', hairHi: '#ffffff', eye: '#4a3a2a', brow: 4.6, browCol: '#e0dcd4',
+def('tam', { bald: 1, skin: '#c98d66', sk2: '#9a6248', rim: '#ffb070', hair: '#e8e4dc', hair2: '#aaa49a', hairHi: '#ffffff', eye: '#4a3a2a', brow: 4.6, browCol: '#e0dcd4',
   fw: 39, jw: 36, cw: 15, cy: 150, sw: 90, nw: 22, age: 2, beard: 'full', hairF: hairTam, body: bodyTam, squareJaw: 1 });
 def('edric', { skin: '#a9abb0', sk2: '#7c7e86', rim: '#d8e0ff', hair: '#6a6c74', hair2: '#45464c', hairHi: '#9a9ca4', eye: '#6a9ad0', brow: 3.6, browCol: '#55565c',
   fw: 38, jw: 35, cw: 15, cy: 150, nw: 20, sw: 84, squareJaw: 1, beard: 'stubble', hairF: hairEdric, body: bodyEdric, hollow: 1, lip: '#7a7a80', lash: '#3a3a40' });
-def('monk', { skin: '#d6a882', sk2: '#ad7c60', rim: '#ffe0b0', hair: '#5a4030', hair2: '#3a2a20', hairHi: '#7a5a48', eye: '#4a3a2a', brow: 3, browCol: '#3a2a20',
+def('monk', { bald: 1, skin: '#d6a882', sk2: '#ad7c60', rim: '#ffe0b0', hair: '#5a4030', hair2: '#3a2a20', hairHi: '#7a5a48', eye: '#4a3a2a', brow: 3, browCol: '#3a2a20',
   fw: 37, jw: 33, cw: 14, cy: 148, hairF: hairMonk, body: bodyMonk, age: 1 });
 def('bargeman', { skin: '#b9845e', sk2: '#8a5a40', rim: '#c8e0d0', hair: '#6a5240', hair2: '#40302a', hairHi: '#8a7058', eye: '#3a5040', brow: 4, browCol: '#4a3a2c',
   fw: 37, jw: 34, cw: 14, cy: 148, age: 1, beard: 'moustache', hairF: hairBargeman, body: bodyBargeman, squareJaw: 1 });
-def('elder', { skin: '#e4bc9c', sk2: '#b88e74', rim: '#ffe8c8', hair: '#f0ece4', hair2: '#b8b2a8', hairHi: '#ffffff', eye: '#5a6a72', brow: 4.6, browCol: '#ece8e0',
+def('elder', { bald: 1, skin: '#e4bc9c', sk2: '#b88e74', rim: '#ffe8c8', hair: '#f0ece4', hair2: '#b8b2a8', hairHi: '#ffffff', eye: '#5a6a72', brow: 4.6, browCol: '#ece8e0',
   fw: 34, jw: 29, cw: 11, cy: 146, age: 3, beard: 'long', hairF: hairElder, body: bodyElder });
 def('guard', { skin: '#dca886', sk2: '#b07a60', rim: '#b8d0ff', hair: '#4a3a30', hair2: '#2a2018', hairHi: '#6a5848', eye: '#4a5a6a', brow: 4, browCol: '#3a2a20',
   fw: 37, jw: 35, cw: 15, cy: 149, beard: 'stubble', hairF: hairGuard, body: bodyGuard, squareJaw: 1 });
@@ -89,7 +89,7 @@ export function drawPortrait(ctx, who, expr = 'neutral', x = 0, y = 0, size = 20
   ctx.scale(size / 200, size / 200);
   ctx.beginPath(); ctx.rect(0, 0, 200, 200); ctx.clip();
   if (opts.flip) { ctx.translate(200, 0); ctx.scale(-1, 1); }
-  ctx.translate(100, 200); ctx.scale(1.16, 1.16); ctx.translate(-100, -188);
+  ctx.translate(100, 200); ctx.scale(1.1, 1.1); ctx.translate(-100, -186);
   // idle breathing
   const br = Math.sin(t * 1.6 + hashStr(who) % 7) * 0.6;
   ctx.translate(0, br * 0.5);
@@ -141,7 +141,7 @@ function draw(c, ch, E, blink, t, who) {
   shadeFace(c, ch, cx);
   if (ch.age) wrinkles(c, ch, cx);
   if (ch.freckles) freckles(c, ch, cx);
-  if (ch.soot) { c.fillStyle = 'rgba(60,40,40,.22)'; ellipse(c, cx - 22, 120, 6, 2.4, -0.3); c.fill(); }
+  if (ch.soot) { c.fillStyle = 'rgba(60,40,40,.12)'; ellipse(c, cx - 24, 116, 4, 1.6, -0.3); c.fill(); }
   if (ch.beard) beard(c, ch, cx, E);
   c.restore();
   // features
@@ -151,7 +151,7 @@ function draw(c, ch, E, blink, t, who) {
     const ex = cx + s * ch.es - (s > 0 ? 1 : 0), wscale = s > 0 ? 0.9 : 1.02;
     let lift = E.b[0] + (E.bAsym ? (s < 0 ? E.bAsym[0] : E.bAsym[1]) : 0);
     browDraw(c, ch, ex, ey - 13 - lift, ch.ew * wscale, s, E.b[1]);
-    if (E.closed || blink) closedEye(c, ch, ex, ey, ch.ew * wscale, s, E.closed ? E.m.c > 0 : 0);
+    if (E.closed || blink) closedEye(c, ch, ex, ey, ch.ew * wscale, s, 0);
     else {
       let open = E.e[0], low = E.e[1];
       if (E.squint && s > 0) { open *= 0.35; low = 0.7; }
@@ -203,7 +203,8 @@ function shadeFace(c, ch, cx) {
   c.fillStyle = rgba(ch.sk2, 0.5);
   c.beginPath(); c.moveTo(hx - ch.jw - 4, 128); c.quadraticCurveTo(cx, ch.cy - 2, hx + ch.jw + 4, 124); c.lineTo(200, 200); c.lineTo(0, 200); c.fill();
   // hairline shadow
-  c.fillStyle = rgba(ch.sk2, 0.45); ellipse(c, hx, 52, ch.fw * 1.1, 16); c.fill();
+  if (!ch.bald) { c.fillStyle = rgba(ch.sk2, 0.45); ellipse(c, hx, 52, ch.fw * 1.1, 16); c.fill(); }
+  else { c.fillStyle = rgba('#ffffff', 0.18); ellipse(c, hx - 10, 46, 14, 6, -0.3); c.fill(); }
   // warm highlight on near cheek & forehead
   c.fillStyle = rgba(mix(ch.skin, '#fff4e8', 0.5), 0.22);
   ellipse(c, cx - ch.es - 4, ch.ey + 15, 8, 4.5); c.fill();
@@ -247,7 +248,7 @@ function beard(c, ch, cx, E) {
   c.restore(); c.save(); // allow beard to overflow face outline
   c.fillStyle = ch.hair;
   shape(c, [T(hx - ch.fw * 1.02, 94), T(hx - ch.jw * 1.06, 124), T(cx - ch.cw - 4, ch.cy + ext * 0.6), T(cx, ch.cy + ext, b === 'long' ? 1 : 0), T(cx + ch.cw + 4, ch.cy + ext * 0.6),
-    T(hx + ch.jw * 0.95, 124), T(hx + ch.fw * 0.96, 94), T(hx + ch.fw * 0.78, 108), T(cx + 14, my - 2), T(cx + 9, my + 7), T(cx, my + 9), T(cx - 9, my + 7), T(cx - 15, my - 2), T(hx - ch.fw * 0.8, 108)]);
+    T(hx + ch.jw * 0.95, 124), T(hx + ch.fw * 0.96, 96), T(hx + ch.fw * 0.8, 114), T(cx + 15, my - 1), T(cx + 9, my + 7), T(cx, my + 9), T(cx - 9, my + 7), T(cx - 16, my - 1), T(hx - ch.fw * 0.82, 114)]);
   c.fill();
   // texture
   c.save(); c.clip();
@@ -456,8 +457,8 @@ function hairJas(c, ch) {
   }
   // stray ringlets over the brow
   c.strokeStyle = ch.hair; c.lineCap = 'round'; c.lineWidth = 3;
-  c.beginPath(); c.moveTo(98, 70); c.bezierCurveTo(92, 78, 102, 80, 96, 88); c.stroke();
-  c.lineWidth = 2.4; c.beginPath(); c.moveTo(118, 70); c.bezierCurveTo(114, 76, 122, 78, 118, 84); c.stroke();
+  c.beginPath(); c.moveTo(100, 64); c.bezierCurveTo(94, 70, 103, 72, 98, 78); c.stroke();
+  c.lineWidth = 2.4; c.beginPath(); c.moveTo(118, 64); c.bezierCurveTo(114, 68, 121, 70, 118, 75); c.stroke();
 }
 function hairIlyasBack(c, ch, t) {
   // tied tail falling over the near shoulder

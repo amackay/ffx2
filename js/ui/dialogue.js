@@ -34,10 +34,16 @@ function build() {
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) fastBtn.addEventListener(ev, setFast(false));
   fastBtn.title = 'Hold to fast-forward (or hold Ctrl)';
   const logBtn = button('Log', 'tool', () => openLog());
-  const skipBtn = button('Skip scene', 'tool skip', () => { if (onSkipCb) onSkipCb(); });
+  const skipBtn = button('Skip scene', 'tool skip', () => skipScene());
   toolbar.append(autoBtn, fastBtn, logBtn, skipBtn);
   root.append(wrap, toolbar);
   root.addEventListener('click', e => { if (e.target.closest('.dlg-tools')) return; advance(); });
+}
+
+export function skipScene() {
+  if (!onSkipCb) return;
+  onSkipCb();
+  if (current) { const c = current; if (c.typing) c.finish(); c.done(); }
 }
 
 export function openDialogue(onSkip) {

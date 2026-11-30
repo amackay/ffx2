@@ -40,15 +40,22 @@ const outQ = u => 1 - (1 - u) * (1 - u);
 
 const DRAW = {
   slash(c, f, u) {
-    const dir = f.opts.dir || 1, r = 46 + u * 18;
-    c.translate(f.x, f.y); c.scale(dir, 1); c.rotate(-0.5);
-    const a0 = -1.6 + outQ(u) * 2.2, a1 = a0 - 1.5;
+    const dir = f.opts.dir || 1, r = 52;
+    c.translate(f.x, f.y); c.scale(dir, 1); c.rotate(-0.6 + f.R * 0.4);
+    const sweep = outQ(Math.min(1, u * 2.2)), a1 = -2.3 + sweep * 2.9, a0 = -2.3 + Math.max(0, sweep - 0.55 - u * 0.6) * 2.9;
+    const fade = u < 0.5 ? 1 : (1 - u) * 2;
     add(c);
-    c.fillStyle = rgba(f.col, 1 - u);
-    c.beginPath(); c.arc(0, 0, r, a1, a0); c.arc(6, -4, r - 10 * (1 - u) - 2, a0, a1, true); c.fill();
-    c.fillStyle = rgba('#ffffff', (1 - u) * 0.9);
-    c.beginPath(); c.arc(0, 0, r - 2, a0 - 0.6, a0); c.arc(3, -2, r - 6, a0, a0 - 0.6, true); c.fill();
-    for (const p of f.p) { const a = a0 - p[0] * 1.2, d = r + p[1] * 30 * u; glow(c, Math.cos(a) * d, Math.sin(a) * d, 5, f.col, 1 - u); }
+    // crescent: thick in the middle, tapering at both ends
+    const N = 18;
+    for (let i = 0; i < N; i++) {
+      const k0 = i / N, k1 = (i + 1) / N, aa = a0 + (a1 - a0) * k0, ab = a0 + (a1 - a0) * k1;
+      c.strokeStyle = rgba(i > N * 0.7 ? '#ffffff' : f.col, fade * (0.35 + 0.65 * k1));
+      c.lineWidth = 2 + Math.sin(k0 * Math.PI) * 12 * (1 - u * 0.5);
+      c.lineCap = 'butt';
+      c.beginPath(); c.arc(0, 0, r, aa, ab + 0.01); c.stroke();
+    }
+    glow(c, Math.cos(a1) * r, Math.sin(a1) * r, 26, f.col, fade * 0.8);
+    for (const p of f.p) { const a = a1 - p[0] * 1.4, d = r + p[1] * 40 * u; glow(c, Math.cos(a) * d, Math.sin(a) * d + u * 20, 5, '#fff0d0', fade); }
   },
   hit(c, f, u) {
     c.translate(f.x, f.y); add(c);
@@ -152,17 +159,17 @@ const DRAW = {
     }
   },
   number(c, f, u) {
-    const crit = !!f.opts.crit;
-    const bounce = u < 0.18 ? Math.sin(u / 0.18 * Math.PI) * (crit ? 18 : 10) : 0;
-    const y = f.y - outQ(u) * 46 - bounce, x = f.x + f.vx * u;
-    const s = (crit ? 34 : 24) * (u < 0.1 ? 0.6 + u * 4 : 1);
+    const crit = !!f.opts.crit, big = crit || !!f.opts.big, small = !!f.opts.small;
+    const bounce = u < 0.18 ? Math.sin(u / 0.18 * Math.PI) * (big ? 18 : small ? 4 : 10) : 0;
+    const y = f.y - outQ(u) * (small ? 30 : 46) - bounce, x = f.x + (small ? 0 : f.vx * u);
+    const s = (big ? 34 : small ? 15 : 24) * (u < 0.1 ? 0.6 + u * 4 : 1);
     c.globalAlpha = u > 0.7 ? (1 - u) / 0.3 : 1;
     c.font = `900 ${s}px "Trebuchet MS", system-ui, sans-serif`;
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.lineJoin = 'round'; c.lineWidth = crit ? 7 : 5; c.strokeStyle = 'rgba(16,10,24,.95)';
+    c.lineJoin = 'round'; c.lineWidth = big ? 7 : small ? 3.5 : 5; c.strokeStyle = 'rgba(16,10,24,.95)';
     const txt = String(f.opts.text ?? '');
     c.strokeText(txt, x, y);
-    c.fillStyle = f.opts.color || (crit ? '#ffd24a' : '#ffffff');
+    c.fillStyle = f.opts.color || (big ? '#ffd24a' : '#ffffff');
     c.fillText(txt, x, y);
     if (crit) { c.font = `900 ${s * 0.42}px system-ui, sans-serif`; c.lineWidth = 4; c.strokeText('CRITICAL', x, y - s * 0.75); c.fillStyle = '#ffb04a'; c.fillText('CRITICAL', x, y - s * 0.75); }
   },

@@ -79,7 +79,8 @@ if (show('figures')) {
   for (const who of ids) {
     const g = section('Figure: ' + who);
     const poses = HEROES.includes(who) ? POSES : ['idle', 'walk'];
-    for (const p of poses) cell(g, p, 200, 210, Q.has('big') ? 200 : 140, (ctx, t) => { ctx.fillStyle = '#3a3448'; ctx.fillRect(0, 0, 200, 210); ctx.fillStyle = '#2a2436'; ctx.fillRect(0, 190, 200, 20); drawFigure(ctx, who, 100, 190, 1, { pose: p, t, facing: 1 }); });
+    const pl = Q.get('poses') ? Q.get('poses').split(',') : poses;
+    for (const p of pl) cell(g, p, 200, 210, +(Q.get('fz') || (Q.has('big') ? 200 : 140)), (ctx, t) => { ctx.fillStyle = '#3a3448'; ctx.fillRect(0, 0, 200, 210); ctx.fillStyle = '#2a2436'; ctx.fillRect(0, 190, 200, 20); drawFigure(ctx, who, 100, 190, 1, { pose: p, t, facing: 1 }); });
   }
 }
 if (show('enemies')) {

@@ -43,7 +43,7 @@ export const CHARS = {
     blurb: 'Heals, revives and cleanses. His bow drops airborne foes and grounds them.',
     base: { hp: 112, mp: 28, str: 11, mag: 10, def: 8, res: 10, spd: 12 },
     growth: { hp: 16, mp: 2.8, str: 1.6, mag: 1.6, def: 1.1, res: 1.4, spd: 0.5 },
-    attack: 'atk_bow', skills: ['hymn', 'cleanse', 'raise', 'pin'], weapon: 'bow_1',
+    attack: 'atk_bow', skills: ['hymn', 'psalm', 'cleanse', 'raise', 'pin'], weapon: 'bow_1',
     resName: 'Gloria', resMove: 'res_lucan', resRule: 'Fills when he heals, and when he lands a critical shot.',
   },
 };

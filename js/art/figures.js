@@ -119,9 +119,8 @@ export function drawFigure(ctx, who, x, y, scale = 1, o = {}) {
   ctx.fillStyle = 'rgba(0,0,0,.28)'; ellipse(ctx, 0, 0, 26 * scale * (L.build || 1), 5 * scale); ctx.fill();
   ctx.scale(scale * f, scale);
   if (pose === 'down') {
-    ctx.translate(-4, -8);
-    ctx.rotate(-Math.PI / 2 + 0.08);
-    ctx.translate(-8, 0);
+    ctx.translate(62, -9);
+    ctx.rotate(-Math.PI / 2 + 0.06);
     body(ctx, L, { lean: 0, bob: 0, head: 0.3, hipX: 0, legs: [[0.1, 0.2], [-0.05, 0.1]], arms: [[0.4, 0.3], [0.1, 0.5]], wep: 0, glow: 0, crouch: 0, cloak: 0.1 }, t, 'down');
   } else {
     body(ctx, L, poseOf(pose, t, L), t, pose);
@@ -131,17 +130,17 @@ export function drawFigure(ctx, who, x, y, scale = 1, o = {}) {
 
 function body(c, L, P, t, pose) {
   const bw = L.build || 1, tall = L.tall || 1;
-  const legL = 37 * tall, shinL = 36 * tall;
+  const legL = 34 * tall, shinL = 33 * tall;
   const hipY = -(legL + shinL) + P.crouch + P.bob * 0.5;
   const hipX = P.hipX;
-  const torsoH = 44 * tall;
+  const torsoH = 42 * tall;
   const lean = P.lean + (L.stoop ? 0.18 : 0);
   const shX = hipX + S(lean) * torsoH, shY = hipY - Co(lean) * torsoH + P.bob * 0.3;
-  const headR = 11.5;
-  const hdX = shX + S(lean + P.head) * 17, hdY = shY - Co(lean + P.head) * 17;
-  const sw = 14 * bw, hw = 10 * bw;
+  const headR = 13.2;
+  const hdX = shX + S(lean + P.head) * 19, hdY = shY - Co(lean + P.head) * 19;
+  const sw = 16.5 * bw, hw = 12 * bw;
   const col = { skin: L.skin, pants: L.pants, boots: L.boots };
-  const legW = 6.2 * Math.min(1.3, bw), armW = 5 * Math.min(1.35, bw);
+  const legW = 6.8 * Math.min(1.3, bw), armW = 5.6 * Math.min(1.35, bw);
   const hollow = L.hollow;
 
   // leg joints
@@ -153,9 +152,9 @@ function body(c, L, P, t, pose) {
   });
   // arm joints (0 = back arm, 1 = front arm)
   const armPts = P.arms.map(([sa, el], i) => {
-    const sx = shX + (i ? 2 : -3) * bw, sy = shY + 3;
-    const [ex, ey] = at(sx, sy, sa, 25 * tall);
-    const [wx, wy] = at(ex, ey, sa + el, 23 * tall);
+    const sx = shX + (i ? 3 : -5) * bw, sy = shY + 4;
+    const [ex, ey] = at(sx, sy, sa, 24 * tall);
+    const [wx, wy] = at(ex, ey, sa + el, 22 * tall);
     return { sx, sy, ex, ey, wx, wy, a: sa + el };
   });
 
@@ -226,7 +225,7 @@ function arm(c, L, p, w, back, P, pose, t) {
   const col = back ? shade(sc, -0.25) : sc;
   limb(c, p.sx, p.sy, p.ex, p.ey, w * 1.2, w, col);
   limb(c, p.ex, p.ey, p.wx, p.wy, w, w * 0.85, col);
-  if (L.armor) { c.fillStyle = back ? shade(L.coat, -0.2) : L.coat; circle(c, p.sx, p.sy + 1, w * 2.1); c.fill(); c.strokeStyle = rgba(L.rim, back ? 0.2 : 0.6); c.lineWidth = 1.2; c.beginPath(); c.arc(p.sx, p.sy + 1, w * 2.1, -2.4, -0.4); c.stroke(); }
+  if (L.armor) { c.fillStyle = back ? shade(L.coat, -0.2) : L.coat; ellipse(c, p.sx, p.sy + 2, w * 1.75, w * 1.5); c.fill(); c.strokeStyle = rgba(L.rim, back ? 0.2 : 0.6); c.lineWidth = 1.2; c.beginPath(); c.ellipse(p.sx, p.sy + 2, w * 1.75, w * 1.5, 0, -2.6, -0.4); c.stroke(); }
   if (L.trim) { c.fillStyle = L.trim; const [cx, cy] = at(p.ex, p.ey, p.a, 17); circle(c, cx, cy, w * 0.95); c.fill(); }
   if (L.bareArms && !back) { c.fillStyle = rgba('#e89a8a', 0.7); const [cx, cy] = at(p.ex, p.ey, p.a, 9); ellipse(c, cx, cy, 3, 5, -p.a); c.fill(); }
   c.fillStyle = back ? shade(L.skin, -0.2) : L.skin;
@@ -294,11 +293,11 @@ function headDraw(c, L, x, y, r, tilt, t, pose) {
   const fwd = 1.5;
   // face/skull
   c.fillStyle = L.skin;
-  shape(c, [T(-r * 0.95, -r * 0.2), T(-r * 0.7, -r * 0.95), T(r * 0.3, -r * 1.05), T(r * 0.95, -r * 0.4), T(r * 1.05 + fwd, r * 0.15), T(r * 0.85, r * 0.75), T(r * 0.3, r * 1.08, L.beard ? 0 : 1), T(-r * 0.5, r * 0.85), T(-r * 0.9, r * 0.4)]); c.fill();
-  // back-of-head shade
-  c.fillStyle = rgba(L.sk2, 0.8); ellipse(c, -r * 0.45, r * 0.15, r * 0.45, r * 0.7); c.fill();
+  shape(c, [T(-r * 0.95, -r * 0.2), T(-r * 0.7, -r * 0.95), T(r * 0.3, -r * 1.05), T(r * 0.95, -r * 0.4), T(r * 1.0 + fwd * 0.5, r * 0.1), T(r * 0.85, r * 0.62), T(r * 0.4, r * 1.04, L.beard ? 0 : 1), T(-r * 0.1, r * 0.95), T(-r * 0.75, r * 0.5)]); c.fill();
+  // far-side / back-of-head shade
+  c.fillStyle = rgba(L.sk2, 0.7); ellipse(c, -r * 0.62, r * 0.1, r * 0.32, r * 0.62); c.fill();
   // ear
-  c.fillStyle = L.sk2; ellipse(c, -r * 0.15, r * 0.1, r * 0.22, r * 0.32); c.fill();
+  c.fillStyle = L.sk2; ellipse(c, -r * 0.48, r * 0.12, r * 0.18, r * 0.28); c.fill();
   // beard
   if (L.beard) {
     c.fillStyle = L.beard === 3 ? L.hair2 : L.hair;
@@ -306,13 +305,32 @@ function headDraw(c, L, x, y, r, tilt, t, pose) {
     else if (L.beard === 5) { shape(c, [T(r * 0.55, r * 0.6), T(r * 0.9, r * 0.62), T(r * 0.7, r * 1.2, 1)]); c.fill(); }
     else { const ln = L.beard === 4 ? 1.1 : L.beard === 2 ? 0.55 : 0.2; shape(c, [T(-r * 0.15, r * 0.05), T(r * 0.2, r * 0.6), T(r * 0.6, r * 0.45), T(r * 1.0, r * 0.55), T(r * 0.85, r * (0.95 + ln)), T(r * 0.3, r * (1.05 + ln * 0.8), 1), T(-r * 0.3, r * 0.7)]); c.fill(); }
   }
-  // eye & brow
+  // 3/4 face: two eyes, brows, nose, mouth
   const blink = ((t + hashStr(L.hair + L.skin) % 50 / 13) % 3.7) < 0.12 || pose === 'down';
-  c.fillStyle = L.eye;
-  if (blink || pose === 'hurt') { c.fillRect(r * 0.42, -r * 0.02, r * 0.38, 1.4); }
-  else { ellipse(c, r * 0.6, -r * 0.02, 1.5, 2.2); c.fill(); if (L.hollow) { glow(c, r * 0.6, 0, 6, '#8ac0ff', 0.8); } }
-  c.fillStyle = L.hair2; c.fillRect(r * 0.38, -r * 0.33, r * 0.48, 1.6);
-  c.fillStyle = rgba(L.sk2, 0.9); c.fillRect(r * 0.75, r * 0.5, r * 0.25, 1.2);
+  const eY = -r * 0.02, e1 = r * 0.12, e2 = r * 0.68;
+  if (blink || pose === 'hurt') {
+    c.strokeStyle = L.eye; c.lineWidth = 1.3; c.lineCap = 'round';
+    for (const ex of [e1, e2]) { c.beginPath(); c.moveTo(ex - 2.2, eY + (pose === 'hurt' ? -0.8 : 0)); c.quadraticCurveTo(ex, eY + 1.5, ex + 2.2, eY + (pose === 'hurt' ? -0.8 : 0)); c.stroke(); }
+  } else {
+    for (const [ex, k] of [[e1, 1], [e2, 0.85]]) {
+      c.fillStyle = '#f4eee8'; ellipse(c, ex, eY, 2.4 * k, 2.1); c.fill();
+      c.fillStyle = L.hollow && ex === e1 ? '#9a9ca4' : L.eye; ellipse(c, ex + 0.6, eY + 0.2, 1.6 * k, 2.0); c.fill();
+      c.fillStyle = '#ffffff'; c.fillRect(ex, eY - 1.2, 0.9, 0.9);
+      c.strokeStyle = '#1a1010'; c.lineWidth = 1; c.beginPath(); c.moveTo(ex - 2.6 * k, eY - 1.2); c.quadraticCurveTo(ex, eY - 2.9, ex + 2.6 * k, eY - 1.6); c.stroke();
+    }
+    if (L.hollow) glow(c, e2, eY, 7, '#8ac0ff', 0.7);
+  }
+  c.fillStyle = L.beard === 4 || L.hairStyle === 'bald' ? L.hair2 : L.hair2;
+  const bh = pose === 'hurt' ? -1 : pose === 'attack' ? 1 : 0;
+  c.save(); c.translate(e1, -r * 0.3); c.rotate(-0.08 - bh * 0.15); c.fillRect(-2.8, -0.9, 5.4, 1.8); c.restore();
+  c.save(); c.translate(e2, -r * 0.3); c.rotate(0.08 + bh * 0.15); c.fillRect(-2.4, -0.9, 4.6, 1.8); c.restore();
+  c.fillStyle = rgba(L.sk2, 0.9); c.beginPath(); c.moveTo(r * 0.45, r * 0.05); c.lineTo(r * 0.55, r * 0.32); c.lineTo(r * 0.36, r * 0.34); c.fill();
+  c.strokeStyle = rgba(mix(L.sk2, '#3a1a1a', 0.4), 0.9); c.lineWidth = 1.1;
+  c.beginPath();
+  if (pose === 'victory' || pose === 'cast') { c.moveTo(r * 0.22, r * 0.55); c.quadraticCurveTo(r * 0.42, r * 0.7, r * 0.6, r * 0.52); }
+  else if (pose === 'hurt' || pose === 'attack') { c.fillStyle = '#4a1c20'; ellipse(c, r * 0.42, r * 0.6, 2.4, pose === 'hurt' ? 1.8 : 1.3); c.fill(); }
+  else { c.moveTo(r * 0.26, r * 0.58); c.lineTo(r * 0.56, r * 0.56); }
+  c.stroke();
   if (L.glasses) { c.strokeStyle = '#c8a050'; c.lineWidth = 1; circle(c, r * 0.62, 0, 3.2); c.stroke(); c.beginPath(); c.moveTo(r * 0.35, -0.5); c.lineTo(-r * 0.2, -1); c.stroke(); }
   if (L.earring) { c.strokeStyle = '#f0c050'; c.lineWidth = 1.2; circle(c, -r * 0.12, r * 0.5, 1.8); c.stroke(); }
   // hair
@@ -478,6 +496,7 @@ const ESIZE = {
 export function enemySize(look) { const s = ESIZE[look] || [110, 140]; return { w: s[0], h: s[1] }; }
 
 let _eb = null;
+const _downAt = new Map();
 function ebuf(w, h) {
   if (!_eb) _eb = makeCanvas(w, h);
   if (!_eb) return null;
@@ -489,11 +508,21 @@ export function drawEnemy(ctx, look, x, y, scale = 1, o = {}) {
   const pose = o.pose || 'idle', t = o.t || 0, f = o.facing === 1 ? 1 : -1;
   const sz = enemySize(look);
   const air = AIR.has(look);
+  if (pose === 'down' && o.fade == null) {
+    // no explicit progress given: time the dissolve from the first frame this enemy was seen down
+    const key = look + '|' + Math.round(x / 8) + '|' + Math.round(y / 8);
+    let rec = _downAt.get(key);
+    if (!rec || t < rec.last || t - rec.last > 0.6) { rec = { t0: t, last: t }; _downAt.set(key, rec); if (_downAt.size > 64) _downAt.delete(_downAt.keys().next().value); }
+    rec.last = t;
+    o = Object.assign({}, o, { fade: clamp((t - rec.t0) / 1.1, 0, 1) });
+  }
+  if (pose === 'down' && o.fade >= 1) return;
   ctx.save();
   ctx.translate(x, y);
   // shadow
   const hov = air ? 18 + S(t * 2) * 6 : 0;
-  ctx.fillStyle = `rgba(0,0,0,${air ? 0.18 : 0.3})`; ellipse(ctx, 0, 0, sz.w * 0.4 * scale * (air ? 0.8 - hov / 120 : 1), 6 * scale); ctx.fill();
+  const shA = pose === 'down' ? 0.3 * (1 - clamp(o.fade ?? 0.5, 0, 1)) : air ? 0.18 : 0.3;
+  ctx.fillStyle = `rgba(0,0,0,${shA})`; ellipse(ctx, 0, 0, sz.w * 0.4 * scale * (air ? 0.8 - hov / 120 : 1), 6 * scale); ctx.fill();
   let dx = 0;
   if (pose === 'attack') { const u = (t % 0.8) / 0.8; dx = S(u * Math.PI) * 26 * (u < 0.5 ? 1 : 1); }
   if (pose === 'hurt') dx = -8 + S(t * 50) * 3;
@@ -502,7 +531,7 @@ export function drawEnemy(ctx, look, x, y, scale = 1, o = {}) {
   if (pose === 'hurt' || pose === 'down') {
     // draw into a buffer so we can tint/dissolve just the enemy
     let sc = 1; try { const m = ctx.getTransform(); sc = Math.min(2, Math.hypot(m.a, m.b)); } catch (e) { /* */ }
-    const W = Math.ceil((sz.w + 80) * sc), H = Math.ceil((sz.h + 80) * sc);
+    const W = Math.ceil((sz.w * 1.5 + 100) * sc), H = Math.ceil((sz.h + 90) * sc);
     const b = ebuf(W, H);
     if (b) {
       const g = b.getContext('2d');

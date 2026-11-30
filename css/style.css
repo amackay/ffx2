@@ -216,7 +216,7 @@ body.portrait .title-menu { width: 380px; }
 @media (hover: hover) and (pointer: fine) {
   .hud-pad, .btn.hud-act { display: none; }
 }
-body.in-battle .road-hud { display: none; }
+body.in-battle .road-hud, body[data-mode="puzzle"] .road-hud, body[data-mode="credits"] .road-hud, body[data-mode="battle"] .road-hud { display: none; }
 .area-banner { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity 1s ease, transform 1s ease; pointer-events: none !important; white-space: nowrap; }
 .area-banner.in { opacity: 1; transform: translateX(-50%) translateY(-6px); }
 .ab-sub { color: var(--gold); font-size: 17px; letter-spacing: .3em; }

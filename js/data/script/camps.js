@@ -294,7 +294,7 @@ export default {
     { say: 'lucan', e: 'wry', t: 'This is *you*.' },
     { nar: 'He sights down an arrow, finds nothing wrong with it, and puts it back.' },
     { say: 'lucan', e: 'neutral', t: 'They took me into the Highchoir at seven. I\'ve sung the Toll\'s office every morning since. All of it, by heart.' },
-    { say: 'lucan', e: 'closed', t: 'Twenty years. Then they sent a lot to Caldmere and it came back with a foundry boy\'s name on it.' },
+    { say: 'lucan', e: 'closed', t: 'Twenty years. Then they sent a lot to Caldmere and it came back with a foundry apprentice\'s name on it.' },
     { say: 'lucan', e: 'wry', t: 'Do you know what that does to a spine? Nothing. That\'s the trouble. It stays exactly this straight.' },
     { choice: [
       { t: '“Teach me the office. I\'ve only read it on a wall.”', aff: { lucan: 1 }, route: 'lucan', set: { lucan_taught: true }, go: 'teach' },

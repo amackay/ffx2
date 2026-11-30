@@ -57,6 +57,8 @@ export function drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
   w = Math.round(w); h = Math.round(h);
   const S = getScene(ctx, id, w, h);
   const env = S.env;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
   if (S.sky) ctx.drawImage(S.sky, 0, 0, w, h);
   for (const P of S.parts) {
     if (P.live) { P.live(ctx, camX, env, t); continue; }
@@ -75,6 +77,7 @@ export function drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
       }
     }
   }
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------- shape helpers (cache-time)
@@ -401,7 +404,7 @@ function liveAurora(cols, yTop, yBot) {
     for (let b = 0; b < cols.length; b++) {
       const y0 = env.gy * yTop + b * 30, y1 = env.gy * yBot;
       const g = ctx.createLinearGradient(0, y0, 0, y1);
-      g.addColorStop(0, rgba(cols[b], 0)); g.addColorStop(0.35, rgba(cols[b], 0.22)); g.addColorStop(1, rgba(cols[b], 0));
+      g.addColorStop(0, rgba(cols[b], 0)); g.addColorStop(0.3, rgba(cols[b], 0.34)); g.addColorStop(1, rgba(cols[b], 0));
       ctx.fillStyle = g;
       ctx.beginPath();
       const N = 24;
@@ -411,7 +414,7 @@ function liveAurora(cols, yTop, yBot) {
       // vertical curtain striations
       for (let i = 0; i < 40; i++) {
         const x = (i * 0.618 * env.w * 1.7 + t * 4 * (b + 1)) % env.w;
-        ctx.fillStyle = rgba(cols[b], 0.05 + 0.05 * Math.sin(t * 0.8 + i));
+        ctx.fillStyle = rgba(cols[b], 0.03 + 0.03 * Math.sin(t * 0.8 + i));
         ctx.fillRect(x, y0 + Math.sin(x * 0.012 + t * 0.25 + b * 2) * 26, 3, (y1 - y0) * 0.6);
       }
     }
@@ -631,7 +634,7 @@ SCENES.caldmere = {
       for (let x = 40; x < TW; x += 110 + R() * 70) {
         const w = 90 + R() * 40, hh = 90 + R() * 60;
         const wall = ['#5b4a5e', '#6a4f56', '#544a63'][Math.floor(R() * 3)];
-        place(x, w, X => house(c, X, env.gy, w, hh, { wall, roof: '#3b2e42', trim: '#3f3244', timber: R() < 0.6, win: '#ffcf8a', lit: 0.45, chimney: true, smoke: 1, smokeCol: '#d8c8c4', gable: R() < 0.5, glowWin: 1 }, R, items));
+        place(x, w, X => house(c, X, env.gy, w, hh, { wall, roof: '#3b2e42', trim: '#3f3244', timber: R() < 0.6, win: '#ffcf8a', lit: 0.28, chimney: true, smoke: 1, smokeCol: '#d8c8c4', gable: R() < 0.5, glowWin: 1 }, R, items));
       }
       // hanging bells on brackets
       for (let x = 150; x < TW; x += 380) {
@@ -873,7 +876,7 @@ SCENES.lanthorn = {
       for (let x = 0; x < TW; x += 60 + R() * 30) {
         const w = 56 + R() * 20, hh = 110 + R() * 120;
         const wall = ['#2e2c58', '#36305a', '#2a3456'][Math.floor(R() * 3)];
-        place(x, w, X => house(c, X, env.gy - 40, w, hh, { wall, roof: '#1c1c3a', trim: '#1c1c3a', win: '#ffcf7a', lit: 0.65, gable: R() < 0.6, arched: 1, glowWin: 1, chimney: R() < 0.3 }, R, items));
+        place(x, w, X => house(c, X, env.gy - 40, w, hh, { wall, roof: '#1c1c3a', trim: '#1c1c3a', win: '#ffcf7a', lit: 0.5, gable: R() < 0.6, arched: 1, glowWin: 1, chimney: R() < 0.3 }, R, items));
       }
       // bridge arches
       for (const bx of [400, 1200]) place(bx, 160, X => {
@@ -996,8 +999,8 @@ SCENES.stair = {
       ridge(c, x => 60 + f(x), env.gy, env.gy + 10, vgrad(c, env.gy - 120, env.gy, '#4a5072', '#2c3050'), '#c8d4f080', 2);
       noPaper(c);
       for (let i = 0; i < 26; i++) { const x = R() * TW, hh = 40 + R() * 50; place(x, 20, X => pine(c, X, env.gy - 60 - f(X) + 8, hh, '#1e2a3c')); }
-      c.fillStyle = '#e8eef8';
-      for (let x = -PAD; x < TW + PAD; x += 6) { const y = env.gy - 60 - f(x); c.fillRect(x, y - 1, 7, 3 + Math.abs(Math.sin(x * 0.2)) * 2); }
+      c.strokeStyle = '#e8eef8'; c.lineWidth = 3.5; c.lineJoin = 'round';
+      c.beginPath(); for (let x = -PAD; x <= TW + PAD * 2; x += 4) { const y = env.gy - 60 - f(x) + 1; x === -PAD ? c.moveTo(x, y) : c.lineTo(x, y); } c.stroke();
       // banner poles
       for (let x = 100; x < TW; x += 400) {
         place(x, 10, X => { c.fillStyle = '#2a2430'; c.fillRect(X - 2, env.gy - 190, 4, 190); c.fillRect(X + 258, env.gy - 160, 4, 160); });
@@ -1023,7 +1026,7 @@ SCENES.highchoir = {
     softClouds(c, env, R, 10, env.gy * 0.3, env.gy * 0.6, '#ffe2d0', 0.3);
   },
   layers: env => [
-    { p: 0.03, top: 220, draw(c, env, R) {
+    { p: 0.03, top: 340, draw(c, env, R) {
       const f = peaks(R, [[2, 120], [5, 50]]);
       paper(c, 10, 0.15);
       ridge(c, x => f(x) + 20, env.gy - 70, env.gy, vgrad(c, env.gy - 220, env.gy - 60, '#b8a8d0', '#e8c8d0'), '#fff4e8');
@@ -1149,8 +1152,11 @@ SCENES.mouth = {
       for (const X0 of [800]) place(X0, 800, X => {
         const b = env.gy - 20, top = Math.max(40, env.gy - 540);
         c.fillStyle = vgrad(c, top, b, '#141a26', '#22283a');
-        c.beginPath(); c.moveTo(X - 800, b); c.lineTo(X - 800, top); c.lineTo(X - 300, top + 60); c.lineTo(X - 160, top + 180); c.lineTo(X - 110, b); c.fill();
-        c.beginPath(); c.moveTo(X + 800, b); c.lineTo(X + 800, top - 20); c.lineTo(X + 320, top + 40); c.lineTo(X + 170, top + 200); c.lineTo(X + 110, b); c.fill();
+        const cliff = (s0, pts) => { c.beginPath(); c.moveTo(X + s0 * 800, b); let px = null;
+          for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; for (let k = 0; k <= 8; k++) { const u = k / 8; c.lineTo(X + s0 * (x0 + (x1 - x0) * u), top + y0 + (y1 - y0) * u + (k % 8 ? (R() - 0.5) * 26 : 0)); } }
+          c.lineTo(X + s0 * 110, b); c.fill(); void px; };
+        cliff(-1, [[800, 40], [620, 0], [450, 50], [300, 60], [220, 140], [160, 180]]);
+        cliff(1, [[800, 10], [640, 30], [480, -10], [320, 40], [230, 120], [170, 200]]);
         // colossal arch between them
         c.fillStyle = '#1a1e2c';
         c.beginPath(); c.moveTo(X - 160, b); c.lineTo(X - 150, b - 260); c.quadraticCurveTo(X, b - 400, X + 150, b - 260); c.lineTo(X + 160, b); c.lineTo(X + 110, b); c.lineTo(X + 100, b - 240); c.quadraticCurveTo(X, b - 330, X - 100, b - 240); c.lineTo(X - 110, b); c.fill();

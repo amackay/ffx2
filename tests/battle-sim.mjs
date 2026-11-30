@@ -12,6 +12,7 @@ import { ENCOUNTERS, BATTLE_ORDER } from '../js/data/encounters.js';
 
 const SEEDS = +(process.argv.find(a => /^\d+$/.test(a)) || 50);
 const VERBOSE = process.argv.includes('--verbose');
+const NOSPEND = process.argv.includes('--nospend'); // models a player who never opens the Carillon
 const JOINS = { 1: 'jas', 2: 'ilyas', 3: 'lucan' };
 const PEALS = { boss_fenwarden: 'peal_ember', boss_index: 'peal_rime', boss_choirkite: 'peal_gale', boss_nameless: 'peal_true', boss_ossian: 'peal_open' };
 const CHESTS = { 1: { tonic: 3 }, 2: { tonic: 3 }, 3: { tonic: 2 }, 4: { tonic: 2 }, 5: { tonic: 3 } };
@@ -48,7 +49,7 @@ export function runCampaign(seed, { route = null, log = null } = {}) {
     }
     // camps sit before the third regular fight of each chapter; bosses start whole (engine rule)
     if (/_3$/.test(encId)) fullHeal(G);
-    autoSpend(G);
+    if (!NOSPEND) autoSpend(G);
     let tries = 0, f;
     const snap = JSON.stringify(G);
     for (;;) {
