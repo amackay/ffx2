@@ -93,7 +93,8 @@ export async function runBattle(encId, opts = {}) {
           boss: !!opts.boss || /^boss_/.test(encId), canLose: !!opts.lose, favour,
         });
       } catch (e) {
-        console.error('[battle] runBattle threw', e);
+        console.error('[battle] runBattle threw', e && e.stack ? e.stack : e);
+        S.battleErrorDetail = String((e && e.stack) || e); window.__lastBattleError = S.battleErrorDetail;
         result = 'error';
       }
       bl.remove();

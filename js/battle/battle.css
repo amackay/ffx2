@@ -276,3 +276,6 @@
 .bt-chipwarn { position: absolute; right: 1px; top: 0; font-size: max(14px, var(--mf, 0px)); color: #ffd27a; text-shadow: 0 0 4px #000, 0 0 2px #000; }
 .bt-fchip.warn { border-color: #ff9d5c; }
 .bt-plate .bt-warnline { white-space: normal; }
+/* desktop: the hint is its own strip at the top of the bottom panel (never over the field or the info card) */
+.bt-root:not(.portrait):not(.mini) .bt-hintbar { position: static; width: auto; flex: 1 1 100%; order: -1; flex-direction: row; align-items: center; overflow: visible; }
+.bt-root:not(.portrait):not(.mini) .bt-hintbar .bt-x { align-self: center; }

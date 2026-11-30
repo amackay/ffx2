@@ -4,6 +4,7 @@ import { S, Jump } from '../core/game.js';
 import { D, audio, loadData } from '../core/deps.js';
 import { el, html, button, layer, portraitCanvas, toast, escapeHtml, markup, bellIcon, HEART, guardLayer, navHandler } from './dom.js';
 import { pushHandler } from '../core/input.js';
+import { TOUCH } from '../core/view.js';
 import { NAMES } from './dialogue.js';
 
 export const CHAPTERS = ['Prologue', 'Chapter One', 'Chapter Two', 'Chapter Three', 'Chapter Four', 'Chapter Five'];
@@ -30,6 +31,7 @@ export function openMenu(startTab = 'party') {
     close.setAttribute('aria-label', 'Close menu');
     const foot = el('div', 'menu-foot');
     shell.append(nav, body, close);
+    if (!TOUCH) shell.append(el('span', 'esc-hint menu-esc', 'Esc to close'));
     lay.append(shell);
     const ready = guardLayer(lay);
     let tab = startTab;
@@ -54,10 +56,17 @@ export function openMenu(startTab = 'party') {
     const order = TABS.map(t => t[0]);
     const pop = pushHandler(a => {
       if (document.querySelector('.sub-modal')) return false;
-      if (a === 'menu' || a === 'cancel') { if (ready()) done(); return true; }
-      if (a === 'confirm') { if (ready() && document.activeElement && body.contains(document.activeElement)) document.activeElement.click(); return true; }
-      if (a === 'right' || a === 'down') { if (a === 'right' || document.activeElement === document.body) { show(order[(order.indexOf(tab) + 1) % order.length]); return true; } }
-      if (a === 'left' || a === 'up') { if (a === 'left' || document.activeElement === document.body) { show(order[(order.indexOf(tab) + order.length - 1) % order.length]); return true; } }
+      if (a === 'menu' || a === 'cancel') { done(); return true; }
+      if (a === 'confirm') { if (ready() && document.activeElement && shell.contains(document.activeElement)) document.activeElement.click(); return true; }
+      // left/right: tabs · up/down: every button on the page and then Close (wrapping) · Enter acts · Esc closes
+      if (a === 'right') { show(order[(order.indexOf(tab) + 1) % order.length]); return true; }
+      if (a === 'left') { show(order[(order.indexOf(tab) + order.length - 1) % order.length]); return true; }
+      if (a === 'up' || a === 'down') {
+        const all = [...body.querySelectorAll('button:not(:disabled)'), close].filter(b => b.offsetParent !== null);
+        let i = all.indexOf(document.activeElement);
+        i = i < 0 ? (a === 'down' ? 0 : all.length - 1) : (i + (a === 'down' ? 1 : -1) + all.length) % all.length;
+        all[i].focus({ preventScroll: false }); return true;
+      }
       return 'block';
     });
     lay.addEventListener('click', e => { if (e.target === lay) done(); });

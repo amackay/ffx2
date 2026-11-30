@@ -136,7 +136,7 @@ export async function runBattle(encId, ctx = {}) {
     layout = { W, H, portrait, feetY, topH, s, mini: !portrait && H <= 460 };
     root.classList.toggle('mini', layout.mini);
   }
-  const esize = look => { try { const z = A.enemySize ? A.enemySize(look) : null; if (z && z.w > 0 && z.h > 0 && isFinite(z.w) && isFinite(z.h)) return z; } catch (e) { /* */ } return { w: 120, h: 140 }; };
+  function esize(look) { try { const z = A.enemySize ? A.enemySize(look) : null; if (z && z.w > 0 && z.h > 0 && isFinite(z.w) && isFinite(z.h)) return z; } catch (e) { /* */ } return { w: 120, h: 140 }; }
   const unitBox = u => {
     const v = vis[u.uid];
     if (u.side === 'hero') { const h = 150 * v.scale, w = 70 * v.scale; return { x: v.x - w / 2, y: v.y - h, w, h }; }
@@ -315,7 +315,7 @@ export async function runBattle(encId, ctx = {}) {
     }
     return out;
   }
-  const warnText = w => `⚠ ${w.name} — ${w.heroTurns == null ? 'soon' : w.heroTurns === 0 ? 'lands next!' : `lands in ${w.heroTurns} turn${w.heroTurns === 1 ? '' : 's'}`}`;
+  function warnText(w) { return `⚠ ${w.name} — ${w.heroTurns == null ? 'soon' : w.heroTurns === 0 ? 'lands next!' : `lands in ${w.heroTurns} turn${w.heroTurns === 1 ? '' : 's'}`}`; }
   function refreshPlates() {
     refreshFoebar();
     const tgMap = telegraphs();
@@ -330,7 +330,7 @@ export async function runBattle(encId, ctx = {}) {
       const weak = u.weak.map(e => `<span class="bt-weak" data-tip="weak:${e}" title="Weak to ${ELEM_INFO[e].name}" style="color:${ELEM_INFO[e].color}">${ELEM_INFO[e].icon}</span>`).join('');
       const st = Object.keys(u.st).filter(s => STATUS_INFO[s] && u.st[s] > 0 && !STATUS_INFO[s].exposure).map(s => `<span class="bt-st ${STATUS_INFO[s].bad ? 'bad' : ''}" data-tip="st:${s}" title="${STATUS_INFO[s].name}">${STATUS_INFO[s].icon}</span>`).join('');
       const html = (tgMap[u.uid] ? `<span class="bt-warnline">${esc(warnText(tgMap[u.uid]))}</span>` : '') + tags + (weak ? `<span class="bt-weakgrp" data-tip="weaklist" title="Weak to">${weak}</span>` : '') + st;
-      const tg = pl.p.querySelector('.bt-ptags'); if (tg.dataset.h !== html) { tg.innerHTML = html; tg.dataset.h = html; }
+      const ptags = pl.p.querySelector('.bt-ptags'); if (ptags.dataset.h !== html) { ptags.innerHTML = html; ptags.dataset.h = html; }
     }
   }
   root.addEventListener('click', e => {
@@ -595,10 +595,16 @@ export async function runBattle(encId, ctx = {}) {
     targetSel = { valid, all, cursor: def, done: tgt => finish({ ...action, target: tgt === 'all' ? 'all' : tgt }), action };
     pushMenu('target', { targetType, all });
   }
+  // Default foe: the one this skill is the right answer for (the ✓ line), then the most damage, then lowest HP.
   function bestFoe(u, action) {
     const sk = action.type === 'item' ? null : b.skillOf(u, action); if (!sk) return null;
-    let best = null, bv = -1;
-    for (const f of b.livingFoes()) { const v = b.expect(u, f, sk).dmg; if (v > bv) { bv = v; best = f.uid; } }
+    const GOOD = ['pierce', 'cracked', 'downed', 'tone', 'sure', 'weak'];
+    let best = null, bk = null;
+    for (const f of b.livingFoes()) {
+      const r = b.expect(u, f, sk); const good = r.notes.some(n => GOOD.includes(n)) ? 1 : 0;
+      const key = [good, Math.round(r.dmg / 5), -f.hp / f.mhp];
+      if (!bk || key[0] > bk[0] || (key[0] === bk[0] && (key[1] > bk[1] || (key[1] === bk[1] && key[2] > bk[2])))) { bk = key; best = f.uid; }
+    }
     return best;
   }
   // Sensible default ally: cleanse → the afflicted (the Unnamed first); buffs → someone without it; heals → lowest HP%.
@@ -842,14 +848,14 @@ export async function runBattle(encId, ctx = {}) {
         ${stilledN ? `<p class="bt-rnote">${stilledN === 1 ? 'One of the forgotten was' : `${stilledN} of the forgotten were`} stilled — gently, and not for ever.</p>` : ''}<div class="bt-rgrid"><div><span>XP</span><b>${out.xp}</b></div><div><span>Coin</span><b>${out.coin}</b></div>${out.chimes ? `<div><span>Chimes</span><b>+${out.chimes}</b></div>` : ''}</div>
         ${items ? `<ul class="bt-ritems">${items}</ul>` : ''}
         <div class="bt-rmen">${(G.party || []).map(id => { const c = G.chars[id]; if (!c) return ''; return `<div class="bt-rman ${ups[id] ? 'up' : ''}"><img src="${portrait(id, 48)}" alt=""><b>${esc(CHARS[id].name)}</b><span>Lv ${c.lv}${ups[id] ? ' ▲' : ''}</span>${ups[id] ? '<em>Level up! +Chime</em>' : ''}</div>`; }).join('')}</div>
-        ${canSpend() ? '<p class="bt-rnote">Unspent Chimes: ring new bells on the Carillon (menu) — or let the bells choose.</p><button class="bt-cbtn bt-rspend">Let the bells choose</button>' : ''}
+        ${canSpend() ? '<p class="bt-rnote chimes">Unspent Chimes: ring new bells on the Carillon (menu) — or let the bells choose.</p><button class="bt-cbtn bt-rspend">Let the bells choose</button>' : ''}
         <button class="bt-cbtn glow bt-rgo">Continue</button></div>`;
       root.append(box);
       if (out.ups.length) sfx('levelup');
       const done = () => { resultsKey = null; box.remove(); resolve(); };
       box.querySelector('.bt-rgo').onclick = done;
       const sp = box.querySelector('.bt-rspend');
-      if (sp) sp.onclick = e => { e.stopPropagation(); const n = autoSpend(G); sfx(n ? 'bell' : 'cancel'); sp.disabled = true; sp.textContent = n ? `${n} bell${n === 1 ? '' : 's'} rung` : 'Nothing to ring yet'; };
+      if (sp) sp.onclick = e => { e.stopPropagation(); const n = autoSpend(G); sfx(n ? 'bell' : 'cancel'); sp.disabled = true; sp.textContent = n ? `${n} bell${n === 1 ? '' : 's'} rung` : 'Nothing to ring yet'; const note = box.querySelector('.bt-rnote.chimes'); if (note && !canSpend()) note.remove(); };
       resultsKey = done;
       if (settings.auto || FAST) later(() => { if (resultsKey === done) done(); }, FAST ? 20 : 2600);
       setTimeout(() => box.querySelector('.bt-rgo').focus(), 50);

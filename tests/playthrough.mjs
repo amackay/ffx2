@@ -73,7 +73,7 @@ export function installDriver(route) {
         if (!T.G.flags.names_all) return { status: 'fail', msg: 'credits reached without names_all (found ' + [1,2,3,4,5,6,7,8,9].filter(n => T.G.flags['name_' + n]).join(',') + ')' };
         return { status: 'ended' };
       }
-      if (s.battleError) return { status: 'fail', msg: `battle module threw in ${T.battle().enc}` };
+      if (s.battleError) return { status: 'fail', msg: `battle module threw in ${T.battle().enc}: ${window.__lastBattleError || '(no detail)'}` };
       if (s.gameover) {
         // a defeat is logged, then retried through the real menu (taking the bells' favour when offered);
         // the same fight lost three times fails the run

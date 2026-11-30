@@ -19,7 +19,7 @@ export default {
     { say: 'hal', e: 'neutral', t: 'And we\'re paying.' },
     { say: 'jas', e: 'grin', t: 'Then I\'m the best guide in the Marrow. Isn\'t this nice. We\'re all getting along.' },
     { nar: 'He tips the hat back and sits up, slowly, so you can both appreciate the process.' },
-    { say: 'jas', e: 'wry', t: 'Oh. You\'re the Toll. You\'ve got the look. Like a lamb that\'s read ahead.' },
+    { say: 'jas', e: 'wry', t: 'Oh. You\'re the Toll. You\'ve got the look. Like a man who\'s read the last page and is being polite about it.' },
     { say: 'jas', e: 'grin', t: 'And you\'re the Warden. Look at you. Built like a church door. I could climb you and see clear to the shrine.' },
     { say: 'hal', e: 'neutral', t: 'You couldn\'t. The fog\'s thicker up there.' },
     { say: 'jas', e: 'surprised', t: '…' },

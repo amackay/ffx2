@@ -626,3 +626,11 @@ body.portrait .choices { margin-top: 70px; }
    off-screen after a rotation) */
 .modal { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); align-items: center; justify-items: center; }
 .modal > .panel { max-height: calc(100% - 16px); }
+
+.esc-hint { font-size: 13px; color: var(--muted); font-variant: small-caps; letter-spacing: .08em; }
+.head-r { display: flex; align-items: center; gap: 12px; }
+.menu-esc { position: absolute; top: 26px; right: 70px; }
+/* scroll cue: a soft fade at the bottom of lists that have more below */
+.scroll-cue { -webkit-mask-image: linear-gradient(#000 calc(100% - 46px), transparent); mask-image: linear-gradient(#000 calc(100% - 46px), transparent); }
+/* title subtitle stays legible over the tower */
+.logo-sub { text-shadow: 0 0 10px rgba(8,8,22,.95), 0 0 3px rgba(8,8,22,.9), 0 1px 2px #000; }
