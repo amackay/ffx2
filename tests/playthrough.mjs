@@ -118,7 +118,7 @@ function installDriver(route) {
           if (r || performance.now() > until) {
             const logs = D.logs.splice(0);
             resolve({ status: r ? r.status : 'running', msg: r && r.msg, stats: D.stats, logs });
-          } else setTimeout(tick, 4);
+          } else setTimeout(tick, 8);
         };
         tick();
       });
@@ -133,7 +133,7 @@ async function main() {
   const srv = await serve();
   const port = srv.address().port;
   const browser = await chromium.launch({ headless: !HEADED });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   const errors = [];
   page.on('console', m => {
     if (m.type() !== 'error') return;

@@ -17,14 +17,15 @@ import { anyBuyable } from './ui/menu.js';
 layout();
 
 // ---------- main loop ----------
-let last = performance.now();
+let last = performance.now(), frameN = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   S.t += dt;
   if (document.body.dataset.mode !== S.mode) document.body.dataset.mode = S.mode;
   if (S.mode !== 'title' && S.mode !== 'credits' && S.mode !== 'boot') G.playMs = (G.playMs || 0) + dt * 1000;
   try { if (S.update) S.update(dt); } catch (e) { console.error(e); S.update = null; }
-  if (S.mode !== 'battle' && S.draw) {
+  // ?fast=1 (tests): paint every 3rd frame only; logic still runs every frame
+  if (S.mode !== 'battle' && S.draw && (!FAST || (++frameN % 3 === 0))) {
     resetTransform();
     try { S.draw(ctx, view.W, view.H, S.t, dt); } catch (e) { console.error('[draw]', e); S.draw = null; }
   }

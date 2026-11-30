@@ -20,7 +20,7 @@
 <header>
   <b>Art gallery</b>
   <a href="?sec=backdrops">backdrops</a><a href="?sec=portraits">portraits</a><a href="?sec=heroes">hero portraits</a>
-  <a href="?sec=figures">figures</a><a href="?sec=enemies">enemies</a><a href="?sec=props">props</a><a href="?sec=fx">fx</a><a href="?">all</a>
+  <a href="?sec=figures">figures</a><a href="?sec=enemies">enemies</a><a href="?sec=props">props</a><a href="?sec=fx">fx</a><a href="?sec=state">state check</a><a href="?">all</a>
   <span id="info" style="color:var(--mute)"></span>
 </header>
 <main id="main"></main>
@@ -111,6 +111,35 @@ if (show('fx')) {
     const k = kinds[i++ % kinds.length], x = 80 + (i % 6) * 150, y = 120 + (i % 2) * 160;
     spawnFx(k, x, y, k === 'number' ? { text: String(100 + i * 37), color: '#fff', crit: i % 3 === 0 } : { color: '#ffd27a', color2: '#7ad0ff' });
   }, Q.has('fxfast') ? 60 : 300);
+}
+
+// ---- ctx state hygiene: every public draw must leave transform/clip/alpha/composite as found
+if (show('state')) {
+  const g = section('Canvas state check');
+  const pre = document.createElement('pre'); pre.style.cssText = 'padding:0 16px;white-space:pre-wrap'; main.appendChild(pre);
+  const c = document.createElement('canvas'); c.width = 400; c.height = 400; const x = c.getContext('2d', { willReadFrequently: true });
+  const fails = [];
+  const check = (label, fn) => {
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, 400, 400);
+    x.save(); x.translate(3, 5);
+    try { fn(x); } catch (e) { fails.push(label + ': threw ' + e); }
+    const m = x.getTransform();
+    if (Math.abs(m.e - 3) > 1e-6 || Math.abs(m.f - 5) > 1e-6 || Math.abs(m.a - 1) > 1e-6) fails.push(label + ': transform leaked');
+    if (x.globalAlpha !== 1) fails.push(label + ': alpha leaked');
+    if (x.globalCompositeOperation !== 'source-over') fails.push(label + ': composite leaked');
+    x.fillStyle = '#ff00ff'; x.fillRect(390 - 3, 390 - 5, 6, 6); // sentinel outside every box
+    const d = x.getImageData(391, 391, 1, 1).data;
+    if (!(d[0] > 240 && d[1] < 15 && d[2] > 240 && d[3] > 240)) fails.push(label + ': clip/state leaked (sentinel not drawn)');
+    x.restore();
+  };
+  for (const id of PORTRAIT_IDS) for (const e of PT) check(`portrait ${id}/${e}`, x => drawPortrait(x, id, e, 10, 10, 150, { t: 1.3, flip: e === 'wry' }));
+  for (const id of [...HEROES, 'tam', 'ossian', 'edric', 'monk', 'guard']) for (const p of POSES) check(`figure ${id}/${p}`, x => drawFigure(x, id, 100, 200, 1, { pose: p, t: 0.7, facing: -1 }));
+  for (const look of ENEMIES) for (const p of ['idle', 'attack', 'hurt', 'down']) check(`enemy ${look}/${p}`, x => drawEnemy(x, look, 150, 300, 0.8, { pose: p, t: 0.4, facing: -1, fade: p === 'down' ? 0.5 : undefined }));
+  for (const k of PROPS) check(`prop ${k}`, x => drawProp(x, k, 100, 200, 1, 0.5, { swing: 1, glow: 1 }));
+  for (const id of BACKDROP_IDS) check(`backdrop ${id}`, x => drawBackdrop(x, id, 120, 300, 300, 1.5));
+  check('fx all', x => { for (const k of ['slash', 'hit', 'flame', 'frost', 'storm', 'tone', 'heal', 'peal', 'hush', 'sparkle', 'number', 'duet']) spawnFx(k, 100, 100, { text: '12' }); updateFx(0.1); drawFx(x); });
+  pre.textContent = fails.length ? 'FAIL\n' + fails.join('\n') : 'PASS: all draw calls leave ctx state as found';
+  window.__stateCheck = fails;
 }
 document.getElementById('info').textContent = `dpr ${dpr}`;
 let t0 = performance.now(), lastT = 0;
