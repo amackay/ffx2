@@ -36,6 +36,20 @@ const LOOK = {
   innkeep: { skin: '#efbc9c', sk2: '#c98e74', hair: '#c8642e', hair2: '#8a3c1a', hairStyle: 'crop', beard: 3, eye: '#1a1410', build: 1.3, belly: 1,
     shirt: '#f0e6d4', coat: '#b87a4a', coat2: '#8a5a34', apron: 1, apronCol: '#ece4d4', coatLen: 0.5, pants: '#5a4030', boots: '#3a2a1e', belt: '#5a3a20', rim: '#ffd8a0' },
 };
+Object.assign(LOOK, {
+  elder2: { skin: '#7a4c32', sk2: '#57321f', hair: '#ebe6dc', hair2: '#b0aaa0', hairStyle: 'crop', beard: 2, eye: '#1a1410', tall: 0.97, stoop: 1,
+    shirt: '#3a2e3a', coat: '#3a2e3a', coat2: '#281e28', robe: 1, coatLen: 1, scarf: '#c08a3a', pants: '#281e28', boots: '#3a2a1e', belt: '#c08a3a', weapon: 'staff', rim: '#ffe8c8' },
+  monk2: { skin: '#f0d2ba', sk2: '#c8a08a', hair: '#3a3036', hair2: '#1e181c', hairStyle: 'shaved', hood: '#4a586e', eye: '#1a2a22', build: 0.98, stubble: 1,
+    shirt: '#4a586e', coat: '#4a586e', coat2: '#323e52', robe: 1, coatLen: 1, pants: '#323e52', boots: '#2a2a30', belt: '#c8b080', rim: '#d8e4ff' },
+  scholar2: { skin: '#6a4430', sk2: '#4a2c1e', hair: '#9a948c', hair2: '#6a645c', hairStyle: 'bald', beard: 2, eye: '#1a1410', build: 1.08,
+    shirt: '#e8dcc0', coat: '#2e6a6a', coat2: '#1e4a4c', robe: 1, coatLen: 0.95, stole: '#c8a050', pants: '#1e4a4c', boots: '#2a1a14', belt: '#c8a050', weapon: 'book', rim: '#d8f0e8' },
+  bargeman2: { skin: '#e9b896', sk2: '#c0866a', hair: '#b8562a', hair2: '#7a3418', hairStyle: 'cap', cap: '#b8342c', beard: 2, eye: '#1a2a32', build: 1.3, tall: 1.02,
+    shirt: '#4a5a3a', coat: '#4a5a3a', coat2: '#33402a', coatLen: 0.25, pants: '#3a3a44', boots: '#2a2018', belt: '#5a3a1e', weapon: 'pole', rim: '#d8e8c8' },
+  guard2: { skin: '#c48c6a', sk2: '#98624a', hair: '#9a948e', hair2: '#6a645e', hairStyle: 'crop', beard: 3, eye: '#1a1410', build: 1.18, tall: 1.03,
+    shirt: '#4a4a56', coat: '#7a8496', coat2: '#5a6476', armor: 1, cloak: '#8a3a34', cloak2: '#6a2a26', coatLen: 0.4, pants: '#34343e', boots: '#3a3a44', belt: '#3a2a20', weapon: 'spear', accent: '#c8a050', rim: '#c8d8ff' },
+  innkeep2: { skin: '#c99c72', sk2: '#9e7050', hair: '#1c1614', hair2: '#0a0808', hairStyle: 'swept', beard: 3, eye: '#1a1410', build: 0.88, tall: 1.06,
+    shirt: '#f0ebe0', coat: '#6a2232', coat2: '#4a1824', vest: 1, coatLen: 0.1, pants: '#2a2228', boots: '#1a1414', belt: '#2a1a14', rim: '#ffd8b0' },
+});
 LOOK.orrin.apronCol = null;
 
 // ------------------------------------------------------------------ rig helpers

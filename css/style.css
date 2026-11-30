@@ -477,3 +477,5 @@ body.compact .who-ch { font-size: 16px; }
 .pz-dot.on { background: var(--gold-hi); box-shadow: 0 0 8px rgba(243,207,134,.7); }
 .pz-n { font-size: 14px; color: var(--parch-dim); margin-left: 4px; }
 body.compact .pz-k, body.compact .pz-n { font-size: 15px; }
+body[data-mode="scene"] .road-hud, body[data-mode="menu"] .road-hud .road-prompt { opacity: 0; pointer-events: none !important; }
+body[data-mode="scene"] .road-hud * { pointer-events: none !important; }

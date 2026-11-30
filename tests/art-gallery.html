@@ -79,7 +79,7 @@ if (show('portraits') || show('heroes')) {
   }
 }
 if (show('figures')) {
-  const ids = ONLY || [...HEROES, 'tam', 'ossian', 'edric', 'monk', 'bargeman', 'elder', 'guard', 'scholar', 'innkeep'];
+  const ids = ONLY || [...HEROES, 'tam', 'ossian', 'edric', 'monk', 'bargeman', 'elder', 'guard', 'scholar', 'innkeep', 'elder2', 'monk2', 'scholar2', 'bargeman2', 'guard2', 'innkeep2'];
   for (const who of ids) {
     const g = section('Figure: ' + who);
     const poses = HEROES.includes(who) ? POSES : ['idle', 'walk'];
