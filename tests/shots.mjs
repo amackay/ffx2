@@ -96,6 +96,7 @@ function installMoments(route) {
     // a lost fight is retried through the real game-over menu (we are here to look, not to test balance)
     if (s.gameover) {
       D.retries = (D.retries || 0) + 1;
+      if (D.retries === 1) console.warn('[shots] lost ' + bat().enc + ': ' + JSON.stringify(Object.fromEntries(T.G.party.map(id => { const c = T.G.chars[id]; return [id, { lv: c.lv, hp: c.hp, mp: c.mp, ch: c.chimes, nodes: (c.nodes || []).length, w: c.weapon }]; }))) + ' inv ' + JSON.stringify(T.G.inv));
       if (D.retries > 5) return { status: 'fail', msg: 'lost the same fight 5 times: ' + bat().enc };
       const b = [...document.querySelectorAll('.gameover button')].find(x => /Retry/.test(x.textContent));
       if (b) {
@@ -155,7 +156,7 @@ async function main() {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); if (m.type() === 'warning' && m.text().startsWith('[shots]')) console.log(m.text()); });
   let n = 0;
   const shot = async label => {
     n++;
