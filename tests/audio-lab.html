@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audio Lab — Seven Bells North</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 16px; background: #0d1020; color: #e8dcc0; font: 15px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 1.3rem; margin: 0 0 .5rem; } h2 { font-size: 1rem; margin: 1.2rem 0 .4rem; color: #d8a85b; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { background: #1b2140; color: #e8dcc0; border: 1px solid #3a4270; border-radius: 6px; padding: 8px 12px; font: inherit; cursor: pointer; }
+  button.on { background: #d8a85b; color: #0d1020; }
+  label { display: inline-flex; gap: 6px; align-items: center; margin-right: 16px; }
+  #stat { font: 12px/1.4 ui-monospace, monospace; white-space: pre; color: #9aa3c7; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<h1>Seven Bells North — audio lab</h1>
+<p>Click anything to start audio. Tracks crossfade (fade 1.5 s).</p>
+<div>
+  <label>music <input id="vm" type="range" min="0" max="1" step="0.01" value="1"></label>
+  <label>sfx <input id="vs" type="range" min="0" max="1" step="0.01" value="1"></label>
+  <label>hush <input id="vh" type="range" min="0" max="1" step="0.01" value="0"></label>
+</div>
+<h2>Tracks</h2><div class="row" id="tracks"></div>
+<h2>Seven bells (bellNote 0–6)</h2><div class="row" id="bells"></div>
+<h2>Sfx</h2><div class="row" id="sfx"></div>
+<div id="stat"></div>
+<script type="module">
+import { audio, audioDev } from '../js/audio/audio.js';
+import { createMixer, Player, compile } from '../js/audio/engine.js';
+import { SFX } from '../js/audio/sfx.js';
+import { stats } from '../js/audio/voices.js';
+
+const $ = (id) => document.getElementById(id);
+const btn = (parent, label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { audio.init(); fn(b); }; parent.appendChild(b); return b; };
+const tb = [];
+btn($('tracks'), '(silence)', () => { audio.music(null, { fade: 1.5 }); tb.forEach((x) => x.classList.remove('on')); });
+for (const id of Object.keys(audioDev.tracks)) tb.push(btn($('tracks'), id, (b) => { audio.music(id, { fade: 1.5 }); tb.forEach((x) => x.classList.toggle('on', x === b)); }));
+for (let i = 0; i < 7; i++) btn($('bells'), 'bell ' + (i + 1), () => audio.bellNote(i));
+for (const id of audioDev.sfxIds) btn($('sfx'), id, () => audio.sfx(id));
+$('vm').oninput = (e) => audio.setVolumes({ music: +e.target.value });
+$('vs').oninput = (e) => audio.setVolumes({ sfx: +e.target.value });
+$('vh').oninput = (e) => audio.hush(+e.target.value);
+setInterval(() => {
+  const p = audioDev.player;
+  $('stat').textContent = `ctx ${audioDev.ctx ? audioDev.ctx.state + ' t=' + audioDev.ctx.currentTime.toFixed(1) : '-'}  track ${audioDev.current}  ` +
+    `beat ${p ? p.beat.toFixed(1) : '-'} loops ${p ? p.loops : '-'}\nactive notes ${stats.active}  peak ${stats.peak}  total ${stats.total}`;
+}, 250);
+
+// ---- offline analysis hooks (used by the headless checks)
+function analyze(buf, from = 0) {
+  let peak = 0, sum = 0, n = 0, nan = 0, clipped = 0;
+  const win = Math.floor(buf.sampleRate * 0.5), wins = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = Math.floor(from * buf.sampleRate); i < d.length; i++) {
+      const x = d[i];
+      if (!Number.isFinite(x)) { nan++; continue; }
+      const a = Math.abs(x); if (a > peak) peak = a; if (a > 0.98) clipped++;
+      sum += x * x; n++;
+      if (c === 0) { const w = Math.floor(i / win); wins[w] = (wins[w] || 0) + x * x; }
+    }
+  }
+  const wr = wins.map((s) => Math.sqrt(s / win));
+  return { rms: Math.sqrt(sum / Math.max(1, n)), peak, nan, clipped, minWinRms: Math.min(...wr.filter((x) => x !== undefined)), maxWinRms: Math.max(...wr) };
+}
+async function renderTrack(id, secs = 20, startBeat = 0, solo = -1) {
+  stats.active = 0; stats.peak = 0;
+  const ctx = new OfflineAudioContext(2, Math.floor(44100 * secs), 44100);
+  const mix = createMixer(ctx);
+  const def = audioDev.tracks[id];
+  const c = compile(def);
+  const p = new Player(ctx, mix, def, 0.05 - startBeat * c.spb, 0);
+  if (solo >= 0) p.nodes.forEach((nd, i) => { if (i !== solo) for (const g of nd.slice(0, 3)) if (g) g.gain.value = 0; });
+  const t0 = performance.now();
+  stats.total = 0;
+  p.pump(0.4);
+  for (let t = 0.25; t < secs; t += 0.25) ctx.suspend(t).then(() => { p.pump(t + 0.4); ctx.resume(); });
+  const buf = await ctx.startRendering();
+  return { id, ...analyze(buf, 0.1), loops: p.loops, cpuMs: Math.round(performance.now() - t0), notes: stats.total };
+}
+async function renderSfx(id, secs = 3) {
+  const ctx = new OfflineAudioContext(2, Math.floor(44100 * secs), 44100);
+  const mix = createMixer(ctx);
+  SFX[id](ctx, [mix.sfxIn], [mix.sfxIn, mix.sfxRevIn], 0.02);
+  const buf = await ctx.startRendering();
+  return { id, ...analyze(buf) };
+}
+window.lab = { renderTrack, renderSfx, analyze, audio, audioDev };
+</script>
+</body>
+</html>

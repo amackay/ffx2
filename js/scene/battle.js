@@ -1,0 +1,111 @@
+// Battle hand-off. Loads js/battle/view.js dynamically; if it is missing or fails to load, a
+// tiny built-in placeholder auto-wins so the game stays playable.
+import { G, settings, snapshot, restore, maxStats } from '../core/state.js';
+import { S, Jump } from '../core/game.js';
+import { A, D, audio, loadData } from '../core/deps.js';
+import { view, canvas, ctx, ui, FAST, TS, resetTransform } from '../core/view.js';
+import { el, layer, button, sleep } from '../ui/dom.js';
+import { pushHandler } from '../core/input.js';
+import { openSaveMenu } from '../ui/menu.js';
+
+let viewMod = null, viewTried = false;
+async function getView() {
+  if (viewMod) return viewMod;
+  try { const m = await import('../battle/view.js'); if (m && typeof m.runBattle === 'function') viewMod = m; }
+  catch (e) { if (!viewTried) console.warn('[battle] view.js unavailable — using placeholder battles.', e && e.message); }
+  viewTried = true;
+  return viewMod;
+}
+export function battleModule() { return viewMod; }
+
+function encLooks(encId) {
+  const E = D.ENCOUNTERS && D.ENCOUNTERS[encId];
+  const list = (E && (E.enemies || E.foes)) || [];
+  return list.map(x => typeof x === 'string' ? x : (x.id || x.look)).map(id => (D.ENEMIES && D.ENEMIES[id] && D.ENEMIES[id].look) || id).filter(Boolean);
+}
+
+async function placeholderBattle(encId) {
+  const looks = encLooks(encId);
+  if (!looks.length) looks.push('hollow');
+  const lay = layer('ph-battle', 15);
+  lay.innerHTML = `<div class="ph-card panel"><div class="sc">A skirmish</div><p>The road clears. <span class="muted">(${encId})</span></p></div>`;
+  const prevDraw = S.draw;
+  let t = 0;
+  S.draw = (c, w, h, tt, dt) => {
+    t += dt;
+    try { A.drawBackdrop(c, G.area && G.area.includes('fens') ? 'fens' : 'camp', 0, w, h, tt); } catch (e) { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); }
+    const gy = A.GROUND_Y(h);
+    looks.forEach((lk, i) => { try { A.drawEnemy(c, lk, w * 0.68 + i * 90, gy, 0.8, { pose: t > 0.6 ? 'down' : 'idle', t: tt, facing: -1 }); } catch (e) { /* */ } });
+    G.party.slice(0, 3).forEach((p, i) => { try { A.drawFigure(c, p, w * 0.28 - i * 70, gy, 0.8, { pose: t > 0.6 ? 'victory' : 'idle', t: tt, facing: 1 }); } catch (e) { /* */ } });
+  };
+  audio.sfx('slash');
+  await sleep(FAST ? 400 : 1100);
+  try { if (D.grantXp) D.grantXp(G, 20); } catch (e) { /* */ }
+  G.coin = (G.coin || 0) + 10;
+  lay.remove(); S.draw = prevDraw;
+  return 'win';
+}
+
+function gameOverMenu(encId) {
+  return new Promise(resolve => {
+    S.gameover = true;
+    const lay = layer('gameover modal', 70);
+    const box = el('div', 'panel gameover-box');
+    box.innerHTML = '<div class="go-title">The Hush closes in</div><p class="go-sub">Every road has its bad nights. Try again?</p>';
+    const row = el('div', 'go-row');
+    const done = v => { pop(); lay.remove(); S.gameover = false; resolve(v); };
+    row.append(
+      button('Retry the battle', 'primary', () => done('retry')),
+      button('Load a save', '', async () => { const slot = await openSaveMenu('load', { pickOnly: true }); if (slot) { pop(); lay.remove(); S.gameover = false; resolve({ load: slot }); } }),
+      button('Return to title', '', () => done('title')),
+    );
+    box.append(row); lay.append(box);
+    const pop = pushHandler(a => (a === 'confirm' ? (done('retry'), true) : 'block'));
+  });
+}
+
+export async function runBattle(encId, opts = {}) {
+  await loadData();
+  const snap = snapshot();
+  const prev = { mode: S.mode, draw: S.draw };
+  for (;;) {
+    S.mode = 'battle';
+    S.battleSummary = { enc: encId, active: true, result: null };
+    document.body.classList.add('in-battle');
+    audio.hush(0);
+    let result;
+    const mod = await getView();
+    if (mod) {
+      S.draw = null; // battle owns the canvas
+      resetTransform();
+      const bl = layer('battle-root', 12);
+      try {
+        result = await mod.runBattle(encId, {
+          G, settings, view, canvas, ctx, ui, layer: bl, audio, art: A, data: D, fast: FAST, timeScale: TS,
+          boss: !!opts.boss || /^boss_/.test(encId), canLose: !!opts.lose,
+        });
+      } catch (e) {
+        console.error('[battle] runBattle threw', e);
+        result = 'win';
+      }
+      bl.remove();
+      resetTransform();
+    } else {
+      result = await placeholderBattle(encId);
+    }
+    document.body.classList.remove('in-battle');
+    S.battleSummary = { enc: encId, active: false, result };
+    S.draw = prev.draw; S.mode = prev.mode;
+    // nobody stays down after a fight
+    for (const id of Object.keys(G.chars)) { const c = G.chars[id]; if (!(c.hp > 0)) c.hp = 1; }
+    if (result === 'lose' && !opts.lose) {
+      const r = await gameOverMenu(encId);
+      if (r === 'retry') { restore(snap); continue; }
+      if (r === 'title') throw new Jump({ title: true });
+      if (r && r.load) throw new Jump({ load: r.load });
+    }
+    if (result === 'win') G.flags['won_' + encId] = true;
+    return result || 'win';
+  }
+}
+export { maxStats };

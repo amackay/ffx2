@@ -1,0 +1,313 @@
+// Side-on road exploration.
+// runRoad(areaId, x) -> Promise<{kind:'area', area, x} | {kind:'credits'}>
+import { AREAS } from '../data/areas.js';
+import { G, autosave, healAll, flag, setFlag } from '../core/state.js';
+import { S, Jump } from '../core/game.js';
+import { A, audio } from '../core/deps.js';
+import { view, canvas, TS, FAST } from '../core/view.js';
+import { held, pushHandler } from '../core/input.js';
+import { el, layer, button, fade, toast, bellIcon, sleep } from '../ui/dom.js';
+import { runScene, giveItems } from '../core/script.js';
+import { runBattle } from './battle.js';
+import { openMenu, openSaveMenu } from '../ui/menu.js';
+import { openShop } from '../ui/shop.js';
+
+const SPEED = 250;          // logical px / s
+const SPACING = 62;         // between party members
+const NEAR = 78;            // interaction radius
+const PROMPT = { npc: 'Talk', echo: 'Fight the echo', chest: 'Open', camp: 'Rest', save: 'Ring the save-bell', shop: 'Browse', exit: 'Go' };
+
+export function areaName(id) { return (AREAS[id] && AREAS[id].name) || id; }
+
+export function runRoad(areaId, startX) {
+  return new Promise((resolve, reject) => {
+    const area = AREAS[areaId] || { name: areaId, backdrop: 'caldmere', length: 1600, objects: [{ x: 1400, type: 'exit', scene: 'demo_end', label: 'Onward' }] };
+    const len = area.length;
+    G.area = areaId;
+    if (area.chapter != null && area.chapter > (G.chapter || 0)) G.chapter = area.chapter;
+    const objs = area.objects.map((o, i) => ({ ...o, i, gone: false }));
+    const P = { x: clamp(startX ?? 100, 40, len - 40), facing: 1, walking: false, t: 0 };
+    G.x = P.x;
+    const party = () => G.party.slice(0, 4);
+    const fol = party().slice(1).map((id, i) => ({ id, x: P.x - (i + 1) * SPACING, facing: 1, walking: false }));
+    let camX = clamp(P.x - view.W * 0.42, 0, Math.max(0, len - view.W));
+    let target = null;      // {x, obj}
+    let busy = false, ended = false, near = null, padDir = 0;
+    S.mode = 'road'; S.bg = null;
+
+    audio.music(area.music || null);
+    audio.hush(area.hush ? 1 : 0);
+    autosave();
+
+    // ---------- HUD ----------
+    const hud = layer('road-hud', 8);
+    const top = el('div', 'hud-top');
+    const place = el('div', 'hud-place', [el('div', 'hud-area sc', area.name), el('div', 'hud-coin')]);
+    const menuBtn = button(`${bellIcon(true)}<span>Menu</span>`, 'hud-menu', () => doMenu());
+    top.append(place, menuBtn);
+    const pad = el('div', 'hud-pad');
+    const mkArrow = (dir, glyph) => {
+      const b = button(glyph, 'pad-btn', null);
+      b.setAttribute('aria-label', dir < 0 ? 'Walk left' : 'Walk right');
+      const on = e => { e.preventDefault(); padDir = dir; target = null; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (_) { /* */ } };
+      const off = () => { if (padDir === dir) padDir = 0; b.classList.remove('on'); };
+      b.addEventListener('pointerdown', on);
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => b.addEventListener(ev, off));
+      return b;
+    };
+    pad.append(mkArrow(-1, '<svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg>'), mkArrow(1, '<svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg>'));
+    const actBtn = button('', 'hud-act', () => interact());
+    const prompt = button('', 'road-prompt', () => interact());
+    hud.append(top, pad, actBtn, prompt);
+    const coinEl = place.querySelector('.hud-coin');
+    const refreshHud = () => { coinEl.innerHTML = `<span class="coin-dot"></span>${G.coin || 0}`; };
+    refreshHud();
+
+    // banner
+    const banner = el('div', 'area-banner', [el('div', 'ab-sub sc', area.sub || ''), el('div', 'ab-name', area.name), el('div', 'ab-rule')]);
+    hud.append(banner);
+    requestAnimationFrame(() => banner.classList.add('in'));
+    setTimeout(() => banner.classList.remove('in'), FAST ? 200 : 2800);
+
+    // ---------- input ----------
+    const pop = pushHandler((a) => {
+      if (busy || S.mode !== 'road') return false;
+      if (a === 'confirm' || a === 'up') { interact(); return true; }
+      if (a === 'menu' || a === 'cancel') { doMenu(); return true; }
+      if (a === 'log') { doMenu('log'); return true; }
+      return false;
+    });
+    const onTap = e => {
+      if (busy || S.mode !== 'road' || e.button > 0) return;
+      const r = canvas.getBoundingClientRect();
+      const lx = (e.clientX - r.left) / view.scale, wx = lx + camX;
+      // tapped an object? walk to it and interact on arrival
+      let best = null, bd = 60;
+      for (const o of objs) if (isInteractive(o) && Math.abs(o.x - wx) < bd) { bd = Math.abs(o.x - wx); best = o; }
+      target = { x: clamp(best ? best.x - 40 * Math.sign(best.x - P.x || 1) : wx, 40, len - 40), obj: best };
+    };
+    canvas.addEventListener('pointerdown', onTap);
+
+    // ---------- logic ----------
+    function isInteractive(o) {
+      if (o.gone) return false;
+      switch (o.type) {
+        case 'npc': case 'camp': case 'save': case 'shop': case 'exit': case 'echo': return true;
+        case 'chest': return !G.opened[o.id];
+        default: return false;
+      }
+    }
+    const foeLive = o => o.type === 'foe' && !G.cleared[o.enc];
+    const trigKey = o => 'trig:' + (o.scene || o.x);
+
+    function nearest() {
+      let best = null, bd = NEAR;
+      for (const o of objs) {
+        if (!isInteractive(o)) continue;
+        const d = Math.abs(o.x - P.x);
+        if (d < bd) { bd = d; best = o; }
+      }
+      return best;
+    }
+
+    async function guard(f) {
+      if (busy || ended) return;
+      busy = true; target = null; padDir = 0; held.left = held.right = false;
+      hud.classList.add('dim');
+      try { const r = await f(); if (r && r.kind && r.kind !== 'end') { leave(r); return; } }
+      catch (e) { if (!ended) { ended = true; cleanup(); reject(e); } return; }
+      finally {
+        busy = false;
+        if (!ended) { hud.classList.remove('dim'); S.mode = 'road'; refreshHud(); }
+      }
+    }
+    async function sceneFrom(id) {
+      const r = await runScene(id);
+      return r;
+    }
+
+    function interact(o = near) {
+      if (!o || busy) return;
+      P.facing = o.x >= P.x ? 1 : -1;
+      switch (o.type) {
+        case 'npc': return guard(() => sceneFrom(o.scene));
+        case 'echo': return guard(() => fight(o, true));
+        case 'chest': return guard(async () => {
+          G.opened[o.id] = true; audio.sfx('chest');
+          if (o.give) giveItems(o.give);
+          if (o.coin) { G.coin = (G.coin || 0) + o.coin; toast(`Found ${o.coin} coin`); audio.sfx('coin'); }
+          try { A.spawnFx('sparkle', o.x - camX, A.GROUND_Y(view.H) - 30, {}); } catch (e) { /* */ }
+          await sleep(200);
+        });
+        case 'camp': return guard(async () => {
+          healAll(); audio.sfx('heal');
+          const key = o.scene + '_done';
+          if (o.scene && !flag(key)) {
+            setFlag(key, true);
+            await fade('out', 500);
+            const r = await runScene(o.scene, { noAutosave: true });
+            await fade('in', 500);
+            audio.music(area.music || null);
+            autosave();
+            return r;
+          }
+          toast('You rest a while by the fire. Everyone is restored.');
+        });
+        case 'save': return guard(async () => { healAll(); audio.sfx('save'); toast('The save-bell hums. Everyone is restored.'); await openSaveMenu('save'); });
+        case 'shop': return guard(() => openShop(o.shop, o.name));
+        case 'exit': return guard(async () => {
+          if (o.need && !flag(o.need)) { toast('The way isn\'t open yet.'); return; }
+          if (o.to) { audio.sfx('door'); await fade('out', 450); return { kind: 'area', area: o.to, x: o.atX ?? 100 }; }
+          if (o.scene) { const r = await runScene(o.scene); if (r.kind === 'end') audio.music(area.music || null); return r; }
+        });
+      }
+    }
+
+    async function fight(o, echo) {
+      const r = await runBattle(o.enc, {});
+      if (r === 'win') {
+        if (!echo) G.cleared[o.enc] = true; else o.gone = true;
+        try { A.spawnFx('hush', o.x - camX, A.GROUND_Y(view.H) - 60, {}); } catch (e) { /* */ }
+        autosave();
+      } else if (r === 'fled') {
+        P.x = clamp(P.x - 140, 40, len - 40); fol.forEach((f, i) => f.x = P.x - (i + 1) * SPACING);
+      }
+      audio.music(area.music || null);
+      audio.hush(area.hush ? 1 : 0);
+      return { kind: 'end' };
+    }
+
+    async function doMenu(tab) {
+      if (busy) return;
+      return guard(() => openMenu(tab));
+    }
+
+    function leave(order) {
+      if (ended) return;
+      ended = true;
+      cleanup();
+      resolve(order);
+    }
+    function cleanup() {
+      pop(); canvas.removeEventListener('pointerdown', onTap);
+      hud.remove(); S.road = null;
+    }
+
+    // ---------- per-frame ----------
+    S.update = (dt) => {
+      if (ended) return;
+      G.x = P.x;
+      if (busy || S.mode !== 'road') { P.walking = false; fol.forEach(f => f.walking = false); return; }
+      dt = Math.min(dt, 0.05) * TS;
+      let dir = 0;
+      if (held.left || padDir < 0) dir = -1; else if (held.right || padDir > 0) dir = 1;
+      if (dir) target = null;
+      else if (target) {
+        const d = target.x - P.x;
+        if (Math.abs(d) < 6) { const o = target.obj; target = null; if (o && Math.abs(o.x - P.x) < NEAR + 10) { near = o; interact(o); return; } }
+        else dir = Math.sign(d);
+      }
+      const px = P.x;
+      if (dir) {
+        P.facing = dir; P.walking = true;
+        let nx = P.x + dir * SPEED * dt;
+        // foes block the road
+        for (const o of objs) if (foeLive(o) && px <= o.x - 70 && nx > o.x - 70) {
+          nx = o.x - 70; P.x = nx; P.walking = false;
+          guard(() => fight(o, false));
+          return;
+        }
+        P.x = clamp(nx, 40, len - 40);
+        if (Math.abs(P.x - px) < 0.01) P.walking = false;
+        P.t += dt;
+        if (Math.floor(P.t * 3.2) !== Math.floor((P.t - dt) * 3.2)) audio.sfx('step');
+      } else P.walking = false;
+      // triggers
+      for (const o of objs) if (o.type === 'trigger' && !(o.once !== false && flag(trigKey(o))) && px < o.x && P.x >= o.x) {
+        if (o.once !== false) setFlag(trigKey(o), true);
+        guard(() => sceneFrom(o.scene));
+        return;
+      }
+      // followers
+      let lead = P;
+      for (const f of fol) {
+        const want = lead.x - lead.facing * SPACING;
+        const d = want - f.x;
+        if (Math.abs(d) > 4) { const step = Math.sign(d) * Math.min(Math.abs(d), SPEED * 1.15 * dt * (Math.abs(d) > SPACING ? 1.5 : 1)); f.x += step; f.facing = Math.sign(d); f.walking = true; }
+        else { f.walking = false; f.facing = lead.facing; }
+        lead = f;
+      }
+      near = nearest();
+    };
+
+    S.draw = (c, w, h, t, dt) => {
+      const gy = A.GROUND_Y(h);
+      const fs = clamp(h / 610, 0.82, 1.08);
+      const want = clamp(P.x - w * 0.42 + P.facing * w * 0.06, 0, Math.max(0, len - w));
+      camX += (want - camX) * Math.min(1, dt * 4 * Math.min(TS, 5));
+      try { A.drawBackdrop(c, area.backdrop, camX, w, h, t); } catch (e) { c.fillStyle = '#141832'; c.fillRect(0, 0, w, h); }
+      const shadow = (x, r) => { c.fillStyle = 'rgba(5,6,14,0.35)'; c.beginPath(); c.ellipse(x, gy + 2, r, r * 0.22, 0, 0, 7); c.fill(); };
+      // objects
+      for (const o of objs) {
+        const sx = o.x - camX;
+        if (sx < -220 || sx > w + 220) continue;
+        try {
+          switch (o.type) {
+            case 'npc': shadow(sx, 26 * fs); A.drawFigure(c, o.look, sx, gy, fs, { pose: 'idle', t: t + o.i, facing: o.x > P.x ? -1 : 1 }); break;
+            case 'foe': if (foeLive(o)) { const es = A.enemySize(o.look) || { w: 120 }; shadow(sx, es.w * 0.36 * fs); A.drawEnemy(c, o.look, sx, gy, fs * 0.85, { pose: 'idle', t: t + o.i, facing: -1 }); } break;
+            case 'echo': if (!o.gone) { c.save(); c.globalAlpha = 0.65 + 0.25 * Math.sin(t * 2 + o.i); A.drawEnemy(c, o.look || 'wisp', sx, gy - 10 + Math.sin(t * 1.7) * 6, fs * 0.75, { pose: 'idle', t, facing: -1 }); c.restore(); } break;
+            case 'chest': A.drawProp(c, G.opened[o.id] ? 'chest_open' : 'chest', sx, gy, fs, t); break;
+            case 'camp': A.drawProp(c, 'campfire', sx, gy, fs, t); break;
+            case 'save': A.drawProp(c, 'savebell', sx, gy, fs, t); break;
+            case 'shop': A.drawProp(c, 'shop', sx, gy, fs, t); break;
+            case 'exit': A.drawProp(c, o.prop || 'signpost', sx, gy, fs, t); break;
+          }
+        } catch (e) { /* art in progress */ }
+      }
+      // party (back to front)
+      const members = party();
+      for (let i = fol.length - 1; i >= 0; i--) {
+        const f = fol[i]; if (!members.includes(f.id)) continue;
+        drawHero(c, f.id, f.x - camX, gy, fs, f.walking, f.facing, t + i * 0.37, shadow);
+      }
+      drawHero(c, 'orrin', P.x - camX, gy, fs, P.walking, P.facing, t, shadow);
+      try { A.updateFx(dt * TS); A.drawFx(c); } catch (e) { /* */ }
+      // prompt
+      positionPrompt(gy, fs);
+    };
+    function drawHero(c, id, x, gy, fs, walking, facing, t, shadow) {
+      shadow(x, 24 * fs);
+      try { A.drawFigure(c, id, x, gy, fs, { pose: walking ? 'walk' : 'idle', t, facing }); } catch (e) { /* */ }
+    }
+    function positionPrompt(gy, fs) {
+      const o = !busy && S.mode === 'road' ? near : null;
+      if (!o) { prompt.classList.remove('show'); actBtn.classList.remove('show'); return; }
+      let label = PROMPT[o.type] || 'Look';
+      if (o.type === 'npc' && o.name) label = `Talk to ${o.name}`;
+      if (o.type === 'exit' && o.label) label = o.label;
+      if (o.type === 'shop' && o.name) label = o.name;
+      if (o.type === 'camp') label = o.scene && !flag(o.scene + '_done') ? 'Make camp' : 'Rest';
+      if (prompt.dataset.label !== label) { prompt.innerHTML = `<span>${label}</span>`; actBtn.innerHTML = `<span>${label}</span>`; prompt.dataset.label = label; }
+      const sx = o.x - camX;
+      const hgt = o.type === 'npc' ? 175 : o.type === 'exit' ? 150 : 110;
+      prompt.style.left = clamp(sx, 70, view.W - 70) + 'px';
+      prompt.style.top = (gy - hgt * fs - 30) + 'px';
+      prompt.classList.add('show'); actBtn.classList.add('show');
+    }
+
+    // test hooks
+    S.road = {
+      get info() {
+        return { area: areaId, x: Math.round(P.x), length: len, busy, near: near && { type: near.type, x: near.x, i: near.i },
+          objects: objs.map(o => ({ i: o.i, type: o.type, x: o.x, scene: o.scene || null, enc: o.enc || null,
+            done: o.type === 'foe' ? !foeLive(o) : o.type === 'chest' ? !!G.opened[o.id] : o.type === 'trigger' ? flag(trigKey(o)) : o.type === 'camp' ? flag(o.scene + '_done') : !!o.gone })) };
+      },
+      walkTo(x) { if (!busy) { target = { x: clamp(x, 40, len - 40), obj: null }; } },
+      interact(i) { if (i != null) { const o = objs[i]; if (o && Math.abs(o.x - P.x) < NEAR + 10) interact(o); } else interact(near); },
+    };
+
+    fade('in', 500);
+  });
+}
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }

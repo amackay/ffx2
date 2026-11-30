@@ -1,9 +1,1327 @@
-// STUB — art agent replaces this file.
-export const BACKDROP_IDS = ['caldmere','caldmere_square','foundry','fens','fens_shrine','lanthorn','archive','stair','highchoir','hushed','mouth','lastbell','camp','title'];
+// Parallax paper-cut backdrops. Static layers are cached per (id,w,h,scale) as seamless tiles;
+// only small animated touches (lamps, fog, snow, smoke, banners, stars) are drawn live.
+import { TAU, rng, hashStr, mix, shade, rgba, makeCanvas, glow, glowSprite, ellipse, circle, poly, lin, rad, clamp } from './util.js';
+
+export const BACKDROP_IDS = ['title', 'caldmere', 'caldmere_square', 'foundry', 'fens', 'fens_shrine', 'lanthorn', 'archive',
+  'stair', 'highchoir', 'hushed', 'hushed_shrine', 'mouth', 'lastbell', 'camp', 'night_sky', 'epilogue_dawn'];
 export const GROUND_Y = h => h * 0.78;
-export function drawBackdrop(ctx, id, camX, w, h, t) {
-  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b2140'); g.addColorStop(1, '#c97b5a');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#2a2438'; for (let i = -1; i < w / 200 + 2; i++) { const x = i * 200 - (camX * 0.3) % 200; ctx.beginPath(); ctx.moveTo(x, h * 0.78); ctx.lineTo(x + 100, h * 0.45); ctx.lineTo(x + 200, h * 0.78); ctx.fill(); }
-  ctx.fillStyle = '#15121f'; ctx.fillRect(0, GROUND_Y(h), w, h);
+
+const TW = 1600;          // tile width of every parallax layer (logical px)
+const PAD = 6;            // tiles are rendered a little wider and overlapped to avoid seams
+const cache = new Map();  // LRU of built scenes
+const MAX_CACHE = 4;
+
+// ---------------------------------------------------------------- engine
+function renderScale(ctx) {
+  try { const m = ctx.getTransform(); return clamp(Math.round(Math.hypot(m.a, m.b) * 4) / 4, 1, 2); } catch (e) { return 1; }
 }
+function getScene(ctx, id, w, h) {
+  const sc = renderScale(ctx);
+  const key = id + '|' + w + '|' + h + '|' + sc;
+  let s = cache.get(key);
+  if (s) { cache.delete(key); cache.set(key, s); return s; }
+  s = build(id, w, h, sc);
+  cache.set(key, s);
+  while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
+  return s;
+}
+function build(id, w, h, sc) {
+  const def = SCENES[id] || SCENES.fens;
+  const gy = Math.round(GROUND_Y(h));
+  const env = { w, h, gy, id };
+  const seed = hashStr(id);
+  const sky = makeCanvas(w * sc, h * sc);
+  if (sky) { const c = sky.getContext('2d'); c.scale(sc, sc); def.sky(c, env, rng(seed)); }
+  const parts = [];
+  let n = 0;
+  for (const L of def.layers(env)) {
+    n++;
+    if (L.live) { parts.push({ live: L.live, p: L.p || 0 }); continue; }
+    const top = clamp(Math.floor(gy - L.top), 0, h);
+    const bot = L.bottom != null ? clamp(Math.ceil(gy + L.bottom), top + 1, h) : h;
+    const cw = L.fixed ? w : TW + PAD;
+    const cv = makeCanvas(cw * sc, (bot - top) * sc);
+    const items = [];
+    if (cv) {
+      const c = cv.getContext('2d');
+      c.scale(sc, sc); c.translate(0, -top);
+      const R = rng(seed + n * 7919);
+      L.draw(c, env, R, items);
+    }
+    parts.push({ img: cv, p: L.p, top, hgt: bot - top, items, fixed: !!L.fixed, cw });
+  }
+  return { sky, parts, env, def };
+}
+
+export function drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
+  w = Math.round(w); h = Math.round(h);
+  const S = getScene(ctx, id, w, h);
+  const env = S.env;
+  if (S.sky) ctx.drawImage(S.sky, 0, 0, w, h);
+  for (const P of S.parts) {
+    if (P.live) { P.live(ctx, camX, env, t); continue; }
+    if (P.fixed) {
+      if (P.img) ctx.drawImage(P.img, 0, P.top, P.cw, P.hgt);
+      for (const it of P.items) ITEM[it.type](ctx, it.x, it, t, env);
+      continue;
+    }
+    const off = ((camX * P.p) % TW + TW) % TW;
+    for (let x = -off; x < w; x += TW) if (P.img) ctx.drawImage(P.img, x, P.top, TW + PAD, P.hgt);
+    for (const it of P.items) {
+      const m = it.m || 80;
+      for (let k = -1; k <= 1; k++) {
+        const sx = it.x - off + k * TW;
+        if (sx > -m && sx < w + m) ITEM[it.type](ctx, sx, it, t, env);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- shape helpers (cache-time)
+// place(): draw something at x, and also at x±TW if it crosses a tile edge (seamless wrap)
+function place(x, half, fn) { fn(x); if (x - half < 0) fn(x + TW); if (x + half > TW) fn(x - TW); }
+function periodic(R, terms) {
+  const ph = terms.map(() => R() * TAU);
+  return x => { let s = 0; for (let i = 0; i < terms.length; i++) s += terms[i][1] * Math.sin(TAU * terms[i][0] * x / TW + ph[i]); return s; };
+}
+function peaks(R, terms) { // sharp mountain peaks, periodic over TW
+  const ph = terms.map(() => R() * Math.PI);
+  return x => { let s = 0; for (let i = 0; i < terms.length; i++) s += terms[i][1] * Math.pow(1 - Math.abs(Math.sin(Math.PI * terms[i][0] * x / TW + ph[i])), 1.6); return s; };
+}
+function paper(c, blur = 14, a = 0.32) { c.shadowColor = `rgba(0,0,0,${a})`; c.shadowBlur = blur; c.shadowOffsetY = 2; }
+function noPaper(c) { c.shadowColor = 'rgba(0,0,0,0)'; c.shadowBlur = 0; c.shadowOffsetY = 0; }
+// ridge silhouette: y = base - f(x), filled down to `bottom`
+function ridge(c, f, base, bottom, fill, rim, rimW = 1.5) {
+  c.beginPath(); c.moveTo(-PAD, bottom);
+  for (let x = -PAD; x <= TW + PAD * 2; x += 4) c.lineTo(x, base - f(x));
+  c.lineTo(TW + PAD * 2, bottom); c.closePath();
+  c.fillStyle = fill; c.fill();
+  if (rim) {
+    noPaper(c);
+    c.beginPath();
+    for (let x = -PAD; x <= TW + PAD * 2; x += 4) x === -PAD ? c.moveTo(x, base - f(x)) : c.lineTo(x, base - f(x));
+    c.strokeStyle = rim; c.lineWidth = rimW; c.stroke();
+  }
+}
+function vgrad(c, y0, y1, a, b) { return lin(c, 0, y0, 0, y1, [[0, a], [1, b]]); }
+
+function pine(c, x, b, hh, col, lean = 0) {
+  const w = hh * 0.34;
+  c.fillStyle = col;
+  c.beginPath(); c.moveTo(x + lean, b - hh);
+  const tiers = 4;
+  for (let i = 1; i <= tiers; i++) { const y = b - hh + hh * 0.9 * i / tiers; c.lineTo(x + w * i / tiers + lean * (1 - i / tiers), y); c.lineTo(x + w * i / tiers * 0.45, y - hh * 0.06); }
+  c.lineTo(x + 2, b - hh * 0.08); c.lineTo(x + 2, b + 2); c.lineTo(x - 2, b + 2); c.lineTo(x - 2, b - hh * 0.08);
+  for (let i = tiers; i >= 1; i--) { const y = b - hh + hh * 0.9 * i / tiers; c.lineTo(x - w * i / tiers * 0.45, y - hh * 0.06); c.lineTo(x - w * i / tiers + lean * (1 - i / tiers), y); }
+  c.closePath(); c.fill();
+}
+function roundTree(c, x, b, hh, col, R, hi) {
+  c.fillStyle = col;
+  c.fillRect(x - hh * 0.04, b - hh * 0.5, hh * 0.08, hh * 0.5);
+  const blobs = 5;
+  c.beginPath();
+  for (let i = 0; i < blobs; i++) { const a = i / blobs * Math.PI - Math.PI; const r = hh * (0.2 + R() * 0.08); c.moveTo(x + Math.cos(a) * hh * 0.22 + r, b - hh * 0.6 + Math.sin(a) * hh * 0.25); c.arc(x + Math.cos(a) * hh * 0.22, b - hh * 0.6 + Math.sin(a) * hh * 0.25, r, 0, TAU); }
+  c.fill();
+  if (hi) { c.fillStyle = hi; c.beginPath(); c.arc(x - hh * 0.1, b - hh * 0.82, hh * 0.13, 0, TAU); c.fill(); }
+}
+function bareTree(c, x, b, hh, col, R, lw = 0) {
+  c.strokeStyle = col; c.lineCap = 'round';
+  const br = (x0, y0, ang, len, wd, d) => {
+    const x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len;
+    c.lineWidth = wd; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(x0 + Math.cos(ang + 0.3) * len * 0.5, y0 + Math.sin(ang + 0.3) * len * 0.5, x1, y1); c.stroke();
+    if (d <= 0 || len < 4) return;
+    const k = 2 + (R() < 0.4 ? 1 : 0);
+    for (let i = 0; i < k; i++) br(x1, y1, ang + (R() - 0.5) * 1.3, len * (0.62 + R() * 0.15), wd * 0.62, d - 1);
+  };
+  br(x, b, -Math.PI / 2 + (R() - 0.5) * 0.2, hh * 0.38, lw || hh * 0.06, 5);
+}
+function house(c, x, b, w, hh, o, R, items) {
+  // o: {wall, roof, trim, win, lit(0..1), chimney, gable}
+  const roofH = o.roofH ?? w * 0.45;
+  c.fillStyle = o.wall; c.fillRect(x - w / 2, b - hh, w, hh + 2);
+  if (o.timber) { c.fillStyle = o.trim; for (let i = 0; i < 3; i++) c.fillRect(x - w / 2 + i * w / 2 - (i === 2 ? 3 : 0), b - hh, 3, hh); c.fillRect(x - w / 2, b - hh * 0.55, w, 3); }
+  c.fillStyle = o.roof;
+  c.beginPath();
+  if (o.flat) { c.rect(x - w / 2 - 3, b - hh - 6, w + 6, 6); }
+  else if (o.gable) { c.moveTo(x - w / 2 - 5, b - hh); c.lineTo(x, b - hh - roofH); c.lineTo(x + w / 2 + 5, b - hh); }
+  else { c.moveTo(x - w / 2 - 6, b - hh); c.lineTo(x - w / 2 + w * 0.15, b - hh - roofH); c.lineTo(x + w / 2 - w * 0.15, b - hh - roofH); c.lineTo(x + w / 2 + 6, b - hh); }
+  c.fill();
+  if (o.chimney) {
+    const cx = x + w * (R() > 0.5 ? 0.25 : -0.25);
+    c.fillRect(cx - 5, b - hh - roofH * 0.9, 10, roofH * 0.6);
+    if (o.smoke && items) items.push({ type: 'smoke', x: cx, y: b - hh - roofH * 0.9, s: o.smoke, col: o.smokeCol || '#cfc6c0', ph: R() * 10, m: 140 });
+  }
+  const rows = Math.max(1, Math.floor(hh / 26)), cols = Math.max(1, Math.floor(w / 22));
+  for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+    if (R() < 0.18) continue;
+    const wx = x - w / 2 + (k + 0.5) * w / cols, wy = b - hh + 10 + r * (hh - 14) / rows;
+    const lit = R() < (o.lit ?? 0.5);
+    c.fillStyle = lit ? o.win : shade(o.wall, -0.35);
+    if (o.arched) { c.beginPath(); c.moveTo(wx - 4, wy + 12); c.lineTo(wx - 4, wy + 3); c.arc(wx, wy + 3, 4, Math.PI, 0); c.lineTo(wx + 4, wy + 12); c.fill(); }
+    else c.fillRect(wx - 4, wy, 8, 11);
+    if (lit && items && o.glowWin) items.push({ type: 'lamp', x: wx, y: wy + 6, r: 14, col: o.win, ph: R() * 10, soft: 1 });
+  }
+}
+function bellShape(c, x, y, s) { // bell with crown at (x,y), mouth at y+s
+  c.beginPath();
+  c.moveTo(x - s * 0.12, y);
+  c.bezierCurveTo(x - s * 0.42, y + s * 0.05, x - s * 0.36, y + s * 0.6, x - s * 0.55, y + s * 0.92);
+  c.quadraticCurveTo(x, y + s * 1.04, x + s * 0.55, y + s * 0.92);
+  c.bezierCurveTo(x + s * 0.36, y + s * 0.6, x + s * 0.42, y + s * 0.05, x + s * 0.12, y);
+  c.closePath();
+}
+function tower(c, x, b, w, hh, o, items) {
+  c.fillStyle = o.wall;
+  c.fillRect(x - w / 2, b - hh, w, hh + 2);
+  // belfry
+  const by = b - hh;
+  c.fillRect(x - w / 2 - 4, by - 4, w + 8, 6);
+  c.fillRect(x - w / 2 - 2, by - w * 1.1, w + 4, w * 1.1);
+  c.fillStyle = o.dark || shade(o.wall, -0.4);
+  c.beginPath(); c.moveTo(x - w * 0.3, by - 4); c.lineTo(x - w * 0.3, by - w * 0.75); c.arc(x, by - w * 0.75, w * 0.3, Math.PI, 0); c.lineTo(x + w * 0.3, by - 4); c.fill();
+  c.fillStyle = o.roof || o.wall;
+  c.beginPath(); c.moveTo(x - w / 2 - 6, by - w * 1.1); c.lineTo(x, by - w * 1.1 - (o.spire || w * 1.3)); c.lineTo(x + w / 2 + 6, by - w * 1.1); c.fill();
+  if (o.bell) { c.fillStyle = o.bell; bellShape(c, x, by - w * 0.85, w * 0.5); c.fill(); }
+  if (items && o.lampCol) items.push({ type: 'lamp', x, y: by - w * 0.5, r: w * 0.9, col: o.lampCol, ph: x, soft: 1 });
+  if (o.slits) { c.fillStyle = o.dark || shade(o.wall, -0.4); for (let i = 1; i < hh / 40; i++) c.fillRect(x - 2, b - i * 40, 4, 12); }
+}
+function lampPost(c, x, b, hh, col, items, lampCol, R) {
+  c.strokeStyle = col; c.lineWidth = 3; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x, b); c.lineTo(x, b - hh); c.quadraticCurveTo(x, b - hh - 8, x + 10, b - hh - 8); c.stroke();
+  c.fillStyle = col; c.fillRect(x + 6, b - hh - 8, 8, 4);
+  c.fillStyle = lampCol; c.fillRect(x + 7, b - hh - 4, 6, 8);
+  items.push({ type: 'lamp', x: x + 10, y: b - hh, r: 34, col: lampCol, ph: (R ? R() : 0.5) * 20 });
+}
+function fogBand(c, y, hh, col, a) {
+  c.fillStyle = lin(c, 0, y - hh, 0, y + hh, [[0, rgba(col, 0)], [0.5, rgba(col, a)], [1, rgba(col, 0)]]);
+  c.fillRect(-PAD, y - hh, TW + PAD * 3, hh * 2);
+}
+function cloudBank(c, R, y, n, rmin, rmax, col, rim) {
+  for (let i = 0; i < n; i++) {
+    const x = R() * TW, r = rmin + R() * (rmax - rmin);
+    place(x, r * 3, X => {
+      c.fillStyle = col; c.beginPath();
+      c.moveTo(X - r * 2.6, y);
+      c.arc(X - r * 1.3, y, r * 0.8, Math.PI, Math.PI * 1.75);
+      c.arc(X, y - r * 0.2, r, Math.PI * 1.1, Math.PI * 1.9);
+      c.arc(X + r * 1.4, y, r * 0.7, Math.PI * 1.25, 0);
+      c.lineTo(X - r * 2.6, y); c.fill();
+      if (rim) { c.strokeStyle = rim; c.lineWidth = 1.2; c.beginPath(); c.arc(X, y - r * 0.2, r, Math.PI * 1.15, Math.PI * 1.6); c.stroke(); }
+    });
+  }
+}
+
+// ---------------------------------------------------------------- sky helpers
+function skyGrad(c, env, stops) { // stops in fraction of gy
+  c.fillStyle = lin(c, 0, 0, 0, env.gy, stops);
+  c.fillRect(0, 0, env.w, env.h);
+}
+function stars(c, env, R, n, yMax, col = '#ffffff', a = 1) {
+  for (let i = 0; i < n; i++) {
+    const x = R() * env.w, y = Math.pow(R(), 1.4) * yMax, r = R() < 0.08 ? 1.4 : 0.4 + R() * 0.6;
+    c.fillStyle = rgba(col, a * (0.25 + R() * 0.65) * (1 - y / yMax * 0.7));
+    c.fillRect(x, y, r * 1.6, r * 1.6);
+  }
+}
+function disc(c, x, y, r, col, haloCol, haloR, haloA = 0.5) {
+  if (haloCol) { c.fillStyle = rad(c, x, y, r * 0.5, haloR, [[0, rgba(haloCol, haloA)], [1, rgba(haloCol, 0)]]); c.fillRect(x - haloR, y - haloR, haloR * 2, haloR * 2); }
+  c.fillStyle = col; circle(c, x, y, r); c.fill();
+}
+function softClouds(c, env, R, n, y0, y1, col, a) {
+  for (let i = 0; i < n; i++) {
+    const x = R() * env.w, y = y0 + R() * (y1 - y0), rw = 60 + R() * 160, rh = 6 + R() * 12;
+    c.fillStyle = rgba(col, a * (0.5 + R() * 0.5));
+    ellipse(c, x, y, rw, rh); c.fill();
+    ellipse(c, x + rw * 0.4, y - rh * 0.5, rw * 0.5, rh * 0.8); c.fill();
+  }
+}
+
+// ---------------------------------------------------------------- live item painters
+const ITEM = {
+  lamp(ctx, x, it, t) {
+    const f = 0.82 + 0.1 * Math.sin(t * 7.3 + it.ph) + 0.08 * Math.sin(t * 13.1 + it.ph * 2.3);
+    const pc = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, x, it.y, it.r * f, it.col, it.soft ? 0.35 : 0.6);
+    if (!it.soft) glow(ctx, x, it.y, it.r * 0.3 * f, '#fff3d0', 0.7, 1);
+    ctx.globalCompositeOperation = pc;
+  },
+  refl(ctx, x, it, t) { // lamp reflection in still water: wobbling vertical streak
+    const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) {
+      const yy = it.y + i * it.len / 6, wob = Math.sin(t * 2 + i * 1.7 + it.ph) * (2 + i);
+      ctx.fillStyle = rgba(it.col, 0.28 * (1 - i / 6));
+      ctx.fillRect(x - it.w / 2 + wob, yy, it.w, 2);
+    }
+    ctx.globalCompositeOperation = pc;
+  },
+  smoke(ctx, x, it, t) {
+    for (let i = 0; i < 6; i++) {
+      const k = ((t * 0.12 * it.s + i / 6 + it.ph) % 1);
+      const yy = it.y - k * 110, xx = x + Math.sin(k * 4 + it.ph) * 8 + k * 50;
+      ctx.fillStyle = rgba(it.col, 0.22 * (1 - k) * Math.min(1, k * 6));
+      circle(ctx, xx, yy, 5 + k * 22); ctx.fill();
+    }
+  },
+  bell(ctx, x, it, t) {
+    const a = Math.sin(t * 1.6 + it.ph) * 0.12;
+    ctx.save(); ctx.translate(x, it.y); ctx.rotate(a);
+    ctx.strokeStyle = it.rope || '#2a2220'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, it.len); ctx.stroke();
+    ctx.fillStyle = it.col; bellShape(ctx, 0, it.len, it.s); ctx.fill();
+    ctx.fillStyle = it.hi || shade(it.col, 0.35); ctx.beginPath(); ctx.ellipse(-it.s * 0.18, it.len + it.s * 0.45, it.s * 0.06, it.s * 0.3, 0.1, 0, TAU); ctx.fill();
+    ctx.restore();
+  },
+  banner(ctx, x, it, t) { // string of prayer flags between (x,y) and (x+dx, y+dy)
+    const n = it.n, sag = it.sag;
+    ctx.strokeStyle = it.line || 'rgba(40,30,30,.7)'; ctx.lineWidth = 1;
+    const P = k => { const u = k / n; return [x + it.dx * u, it.y + it.dy * u + Math.sin(u * Math.PI) * sag + Math.sin(t * 2 + u * 6 + it.ph) * 2]; };
+    ctx.beginPath(); for (let k = 0; k <= n; k++) { const p = P(k); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke();
+    for (let k = 0; k < n; k++) {
+      const p = P(k + 0.5), fl = Math.sin(t * (it.wind || 5) + k * 0.9 + it.ph);
+      ctx.fillStyle = it.cols[k % it.cols.length];
+      ctx.beginPath(); ctx.moveTo(p[0] - 5, p[1]); ctx.lineTo(p[0] + 5, p[1]);
+      ctx.lineTo(p[0] + 4 + fl * 4 + (it.blow || 0), p[1] + 14); ctx.lineTo(p[0] - 4 + fl * 4 + (it.blow || 0), p[1] + 13); ctx.fill();
+    }
+  },
+  lampstring(ctx, x, it, t) { // festoon of little lamps
+    const n = it.n;
+    ctx.strokeStyle = 'rgba(20,18,30,.8)'; ctx.lineWidth = 1;
+    const P = u => [x + it.dx * u, it.y + it.dy * u + Math.sin(u * Math.PI) * it.sag];
+    ctx.beginPath(); for (let k = 0; k <= 20; k++) { const p = P(k / 20); k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.stroke();
+    const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    for (let k = 1; k < n; k++) { const p = P(k / n), f = 0.8 + 0.2 * Math.sin(t * 5 + k * 2.1 + it.ph); glow(ctx, p[0], p[1] + 3, 12 * f, it.col, 0.7); }
+    ctx.globalCompositeOperation = pc;
+    ctx.fillStyle = '#fff2c4'; for (let k = 1; k < n; k++) { const p = P(k / n); ctx.fillRect(p[0] - 1.5, p[1] + 1, 3, 4); }
+  },
+  pulse(ctx, x, it, t) { // a slowly breathing light
+    const f = 0.7 + 0.3 * Math.sin(t * (it.sp || 1.2) + it.ph);
+    const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, x, it.y, it.r * (0.8 + f * 0.3), it.col, f * (it.a || 0.8));
+    ctx.globalCompositeOperation = pc;
+  },
+};
+
+// ---------------------------------------------------------------- live layer factories
+function liveStars(seed, n, yFrac, col = '#ffffff') {
+  let pts = null, key = '';
+  return (ctx, camX, env, t) => {
+    const k = env.w + 'x' + env.h;
+    if (key !== k) { key = k; const R = rng(seed); pts = []; for (let i = 0; i < n; i++) pts.push([R() * env.w, Math.pow(R(), 1.3) * env.gy * yFrac, R() * 10, 0.8 + R() * 1.4, 0.5 + R() * 2]); }
+    const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    for (const p of pts) {
+      const a = 0.35 + 0.65 * Math.max(0, Math.sin(t * p[4] + p[2]));
+      ctx.fillStyle = rgba(col, a);
+      ctx.fillRect(p[0] - p[3] / 2, p[1] - p[3] / 2, p[3], p[3]);
+      if (p[3] > 1.8) { ctx.fillStyle = rgba(col, a * 0.35); ctx.fillRect(p[0] - p[3] * 2, p[1] - 0.5, p[3] * 4, 1); ctx.fillRect(p[0] - 0.5, p[1] - p[3] * 2, 1, p[3] * 4); }
+    }
+    ctx.globalCompositeOperation = pc;
+  };
+}
+const _fogSprites = new Map();
+function fogSprite(col) {
+  let s = _fogSprites.get(col); if (s) return s;
+  s = makeCanvas(256, 64); if (!s) return null;
+  const g = s.getContext('2d');
+  g.setTransform(4, 0, 0, 1, 0, 0);
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, rgba(col, 0.9)); gr.addColorStop(0.6, rgba(col, 0.35)); gr.addColorStop(1, rgba(col, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  _fogSprites.set(col, s); return s;
+}
+function liveFog(p, yOff, col, a, n = 6, speed = 8, size = 1) {
+  return (ctx, camX, env, t) => {
+    const s = fogSprite(col); if (!s) return;
+    const span = env.w + 700;
+    const ga = ctx.globalAlpha;
+    for (let i = 0; i < n; i++) {
+      const fw = (380 + (i * 137) % 260) * size, fh = (40 + (i * 53) % 40) * size;
+      let x = ((i * 397 + t * speed * (0.6 + (i % 3) * 0.3) - camX * p) % span + span) % span - 350;
+      const y = env.gy + yOff + Math.sin(i * 2.3) * 26 * size + Math.sin(t * 0.2 + i) * 4;
+      ctx.globalAlpha = ga * a * (0.6 + 0.4 * Math.sin(t * 0.3 + i * 1.7));
+      ctx.drawImage(s, x - fw / 2, y - fh / 2, fw, fh);
+    }
+    ctx.globalAlpha = ga;
+  };
+}
+function liveParticles(o) { // snow / ash / embers / motes
+  // o: {n, vx, vy, col, r, p, sway, yMin, yMax, a, glow}
+  return (ctx, camX, env, t) => {
+    const W = env.w + 40, H = (o.yMax ?? 1) * env.h, y0 = (o.yMin ?? 0) * env.h;
+    const span = H - y0;
+    const pc = ctx.globalCompositeOperation;
+    if (o.glow) ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < o.n; i++) {
+      const sx = (i * 0.618034) % 1, sy = (i * 0.414214 + 0.3) % 1, sp = 0.6 + ((i * 0.7548) % 1) * 0.8;
+      let x = sx * W + t * o.vx * sp - camX * (o.p ?? 1) * sp + Math.sin(t * (o.swayF || 1.3) + i) * (o.sway || 0);
+      let y = sy * span + t * o.vy * sp;
+      x = ((x % W) + W) % W - 20; y = ((y % span) + span) % span + y0;
+      const r = (o.r || 1.5) * sp;
+      const a = (o.a ?? 0.8) * (o.fade ? Math.sin(((y - y0) / span) * Math.PI) : 1);
+      if (o.glow) glow(ctx, x, y, r * 4, o.col, a);
+      else { ctx.fillStyle = rgba(o.col, a); ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+    }
+    ctx.globalCompositeOperation = pc;
+  };
+}
+function liveReeds(p, col, colHi, density = 1, baseOff = 60, hgt = 90) {
+  return (ctx, camX, env, t) => {
+    const step = 9 / density, b = env.gy + baseOff;
+    const off = camX * p;
+    const i0 = Math.floor((off - 40) / step), i1 = Math.ceil((off + env.w + 40) / step);
+    ctx.lineCap = 'round';
+    for (let i = i0; i <= i1; i++) {
+      const hsh = Math.sin(i * 12.9898) * 43758.5453, r = hsh - Math.floor(hsh);
+      if (r < 0.35) continue;
+      const x = i * step - off + r * 6, hh = hgt * (0.5 + r * 0.7);
+      const sw = Math.sin(t * 1.4 + i * 0.37) * 6 * (0.5 + r);
+      ctx.strokeStyle = r > 0.8 ? colHi : col; ctx.lineWidth = 2 + r;
+      ctx.beginPath(); ctx.moveTo(x, b); ctx.quadraticCurveTo(x + sw * 0.3, b - hh * 0.6, x + sw, b - hh); ctx.stroke();
+      if (r > 0.86) { ctx.fillStyle = colHi; ellipse(ctx, x + sw * 1.02, b - hh - 4, 2.6, 8, sw * 0.03); ctx.fill(); }
+    }
+  };
+}
+function liveShimmer(p, y0f, y1off, col, n = 40) {
+  return (ctx, camX, env, t) => {
+    const y0 = env.gy + y0f, y1 = env.h - y1off;
+    if (y1 <= y0) return;
+    for (let i = 0; i < n; i++) {
+      const u = (i * 0.618) % 1, v = (i * 0.379 + 0.1) % 1;
+      const span = env.w + 100;
+      const x = ((u * span - camX * p * (0.6 + v * 0.6) + t * 6) % span + span) % span - 50;
+      const y = y0 + v * (y1 - y0);
+      const a = 0.25 * Math.max(0, Math.sin(t * 1.3 + i * 2.1));
+      ctx.fillStyle = rgba(col, a);
+      ctx.fillRect(x, y, 10 + v * 26, 1.2);
+    }
+  };
+}
+function liveAurora(cols, yTop, yBot) {
+  return (ctx, camX, env, t) => {
+    const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    for (let b = 0; b < cols.length; b++) {
+      const y0 = env.gy * yTop + b * 30, y1 = env.gy * yBot;
+      const g = ctx.createLinearGradient(0, y0, 0, y1);
+      g.addColorStop(0, rgba(cols[b], 0)); g.addColorStop(0.35, rgba(cols[b], 0.22)); g.addColorStop(1, rgba(cols[b], 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      const N = 24;
+      for (let i = 0; i <= N; i++) { const x = env.w * i / N, y = y0 + Math.sin(i * 0.5 + t * 0.25 + b * 2) * 26 + Math.sin(i * 1.3 - t * 0.4 + b) * 10 - camX * 0; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      for (let i = N; i >= 0; i--) { const x = env.w * i / N + Math.sin(i + t * 0.3) * 6, y = y1 + Math.sin(i * 0.7 + t * 0.3 + b) * 20; ctx.lineTo(x, y); }
+      ctx.closePath(); ctx.fill();
+      // vertical curtain striations
+      for (let i = 0; i < 40; i++) {
+        const x = (i * 0.618 * env.w * 1.7 + t * 4 * (b + 1)) % env.w;
+        ctx.fillStyle = rgba(cols[b], 0.05 + 0.05 * Math.sin(t * 0.8 + i));
+        ctx.fillRect(x, y0 + Math.sin(x * 0.012 + t * 0.25 + b * 2) * 26, 3, (y1 - y0) * 0.6);
+      }
+    }
+    ctx.globalCompositeOperation = pc;
+  };
+}
+function liveBirds(n, col, yFrac) {
+  return (ctx, camX, env, t) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+    for (let i = 0; i < n; i++) {
+      const span = env.w + 200;
+      const x = ((i * 83 + t * (18 + i * 2) - camX * 0.05) % span + span) % span - 100, y = env.gy * yFrac + Math.sin(i * 2.7) * 30 + Math.sin(t * 0.7 + i) * 6;
+      const f = Math.sin(t * 6 + i) * 3, s = 4 + (i % 3);
+      ctx.beginPath(); ctx.moveTo(x - s, y - f); ctx.quadraticCurveTo(x - s / 2, y - 2, x, y); ctx.quadraticCurveTo(x + s / 2, y - 2, x + s, y - f); ctx.stroke();
+    }
+  };
+}
+function liveVignette(col, a) {
+  return (ctx, camX, env) => {
+    const g = ctx.createRadialGradient(env.w / 2, env.h * 0.5, Math.min(env.w, env.h) * 0.35, env.w / 2, env.h * 0.5, Math.max(env.w, env.h) * 0.75);
+    g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, a));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, env.w, env.h);
+  };
+}
+
+// ---------------------------------------------------------------- ground / road
+function groundLayer(o) {
+  // o: {top, ground:[a,b], road, roadHi, edge, kind, verge, tufts}
+  return {
+    p: 1, top: o.top ?? 26, draw(c, env, R, items) {
+      const gy = env.gy, h = env.h;
+      c.fillStyle = vgrad(c, gy - 10, h, o.ground[0], o.ground[1]);
+      c.fillRect(-PAD, gy - 14, TW + PAD * 3, h - gy + 14);
+      // verge line (back edge of the road)
+      if (o.verge) {
+        c.fillStyle = o.verge;
+        c.beginPath(); c.moveTo(-PAD, gy - 10);
+        for (let x = -PAD; x <= TW + PAD * 2; x += 8) c.lineTo(x, gy - 14 - Math.abs(Math.sin(x * 0.31) * 3) - (Math.sin(x * 0.07) > 0.6 ? 3 : 0));
+        c.lineTo(TW + PAD * 2, gy - 6); c.lineTo(-PAD, gy - 6); c.fill();
+      }
+      // road strip
+      const r0 = gy - 8, r1 = gy + 36;
+      c.fillStyle = vgrad(c, r0, r1, o.roadHi || o.road, o.road);
+      c.fillRect(-PAD, r0, TW + PAD * 3, r1 - r0);
+      c.fillStyle = o.edge; c.fillRect(-PAD, r1, TW + PAD * 3, 3);
+      c.fillStyle = rgba('#ffffff', 0.06); c.fillRect(-PAD, r0, TW + PAD * 3, 2);
+      const K = o.kind;
+      if (K === 'cobble' || K === 'stone' || K === 'floor') {
+        const rowH = K === 'floor' ? 22 : 9;
+        for (let y = r0 + 2, row = 0; y < r1 - 2; y += rowH, row++) {
+          let x = -PAD + (row % 2) * 9;
+          while (x < TW + PAD) {
+            const sw = K === 'cobble' ? 14 + R() * 8 : K === 'floor' ? 60 : 26 + R() * 20;
+            c.fillStyle = rgba(R() < 0.5 ? '#000000' : '#ffffff', 0.04 + R() * 0.05);
+            const hh = Math.min(rowH - 2, r1 - 2 - y);
+            if (K === 'cobble') { ellipse(c, x + sw / 2, y + hh / 2, sw / 2 - 1, hh / 2); c.fill(); }
+            else c.fillRect(x + 1, y, sw - 2, hh);
+            x += sw;
+          }
+        }
+      } else if (K === 'plank') {
+        for (let x = -PAD; x < TW + PAD * 2; x += 18) {
+          c.fillStyle = rgba(R() < 0.5 ? '#000000' : '#ffffff', 0.05 + R() * 0.05); c.fillRect(x, r0, 16, r1 - r0);
+          c.fillStyle = rgba('#000000', 0.25); c.fillRect(x + 16, r0, 2, r1 - r0);
+        }
+        c.fillStyle = shade(o.edge, -0.2);
+        for (let x = 30; x < TW; x += 160) { c.fillRect(x, r1, 7, 30); }
+      } else { // dirt / snow / ash ruts
+        for (let i = 0; i < 260; i++) {
+          const x = R() * TW, y = r0 + 3 + R() * (r1 - r0 - 6);
+          c.fillStyle = rgba(R() < 0.5 ? '#000000' : '#ffffff', 0.05 + R() * 0.06);
+          ellipse(c, x, y, 2 + R() * 7, 1 + R() * 1.4); c.fill();
+        }
+        c.fillStyle = rgba('#000000', 0.07); c.fillRect(-PAD, gy + 6, TW + PAD * 3, 3); c.fillRect(-PAD, gy + 22, TW + PAD * 3, 3);
+      }
+      // tufts / stones along the verge
+      if (o.tufts) {
+        for (let i = 0; i < 60; i++) {
+          const x = R() * TW;
+          place(x, 10, X => { c.fillStyle = o.tufts; c.beginPath(); c.moveTo(X - 6, gy - 8); c.lineTo(X - 3, gy - 18 - R() * 6); c.lineTo(X, gy - 9); c.lineTo(X + 3, gy - 20 - R() * 5); c.lineTo(X + 6, gy - 8); c.fill(); });
+        }
+      }
+      // lower ground details for tall screens
+      for (let i = 0; i < 40; i++) {
+        const x = R() * TW, y = r1 + 10 + R() * (h - r1);
+        c.fillStyle = rgba('#000000', 0.08 + R() * 0.08);
+        ellipse(c, x, y, 8 + R() * 30, 2 + R() * 4); c.fill();
+      }
+      if (o.extra) o.extra(c, env, R, items);
+    }
+  };
+}
+// low foreground silhouettes (drawn in front of the road, below figures' feet)
+function foreLayer(col, kind = 'grass', p = 1.3) {
+  return {
+    p, top: -44, draw(c, env, R) {
+      const b = env.h + 2, y0 = env.gy + 44;
+      c.fillStyle = col;
+      if (kind === 'grass') {
+        for (let i = 0; i < 70; i++) {
+          const x = R() * TW, hh = 10 + R() * 26;
+          place(x, 30, X => { c.beginPath(); c.moveTo(X - 14, b); c.quadraticCurveTo(X - 4, b - hh * 0.6, X - 8 + R() * 4, b - hh - (env.h - y0) * 0.08); c.quadraticCurveTo(X + 2, b - hh * 0.5, X + 14, b); c.fill(); });
+        }
+      } else if (kind === 'rocks') {
+        for (let i = 0; i < 18; i++) { const x = R() * TW, r = 14 + R() * 30; place(x, r, X => { ellipse(c, X, b, r * 1.6, r * 0.8); c.fill(); }); }
+      } else if (kind === 'snow') {
+        c.beginPath(); c.moveTo(-PAD, b);
+        for (let x = -PAD; x <= TW + PAD * 2; x += 10) c.lineTo(x, b - 8 - Math.abs(Math.sin(x * TAU * 5 / TW)) * 18 - Math.sin(x * TAU * 13 / TW) * 4);
+        c.lineTo(TW + PAD * 2, b); c.fill();
+      }
+    }
+  };
+}
+
+// ---------------------------------------------------------------- scene definitions
+const SCENES = {};
+
+// TITLE — the Bell Road running north to a far tower under a huge dusk sky
+SCENES.title = {
+  sky(c, env, R) {
+    const { w, h, gy } = env;
+    const hz = gy * 0.8;
+    c.fillStyle = lin(c, 0, 0, 0, hz, [[0, '#0b1030'], [0.35, '#232a5c'], [0.62, '#5b3f78'], [0.82, '#c26a72'], [0.95, '#f0a873'], [1, '#ffd49a']]);
+    c.fillRect(0, 0, w, h);
+    stars(c, env, R, Math.round(w * h / 900), hz * 0.6, '#e8ecff');
+    softClouds(c, env, R, 14, hz * 0.55, hz * 0.9, '#f6b68a', 0.25);
+    softClouds(c, env, R, 8, hz * 0.4, hz * 0.6, '#9a6a9c', 0.3);
+    // sun glow on the horizon behind the tower
+    c.fillStyle = rad(c, w / 2, hz, 0, Math.max(w, h) * 0.5, [[0, 'rgba(255,220,160,.75)'], [0.25, 'rgba(255,170,120,.25)'], [1, 'rgba(255,150,120,0)']]);
+    c.fillRect(0, 0, w, h);
+    // far mountains
+    const f = peaks(R, [[3, 40], [7, 22], [17, 8]]);
+    c.fillStyle = lin(c, 0, hz - 80, 0, hz, [[0, '#7a5a8a'], [1, '#c98a8a']]);
+    c.beginPath(); c.moveTo(0, h);
+    for (let x = 0; x <= w; x += 4) c.lineTo(x, hz - 10 - f(x * TW / w * 0.6) * 1.0);
+    c.lineTo(w, h); c.fill();
+    // hills (fixed, converging on the road)
+    const hill = (yb, amp, col, rim, s) => {
+      const g = periodic(rng(s), [[2, amp], [5, amp * 0.4]]);
+      c.fillStyle = col; c.beginPath(); c.moveTo(0, h);
+      for (let x = 0; x <= w; x += 4) c.lineTo(x, yb - g(x * 2) - Math.abs(x - w / 2) / w * amp * 1.2);
+      c.lineTo(w, h); c.fill();
+      if (rim) { c.strokeStyle = rim; c.lineWidth = 1.2; c.beginPath(); for (let x = 0; x <= w; x += 4) x ? c.lineTo(x, yb - g(x * 2) - Math.abs(x - w / 2) / w * amp * 1.2) : c.moveTo(x, yb - g(0)); c.stroke(); }
+    };
+    paper(c, 12, 0.3);
+    hill(hz + 6, 18, '#6c4a72', '#d9969066', 11);
+    // the tower on its far hill
+    noPaper(c);
+    const tx = w / 2, tb = hz + 2;
+    c.fillStyle = '#4a3458';
+    c.beginPath(); c.ellipse(tx, tb + 6, 70, 16, 0, Math.PI, 0); c.fill();
+    tower(c, tx, tb - 6, 14, 54, { wall: '#4a3458', dark: '#2a1c36', roof: '#4a3458', spire: 22, bell: '#ffd08a' });
+    c.fillStyle = rad(c, tx, tb - 66, 0, 26, [[0, 'rgba(255,220,150,.9)'], [1, 'rgba(255,200,140,0)']]); c.fillRect(tx - 30, tb - 92, 60, 60);
+    paper(c, 14, 0.35);
+    hill(hz + 40, 26, '#4c3458', '#c9808055', 23);
+    hill(hz + 90, 34, '#2e2040', '#a0607055', 37);
+    noPaper(c);
+    // the road: perspective strip from the bottom to the tower
+    const vx = tx, vy = tb + 4;
+    c.fillStyle = lin(c, 0, vy, 0, h, [[0, '#e8b78a'], [0.3, '#8d6070'], [1, '#2a1c30']]);
+    c.beginPath(); c.moveTo(vx - 3, vy); c.lineTo(vx + 3, vy); c.bezierCurveTo(vx + 40, vy + (h - vy) * 0.3, vx - 30, vy + (h - vy) * 0.6, w / 2 + w * 0.32, h); c.lineTo(w / 2 - w * 0.22, h); c.bezierCurveTo(vx - 90, vy + (h - vy) * 0.6, vx - 10, vy + (h - vy) * 0.3, vx - 3, vy); c.fill();
+    // nearest ground hills on either side
+    paper(c, 16, 0.4);
+    c.fillStyle = '#1a1226';
+    c.beginPath(); c.moveTo(0, h); c.lineTo(0, gy - 20); c.quadraticCurveTo(w * 0.2, gy - 50, w * 0.36, h); c.fill();
+    c.beginPath(); c.moveTo(w, h); c.lineTo(w, gy - 40); c.quadraticCurveTo(w * 0.8, gy - 70, w * 0.66, h); c.fill();
+    noPaper(c);
+  },
+  layers: env => {
+    const L = [{ live: liveStars(5, 50, 0.5, '#fff4dc') }, { live: liveBirds(5, 'rgba(40,20,50,.7)', 0.45) }];
+    // road lamps receding (fixed positions on screen)
+    L.push({
+      fixed: true, top: env.gy, bottom: env.h - env.gy, p: 0, draw(c, env2, R, items) {
+        const { w, h, gy } = env2, hz = gy * 0.8, vx = w / 2, vy = hz + 6;
+        for (let i = 0; i < 6; i++) {
+          const u = Math.pow((i + 1) / 6, 1.8), y = vy + (h - vy) * u * 0.85, hh = 6 + u * 110;
+          const xL = vx + (w * 0.08 - (w * 0.36) * u) * 1 + 30 * u, xR = vx + (w * 0.42) * u + 10 * u;
+          for (const [x, side] of [[xL - 10 * u, -1], [xR + 10 * u, 1]]) {
+            c.strokeStyle = '#140c1c'; c.lineWidth = 1 + u * 4; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - hh); c.stroke();
+            c.fillStyle = '#ffd08a'; c.fillRect(x - 1 - u * 3, y - hh - 2 - u * 6, 2 + u * 6, 2 + u * 7);
+            items.push({ type: 'lamp', x, y: y - hh + 1, r: 10 + u * 50, col: '#ffbf6a', ph: i * 3 + side });
+          }
+        }
+      }
+    });
+    L.push({ live: liveVignette('#05030c', 0.55) });
+    return L;
+  }
+};
+
+// CALDMERE — foundry town street at dawn
+SCENES.caldmere = {
+  sky(c, env, R) {
+    skyGrad(c, env, [[0, '#4a5a86'], [0.45, '#9a8fae'], [0.75, '#f0b9a0'], [0.95, '#ffdcae']]);
+    disc(c, env.w * 0.72, env.gy * 0.76, 26, '#fff0c8', '#ffd59a', 220, 0.6);
+    softClouds(c, env, R, 12, env.gy * 0.2, env.gy * 0.6, '#ffd7c4', 0.35);
+    softClouds(c, env, R, 8, env.gy * 0.1, env.gy * 0.4, '#7d7aa6', 0.3);
+  },
+  layers: env => [
+    { p: 0.06, top: 200, draw(c, env, R) {
+      paper(c, 12, 0.2);
+      const f = peaks(R, [[2, 60], [5, 34], [11, 12]]);
+      ridge(c, x => f(x) + 40, env.gy, env.gy + 10, vgrad(c, env.gy - 160, env.gy, '#8a86ab', '#c7a8b2'), '#ffe2c955');
+    } },
+    { p: 0.18, top: 220, draw(c, env, R, items) {
+      paper(c, 12, 0.25);
+      // far rooftops & chimneys of the town + the great bell tower
+      const col = '#6d6688';
+      c.fillStyle = col;
+      for (let x = 0; x < TW; x += 30 + R() * 30) { const hh = 40 + R() * 50, w = 30 + R() * 40; place(x, w, X => house(c, X, env.gy, w, hh, { wall: col, roof: col, trim: col, win: '#ffd59a', lit: 0.15, chimney: R() < 0.5, smoke: R() < 0.6 ? 1 : 0, smokeCol: '#e8d7d0' }, R, items)); }
+      for (const tx of [380, 1180]) tower(c, tx, env.gy - 40, 26, 120, { wall: col, dark: '#4c4566', roof: col, spire: 30, bell: '#c9a27a' });
+      fogBand(c, env.gy - 10, 30, '#f2c8b2', 0.5);
+    } },
+    { live: liveFog(0.2, -30, '#f4d2c0', 0.35, 5, 6) },
+    { p: 0.5, top: 240, draw(c, env, R, items) {
+      paper(c, 14, 0.35);
+      for (let x = 40; x < TW; x += 110 + R() * 70) {
+        const w = 90 + R() * 40, hh = 90 + R() * 60;
+        const wall = ['#5b4a5e', '#6a4f56', '#544a63'][Math.floor(R() * 3)];
+        place(x, w, X => house(c, X, env.gy, w, hh, { wall, roof: '#3b2e42', trim: '#3f3244', timber: R() < 0.6, win: '#ffcf8a', lit: 0.45, chimney: true, smoke: 1, smokeCol: '#d8c8c4', gable: R() < 0.5, glowWin: 1 }, R, items));
+      }
+      // hanging bells on brackets
+      for (let x = 150; x < TW; x += 380) {
+        place(x, 40, X => { c.strokeStyle = '#2b2230'; c.lineWidth = 4; c.beginPath(); c.moveTo(X, env.gy - 120); c.lineTo(X + 36, env.gy - 120); c.stroke(); });
+        items.push({ type: 'bell', x: x + 30, y: env.gy - 120, len: 14, s: 16, col: '#c08a4a', ph: x, m: 60 });
+      }
+    } },
+    groundLayer({ ground: ['#3a2f3e', '#1c161f'], road: '#6c5a60', roadHi: '#8b7476', edge: '#2a2026', kind: 'cobble', verge: '#2e2532', extra(c, env, R, items) {
+      for (let x = 260; x < TW; x += 520) lampPost(c, x, env.gy - 8, 92, '#1f1820', items, '#ffd08a', R);
+    } }),
+    foreLayer('#140f16', 'rocks'),
+    { live: liveParticles({ n: 26, vx: 4, vy: -8, col: '#ffe0b0', r: 1.2, p: 0.7, sway: 10, a: 0.5, fade: 1, yMin: 0.3, yMax: 0.8 }) },
+  ]
+};
+
+// CALDMERE SQUARE — the bell tower square
+SCENES.caldmere_square = {
+  sky: SCENES.caldmere.sky,
+  layers: env => [
+    SCENES.caldmere.layers(env)[0],
+    { p: 0.25, top: 400, draw(c, env, R, items) {
+      paper(c, 16, 0.35);
+      const col = '#5a4d6c';
+      for (let x = 0; x < TW; x += 60 + R() * 40) { const w = 60 + R() * 30, hh = 60 + R() * 50; place(x, w, X => house(c, X, env.gy, w, hh, { wall: col, roof: '#463a58', trim: col, win: '#ffd59a', lit: 0.2, chimney: R() < 0.6, smoke: 1 }, R, items)); }
+      // the great tower
+      const tx = 800, tb = env.gy;
+      c.fillStyle = '#4a3e5c';
+      c.fillRect(tx - 70, tb - 60, 140, 60);
+      tower(c, tx, tb - 60, 70, 230, { wall: '#4f4262', dark: '#2a2236', roof: '#3a2f4a', spire: 90, bell: '#d7a35c', lampCol: '#ffcc80', slits: 1 }, items);
+      c.fillStyle = '#e8d6a8'; circle(c, tx, tb - 200, 16); c.fill();
+      c.strokeStyle = '#4a3e5c'; c.lineWidth = 2; c.beginPath(); c.moveTo(tx, tb - 200); c.lineTo(tx, tb - 212); c.moveTo(tx, tb - 200); c.lineTo(tx + 8, tb - 196); c.stroke();
+    } },
+    { p: 0.6, top: 200, draw(c, env, R, items) {
+      paper(c, 14, 0.4);
+      for (let x = 0; x < TW; x += 400) {
+        place(x, 120, X => {
+          house(c, X - 100, env.gy, 110, 150, { wall: '#5e4a52', roof: '#33283a', trim: '#3a2c38', timber: 1, win: '#ffcf8a', lit: 0.6, glowWin: 1 }, R, items);
+          house(c, X + 80, env.gy, 90, 120, { wall: '#4e4560', roof: '#33283a', win: '#ffcf8a', lit: 0.5, gable: 1, chimney: 1, smoke: 1, glowWin: 1 }, R, items);
+        });
+        items.push({ type: 'banner', x: x - 40, y: env.gy - 150, dx: 200, dy: 20, sag: 26, n: 12, cols: ['#d3a04a', '#a8443c', '#3f7f86', '#e7d6b0'], ph: x, wind: 3, m: 260 });
+      }
+    } },
+    groundLayer({ ground: ['#3e3240', '#1b151d'], road: '#7a666a', roadHi: '#958084', edge: '#2b2129', kind: 'stone', extra(c, env, R, items) {
+      for (let x = 200; x < TW; x += 400) lampPost(c, x, env.gy - 8, 96, '#1f1820', items, '#ffd08a', R);
+      // well
+      place(1000, 50, X => { c.fillStyle = '#4a3d48'; c.fillRect(X - 28, env.gy - 30, 56, 26); c.fillStyle = '#5c4c58'; c.fillRect(X - 32, env.gy - 34, 64, 6); c.fillStyle = '#2b2129'; c.fillRect(X - 26, env.gy - 80, 4, 48); c.fillRect(X + 22, env.gy - 80, 4, 48); c.fillRect(X - 30, env.gy - 84, 60, 6); });
+    } }),
+    foreLayer('#120e14', 'rocks'),
+  ]
+};
+
+// FOUNDRY — interior, glow of molten bronze
+SCENES.foundry = {
+  sky(c, env) {
+    const { w, h, gy } = env;
+    c.fillStyle = lin(c, 0, 0, 0, h, [[0, '#120b0d'], [0.6, '#2e1812'], [0.85, '#5a2a14'], [1, '#1a0e0b']]);
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = rad(c, w * 0.5, gy, 0, Math.max(w, h) * 0.7, [[0, 'rgba(255,140,50,.35)'], [1, 'rgba(255,100,40,0)']]);
+    c.fillRect(0, 0, w, h);
+  },
+  layers: env => [
+    { p: 0.15, top: env.gy, draw(c, env, R, items) { // far brick arches
+      paper(c, 18, 0.5);
+      for (let x = 0; x < TW; x += 200) place(x, 110, X => {
+        c.fillStyle = vgrad(c, 0, env.gy, '#1e1210', '#4a2618');
+        c.beginPath(); c.rect(X - 100, 0, 200, env.gy + 10);
+        c.moveTo(X - 70, env.gy + 10); c.lineTo(X - 70, env.gy - 220); c.arc(X, env.gy - 220, 70, Math.PI, 0); c.lineTo(X + 70, env.gy + 10);
+        c.fill('evenodd');
+        c.fillStyle = rgba('#000000', 0.25); for (let y = 10; y < env.gy; y += 14) for (let k = 0; k < 6; k++) c.fillRect(X - 100 + k * 34 + (y / 14 % 2) * 17, y, 30, 1.5);
+      });
+      for (let x = 100; x < TW; x += 400) items.push({ type: 'pulse', x, y: env.gy - 160, r: 120, col: '#ff7a2a', sp: 0.9, ph: x, a: 0.4, m: 150 });
+    } },
+    { p: 0.35, top: env.gy, draw(c, env, R, items) { // chains, hooks, a big bell mould
+      for (let x = 60; x < TW; x += 140 + R() * 80) place(x, 20, X => {
+        c.strokeStyle = '#120a0a'; c.lineWidth = 3; c.setLineDash([6, 3]); c.beginPath(); c.moveTo(X, 0); c.lineTo(X, env.gy * (0.3 + R() * 0.3)); c.stroke(); c.setLineDash([]);
+      });
+      paper(c, 16, 0.5);
+      for (const bx of [420, 1220]) place(bx, 120, X => {
+        c.fillStyle = '#2a1712'; bellShape(c, X, env.gy - 190, 180); c.fill();
+        c.strokeStyle = '#6a3a22'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#3a2218'; c.fillRect(X - 110, env.gy - 18, 220, 20);
+      });
+    } },
+    { live: liveParticles({ n: 40, vx: 6, vy: -30, col: '#ffa048', r: 1.2, p: 0.5, sway: 14, a: 0.9, glow: 1, fade: 1, yMin: 0.1, yMax: 0.82 }) },
+    { p: 0.7, top: 260, draw(c, env, R, items) { // crucible pouring
+      paper(c, 14, 0.5);
+      for (const x of [700]) place(x, 160, X => {
+        c.fillStyle = '#1a0f0d'; c.fillRect(X - 6, env.gy - 260, 12, 90);
+        c.save(); c.translate(X, env.gy - 170); c.rotate(0.5);
+        c.fillStyle = '#2c1a14'; c.beginPath(); c.moveTo(-40, -30); c.lineTo(40, -30); c.lineTo(30, 30); c.lineTo(-30, 30); c.fill();
+        c.fillStyle = '#ffb24a'; c.fillRect(-36, -30, 72, 6); c.restore();
+        c.fillStyle = '#3a2016'; c.fillRect(X + 10, env.gy - 40, 90, 34);
+        c.fillStyle = '#ff9a3a'; c.fillRect(X + 16, env.gy - 42, 78, 5);
+      });
+      items.push({ type: 'pour', x: 728, y: env.gy - 158, m: 80 });
+      items.push({ type: 'pulse', x: 760, y: env.gy - 40, r: 160, col: '#ff8a30', sp: 2.3, ph: 1, a: 0.6 });
+    } },
+    groundLayer({ ground: ['#2a1611', '#0d0807'], road: '#3e2a22', roadHi: '#5a3a28', edge: '#1a0e0b', kind: 'floor', extra(c, env, R, items) {
+      for (let x = 300; x < TW; x += 600) items.push({ type: 'pulse', x, y: env.gy + 10, r: 70, col: '#ff8a40', sp: 1.7, ph: x, a: 0.3 });
+    } }),
+    { live: liveVignette('#000000', 0.6) },
+  ]
+};
+ITEM.pour = (ctx, x, it, t) => {
+  const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 8; i++) { const y = it.y + i * 15 + (t * 90 % 15); glow(ctx, x + Math.sin(t * 9 + i) * 1.5 + i * 1.5, y, 9, '#ffb040', 0.8, 1); }
+  glow(ctx, x + 14, it.y + 120, 40 + Math.sin(t * 8) * 6, '#ff9a30', 0.7);
+  ctx.globalCompositeOperation = pc;
+  ctx.fillStyle = '#ffe2a0'; ctx.fillRect(x - 2 + Math.sin(t * 11) * 0.7, it.y, 4, 118);
+};
+
+// FENS — fog, reed lamps on poles, barges, still water
+function fensSky(c, env, R) {
+  skyGrad(c, env, [[0, '#1d2a3c'], [0.5, '#3e5a66'], [0.8, '#8da49a'], [1, '#d8cfae']]);
+  disc(c, env.w * 0.3, env.gy * 0.58, 20, '#f6eccc', '#e8e0c0', 160, 0.4);
+  softClouds(c, env, R, 10, env.gy * 0.3, env.gy * 0.75, '#c8d2c0', 0.2);
+}
+function fensWater(c, env, y, col0, col1) {
+  c.fillStyle = vgrad(c, y, env.gy + 40, col0, col1);
+  c.fillRect(-PAD, y, TW + PAD * 3, env.h - y);
+}
+SCENES.fens = {
+  sky: fensSky,
+  layers: env => [
+    { p: 0.05, top: 140, draw(c, env, R) {
+      paper(c, 10, 0.15);
+      const f = periodic(R, [[3, 14], [7, 8], [19, 4]]);
+      ridge(c, x => f(x) + 40 + Math.max(0, Math.sin(x * TAU * 9 / TW)) * 22, env.gy - 60, env.gy - 20, '#6e8582', '#d8e0c855');
+      fogBand(c, env.gy - 62, 30, '#c9d1bb', 0.7);
+    } },
+    { p: 0.15, top: 150, draw(c, env, R, items) {
+      fensWater(c, env, env.gy - 66, '#9aab9c', '#4b6266');
+      paper(c, 12, 0.25);
+      // willow islands
+      for (let i = 0; i < 9; i++) { const x = R() * TW, hh = 50 + R() * 50; place(x, 60, X => {
+        c.fillStyle = '#4f6660'; c.beginPath(); c.ellipse(X, env.gy - 64, 60, 8, 0, 0, TAU); c.fill();
+        c.fillStyle = '#4a605a'; c.beginPath(); c.moveTo(X - 40, env.gy - 64); c.quadraticCurveTo(X - 50, env.gy - 64 - hh, X, env.gy - 64 - hh * 1.1); c.quadraticCurveTo(X + 50, env.gy - 64 - hh, X + 40, env.gy - 64); c.fill();
+        c.fillStyle = rgba('#4a605a', 0.35); c.fillRect(X - 36, env.gy - 62, 72, hh * 0.3);
+      }); }
+      fogBand(c, env.gy - 60, 18, '#c9d1bb', 0.5);
+    } },
+    { live: liveFog(0.2, -60, '#d8dfcc', 0.45, 6, 7, 1.2) },
+    { p: 0.4, top: 170, draw(c, env, R, items) {
+      // barges and lamp poles on the water
+      const wy = env.gy - 40;
+      for (let x = 180; x < TW; x += 520 + R() * 120) place(x, 120, X => {
+        c.fillStyle = '#2c3838';
+        c.beginPath(); c.moveTo(X - 100, wy - 18); c.lineTo(X + 100, wy - 18); c.lineTo(X + 84, wy); c.lineTo(X - 90, wy); c.fill();
+        c.fillStyle = '#3a4644'; c.fillRect(X - 50, wy - 46, 70, 28);
+        c.beginPath(); c.moveTo(X - 56, wy - 46); c.quadraticCurveTo(X - 15, wy - 66, X + 26, wy - 46); c.fill();
+        c.fillStyle = '#ffd08a'; c.fillRect(X - 36, wy - 38, 8, 8); c.fillRect(X - 6, wy - 38, 8, 8);
+        c.strokeStyle = '#2c3838'; c.lineWidth = 2; c.beginPath(); c.moveTo(X + 60, wy - 18); c.lineTo(X + 64, wy - 90); c.stroke();
+        c.fillStyle = rgba('#2c3838', 0.3); c.fillRect(X - 92, wy, 176, 14);
+        items.push({ type: 'lamp', x: X - 28, y: wy - 34, r: 26, col: '#ffcc80', ph: X, soft: 1 });
+        items.push({ type: 'refl', x: X - 28, y: wy + 4, len: 30, w: 16, col: '#ffcc80', ph: X });
+      });
+      for (let x = 60; x < TW; x += 230 + R() * 60) {
+        const hh = 80 + R() * 40;
+        place(x, 30, X => {
+          c.strokeStyle = '#26302e'; c.lineWidth = 3; c.beginPath(); c.moveTo(X, wy + 6); c.lineTo(X + 2, wy - hh); c.stroke();
+          c.beginPath(); c.moveTo(X + 2, wy - hh); c.lineTo(X + 12, wy - hh + 4); c.stroke();
+          c.fillStyle = '#26302e'; c.fillRect(X + 8, wy - hh + 4, 8, 10);
+          c.fillStyle = '#ffe2a0'; c.fillRect(X + 9, wy - hh + 6, 6, 6);
+        });
+        items.push({ type: 'lamp', x: x + 12, y: wy - hh + 9, r: 30, col: '#ffc070', ph: x });
+        items.push({ type: 'refl', x: x + 12, y: wy + 8, len: 40, w: 8, col: '#ffc070', ph: x });
+      }
+    } },
+    { live: liveShimmer(0.45, -54, 0, '#e8efd8', 30) },
+    { live: liveReeds(0.7, '#33463f', '#5a6e58', 0.8, -6, 60) },
+    groundLayer({ ground: ['#2c3a36', '#121a19'], road: '#5e5246', roadHi: '#7a6a58', edge: '#2a221c', kind: 'plank', extra(c, env) {
+      c.fillStyle = vgrad(c, env.gy + 40, env.h, '#3c5050', '#141e1e'); c.fillRect(-PAD, env.gy + 44, TW + PAD * 3, env.h);
+      c.fillStyle = '#2a221c'; for (let x = 30; x < TW; x += 160) c.fillRect(x, env.gy + 36, 7, 40);
+    } }),
+    { live: liveShimmer(1, 52, 10, '#c8d8c8', 24) },
+    { live: null },
+    { live: liveFog(1.1, 30, '#c8d2bc', 0.25, 4, 10, 1.4) },
+  ]
+};
+// reeds in the foreground must sit at the bottom of the screen
+SCENES.fens.layers = (orig => env => { const L = orig(env); L[L.length - 2] = { live: (ctx, camX, e, t) => liveReeds(1.25, '#18211e', '#2e3f38', 1.1, e.h - e.gy + 4, 80)(ctx, camX, e, t) }; return L; })(SCENES.fens.layers);
+
+// FENS SHRINE — half-sunk stone bell-house
+SCENES.fens_shrine = {
+  sky(c, env, R) { fensSky(c, env, R); c.fillStyle = 'rgba(30,50,60,.25)'; c.fillRect(0, 0, env.w, env.h); },
+  layers: env => [
+    SCENES.fens.layers(env)[0],
+    { p: 0.2, top: 360, draw(c, env, R, items) {
+      fensWater(c, env, env.gy - 60, '#8a9e94', '#3e5254');
+      paper(c, 18, 0.35);
+      for (const X0 of [800]) place(X0, 220, X => {
+        c.save(); c.translate(X, env.gy - 56); c.rotate(-0.06);
+        // stone house, sunk
+        c.fillStyle = vgrad(c, -280, 0, '#7d8a84', '#4a5856');
+        c.fillRect(-150, -220, 300, 230);
+        c.beginPath(); c.moveTo(-175, -220); c.lineTo(0, -330); c.lineTo(175, -220); c.fill();
+        c.fillStyle = '#3a4846'; c.beginPath(); c.moveTo(-60, 10); c.lineTo(-60, -130); c.arc(0, -130, 60, Math.PI, 0); c.lineTo(60, 10); c.fill();
+        c.fillStyle = '#a88a52'; bellShape(c, 0, -170, 90); c.fill();
+        c.fillStyle = '#c8a868'; c.beginPath(); c.ellipse(-14, -130, 6, 26, 0.1, 0, TAU); c.fill();
+        c.strokeStyle = rgba('#20302e', 0.6); c.lineWidth = 2;
+        for (let i = 0; i < 12; i++) { c.beginPath(); const y = -210 + i * 18; c.moveTo(-150, y); c.lineTo(-62, y); c.moveTo(62, y); c.lineTo(150, y); c.stroke(); }
+        c.strokeStyle = '#2a3634'; c.lineWidth = 2; c.beginPath(); c.moveTo(70, -220); c.lineTo(90, -150); c.lineTo(80, -100); c.lineTo(110, -40); c.stroke();
+        // moss
+        c.fillStyle = '#5e7a52'; for (let i = 0; i < 20; i++) { ellipse(c, -150 + R() * 300, -220 + R() * 30, 6 + R() * 12, 3 + R() * 4); c.fill(); }
+        c.restore();
+        c.fillStyle = rgba('#4a5856', 0.35); c.fillRect(X - 150, env.gy - 54, 300, 60);
+        items.push({ type: 'pulse', x: X, y: env.gy - 160, r: 120, col: '#ffd890', sp: 0.8, ph: 0, a: 0.35, m: 200 });
+      });
+      fogBand(c, env.gy - 56, 24, '#c9d1bb', 0.6);
+    } },
+    { live: liveFog(0.3, -50, '#d8dfcc', 0.5, 6, 6, 1.3) },
+    SCENES.fens.layers(env)[5],
+    { live: liveShimmer(0.45, -50, 0, '#e8efd8', 24) },
+    ...SCENES.fens.layers(env).slice(6),
+  ]
+};
+
+// LANTHORN — canal city of lamps at night
+SCENES.lanthorn = {
+  sky(c, env, R) {
+    skyGrad(c, env, [[0, '#070a1c'], [0.55, '#16204a'], [0.85, '#3a3a6a'], [1, '#6b4a6a']]);
+    stars(c, env, R, Math.round(env.w * env.gy / 1400), env.gy * 0.7, '#dfe6ff');
+    disc(c, env.w * 0.18, env.gy * 0.22, 18, '#f2ecd6', '#c8d0ff', 120, 0.25);
+    c.fillStyle = rad(c, env.w / 2, env.gy, 0, env.w * 0.8, [[0, 'rgba(255,170,90,.28)'], [1, 'rgba(255,150,80,0)']]); c.fillRect(0, 0, env.w, env.h);
+  },
+  layers: env => [
+    { live: liveStars(17, 30, 0.55, '#e8ecff') },
+    { p: 0.1, top: 330, draw(c, env, R, items) {
+      paper(c, 10, 0.25);
+      const col = '#26284a';
+      for (let x = 0; x < TW; x += 26 + R() * 30) { const w = 24 + R() * 30, hh = 80 + R() * 160; place(x, w, X => house(c, X, env.gy - 40, w, hh, { wall: col, roof: col, trim: col, win: '#ffc86a', lit: 0.5, flat: R() < 0.5, gable: 1 }, R)); }
+      for (const tx of [300, 1050]) tower(c, tx, env.gy - 40 - 160, 30, 120, { wall: col, roof: col, dark: '#ffcf80', spire: 50 });
+      c.fillStyle = rgba('#ffb070', 0.18); c.fillRect(-PAD, env.gy - 110, TW + PAD * 3, 80);
+    } },
+    { p: 0.3, top: 300, draw(c, env, R, items) {
+      // water
+      c.fillStyle = vgrad(c, env.gy - 40, env.h, '#20264a', '#0a0c1c'); c.fillRect(-PAD, env.gy - 40, TW + PAD * 3, env.h);
+      paper(c, 12, 0.35);
+      for (let x = 0; x < TW; x += 60 + R() * 30) {
+        const w = 56 + R() * 20, hh = 110 + R() * 120;
+        const wall = ['#2e2c58', '#36305a', '#2a3456'][Math.floor(R() * 3)];
+        place(x, w, X => house(c, X, env.gy - 40, w, hh, { wall, roof: '#1c1c3a', trim: '#1c1c3a', win: '#ffcf7a', lit: 0.65, gable: R() < 0.6, arched: 1, glowWin: 1, chimney: R() < 0.3 }, R, items));
+      }
+      // bridge arches
+      for (const bx of [400, 1200]) place(bx, 160, X => {
+        c.fillStyle = '#25244a';
+        c.beginPath(); c.moveTo(X - 150, env.gy - 40); c.lineTo(X - 150, env.gy - 80); c.quadraticCurveTo(X, env.gy - 110, X + 150, env.gy - 80); c.lineTo(X + 150, env.gy - 40);
+        c.lineTo(X + 100, env.gy - 40); c.quadraticCurveTo(X, env.gy - 100, X - 100, env.gy - 40); c.fill();
+      });
+      for (let x = 0; x < TW; x += 400) items.push({ type: 'lampstring', x, y: env.gy - 200, dx: 380, dy: 10, sag: 40, n: 9, col: '#ffb86a', ph: x, m: 400 });
+      for (let x = 50; x < TW; x += 120) items.push({ type: 'refl', x, y: env.gy - 36, len: 60, w: 14, col: '#ffbf70', ph: x });
+    } },
+    { live: liveShimmer(0.4, -36, 0, '#ffd8a0', 36) },
+    { live: liveParticles({ n: 14, vx: 5, vy: -6, col: '#ffcf80', r: 1.4, p: 0.6, sway: 16, a: 0.6, glow: 1, fade: 1, yMin: 0.3, yMax: 0.75 }) },
+    groundLayer({ ground: ['#24223a', '#0b0b16'], road: '#4a4460', roadHi: '#5e5676', edge: '#1a1828', kind: 'stone', extra(c, env, R, items) {
+      for (let x = 120; x < TW; x += 400) lampPost(c, x, env.gy - 8, 100, '#141222', items, '#ffd08a', R);
+      c.fillStyle = vgrad(c, env.gy + 44, env.h, '#1e2448', '#06070f'); c.fillRect(-PAD, env.gy + 44, TW + PAD * 3, env.h);
+      for (let x = 120; x < TW; x += 400) items.push({ type: 'refl', x: x + 10, y: env.gy + 50, len: 80, w: 16, col: '#ffcf80', ph: x });
+    } }),
+    { live: liveShimmer(1, 50, 0, '#ffd8a0', 20) },
+  ]
+};
+
+// ARCHIVE — vast shelves, hanging lamps
+function shelf(c, x, b, w, hh, col, bookCols, R, dark) {
+  c.fillStyle = col; c.fillRect(x - w / 2, b - hh, w, hh);
+  const rows = Math.floor(hh / 34);
+  for (let r = 0; r < rows; r++) {
+    const y = b - hh + 6 + r * 34;
+    c.fillStyle = dark; c.fillRect(x - w / 2 + 5, y, w - 10, 28);
+    let bx = x - w / 2 + 6;
+    while (bx < x + w / 2 - 8) {
+      const bw = 3 + R() * 6, bh = 16 + R() * 11;
+      if (R() < 0.08) { bx += bw + 4; continue; }
+      c.fillStyle = bookCols[Math.floor(R() * bookCols.length)];
+      if (R() < 0.06) { c.save(); c.translate(bx, y + 28); c.rotate(-0.3); c.fillRect(0, -bh, bw, bh); c.restore(); bx += bw + 6; }
+      else { c.fillRect(bx, y + 28 - bh, bw, bh); bx += bw + 0.6; }
+    }
+  }
+}
+SCENES.archive = {
+  sky(c, env) {
+    c.fillStyle = lin(c, 0, 0, 0, env.h, [[0, '#06070f'], [0.5, '#141634'], [0.8, '#2a2236'], [1, '#0a0a12']]);
+    c.fillRect(0, 0, env.w, env.h);
+    c.fillStyle = rad(c, env.w / 2, env.gy * 0.4, 0, env.w, [[0, 'rgba(255,200,120,.12)'], [1, 'rgba(0,0,0,0)']]); c.fillRect(0, 0, env.w, env.h);
+  },
+  layers: env => [
+    { p: 0.1, top: env.gy, draw(c, env, R) {
+      const books = ['#2c2a4a', '#3a2c40', '#2a3442', '#40302a'];
+      for (let x = 0; x < TW; x += 100) place(x, 50, X => shelf(c, X, env.gy - 60, 96, env.gy - 40, '#1c1c32', books, R, '#121224'));
+      c.fillStyle = rgba('#0c0c1a', 0.55); c.fillRect(-PAD, 0, TW + PAD * 3, env.gy);
+      fogBand(c, env.gy - 80, 60, '#5a4a6a', 0.35);
+    } },
+    { p: 0.3, top: env.gy, draw(c, env, R, items) {
+      paper(c, 14, 0.5);
+      const books = ['#5a3a3a', '#3a4a62', '#6a5a3a', '#4a3a5a', '#2e4a44', '#7a4a32'];
+      for (let x = 0; x < TW; x += 260) place(x, 120, X => {
+        shelf(c, X, env.gy - 20, 200, env.gy * 0.9, '#2c2234', books, R, '#1a1420');
+        c.fillStyle = '#3a2c3e'; c.fillRect(X - 104, env.gy * 0.1 - 30, 208, 14);
+      });
+      // ladder
+      place(520, 40, X => { c.save(); c.translate(X, env.gy - 20); c.rotate(-0.12); c.strokeStyle = '#4a3428'; c.lineWidth = 4; c.beginPath(); c.moveTo(-14, 0); c.lineTo(-14, -300); c.moveTo(14, 0); c.lineTo(14, -300); c.stroke(); c.lineWidth = 3; for (let y = -20; y > -300; y -= 24) { c.beginPath(); c.moveTo(-14, y); c.lineTo(14, y); c.stroke(); } c.restore(); });
+    } },
+    { live: liveParticles({ n: 40, vx: 3, vy: 2, col: '#ffe0a8', r: 1, p: 0.5, sway: 10, swayF: 0.5, a: 0.5, fade: 1, yMin: 0.05, yMax: 0.8 }) },
+    { p: 0.6, top: env.gy, draw(c, env, R, items) { // hanging lamps
+      for (let x = 100; x < TW; x += 320) {
+        const ly = env.gy * (0.25 + R() * 0.25);
+        place(x, 30, X => {
+          c.strokeStyle = '#120e16'; c.lineWidth = 2; c.beginPath(); c.moveTo(X, 0); c.lineTo(X, ly - 14); c.stroke();
+          c.fillStyle = '#2a1e1c'; c.beginPath(); c.moveTo(X - 12, ly - 14); c.lineTo(X + 12, ly - 14); c.lineTo(X + 8, ly + 12); c.lineTo(X - 8, ly + 12); c.fill();
+          c.fillStyle = '#ffd890'; c.fillRect(X - 7, ly - 10, 14, 18);
+        });
+        items.push({ type: 'lamp', x, y: ly, r: 90, col: '#ffbe70', ph: x });
+      }
+    } },
+    groundLayer({ ground: ['#241c26', '#0a080c'], road: '#3e3040', roadHi: '#58445a', edge: '#160f18', kind: 'floor' }),
+    { live: liveVignette('#000000', 0.55) },
+  ]
+};
+
+// STAIR — mountain stair, prayer banners, snow wind
+function coldSky(c, env, R) {
+  skyGrad(c, env, [[0, '#3a4a78'], [0.5, '#8a9ac0'], [0.85, '#d8d4e0'], [1, '#f2dccc']]);
+  softClouds(c, env, R, 16, env.gy * 0.15, env.gy * 0.7, '#ffffff', 0.25);
+  disc(c, env.w * 0.8, env.gy * 0.3, 16, '#fffaf0', '#ffffff', 140, 0.3);
+}
+SCENES.stair = {
+  sky: coldSky,
+  layers: env => [
+    { p: 0.04, top: 400, draw(c, env, R) {
+      const f = peaks(R, [[2, 160], [5, 80], [13, 26]]);
+      paper(c, 14, 0.15);
+      ridge(c, x => f(x) + 60, env.gy - 40, env.gy, vgrad(c, env.gy - 360, env.gy, '#e6ecf6', '#9aa6c4'), '#ffffff');
+      // shadow sides
+      noPaper(c);
+      c.fillStyle = rgba('#6a7aa6', 0.35);
+      c.beginPath(); c.moveTo(-PAD, env.gy);
+      for (let x = -PAD; x <= TW + PAD * 2; x += 4) { const y = env.gy - 40 - f(x) - 60, y2 = env.gy - 40 - f(x + 4) - 60; c.lineTo(x, y2 > y ? y : y + 30); }
+      c.lineTo(TW + PAD * 2, env.gy); c.fill();
+      fogBand(c, env.gy - 40, 40, '#e6e8f2', 0.7);
+    } },
+    { p: 0.15, top: 300, draw(c, env, R, items) {
+      paper(c, 12, 0.25);
+      const f = peaks(R, [[3, 90], [7, 40], [17, 12]]);
+      ridge(c, x => f(x) + 30, env.gy - 10, env.gy + 10, vgrad(c, env.gy - 200, env.gy, '#8090b4', '#5a6890'), '#f0f4ffaa');
+      // snow caps
+      noPaper(c);
+      c.fillStyle = '#eef2fa';
+      c.beginPath();
+      for (let x = -PAD; x <= TW + PAD * 2; x += 4) { const y = env.gy - 10 - f(x) - 30; x === -PAD ? c.moveTo(x, y) : c.lineTo(x, y); }
+      for (let x = TW + PAD * 2; x >= -PAD; x -= 4) { const y = env.gy - 10 - f(x) - 30; c.lineTo(x, y + Math.max(0, f(x) - 50) * 0.5 + 2 + Math.abs(Math.sin(x * 0.07)) * 6); }
+      c.fill();
+      // monastery far above
+      place(1100, 50, X => { const y = env.gy - 10 - f(1100) - 30; c.fillStyle = '#4a5478'; c.fillRect(X - 20, y - 30, 40, 30); c.beginPath(); c.moveTo(X - 24, y - 30); c.lineTo(X, y - 50); c.lineTo(X + 24, y - 30); c.fill(); });
+      fogBand(c, env.gy, 40, '#e6e8f2', 0.6);
+    } },
+    { live: liveFog(0.25, -20, '#f2f4fa', 0.5, 6, 18, 1.4) },
+    { p: 0.5, top: 300, draw(c, env, R, items) {
+      paper(c, 14, 0.35);
+      // rock outcrops with pines
+      const f = periodic(R, [[4, 30], [9, 14]]);
+      ridge(c, x => 60 + f(x), env.gy, env.gy + 10, vgrad(c, env.gy - 120, env.gy, '#4a5072', '#2c3050'), '#c8d4f080', 2);
+      noPaper(c);
+      for (let i = 0; i < 26; i++) { const x = R() * TW, hh = 40 + R() * 50; place(x, 20, X => pine(c, X, env.gy - 60 - f(X) + 8, hh, '#1e2a3c')); }
+      c.fillStyle = '#e8eef8';
+      for (let x = -PAD; x < TW + PAD; x += 6) { const y = env.gy - 60 - f(x); c.fillRect(x, y - 1, 7, 3 + Math.abs(Math.sin(x * 0.2)) * 2); }
+      // banner poles
+      for (let x = 100; x < TW; x += 400) {
+        place(x, 10, X => { c.fillStyle = '#2a2430'; c.fillRect(X - 2, env.gy - 190, 4, 190); c.fillRect(X + 258, env.gy - 160, 4, 160); });
+        items.push({ type: 'banner', x, y: env.gy - 186, dx: 260, dy: 26, sag: 30, n: 14, cols: ['#c8423a', '#e8c25a', '#3a7aa8', '#f2ecdc', '#4a9a6a'], ph: x, wind: 9, blow: 6, m: 300 });
+      }
+    } },
+    groundLayer({ ground: ['#d6dcea', '#7a84a2'], road: '#8a8aa0', roadHi: '#a8a8bc', edge: '#4a4a62', kind: 'stone', verge: '#eef2fa', extra(c, env, R) {
+      // stair risers suggestion
+      for (let x = 0; x < TW; x += 64) { c.fillStyle = rgba('#3a3a52', 0.35); c.fillRect(x, env.gy - 8, 3, 44); }
+      for (let x = 260; x < TW; x += 700) place(x, 30, X => { c.fillStyle = '#6a6a84'; for (let k = 0; k < 4; k++) { ellipse(c, X + (k % 2) * 3, env.gy - 14 - k * 11, 16 - k * 3, 6); c.fill(); } });
+    } }),
+    foreLayer('#e8eef8', 'snow', 1.3),
+    { live: liveParticles({ n: 120, vx: -180, vy: 60, col: '#ffffff', r: 1.4, p: 1.2, sway: 6, a: 0.85 }) },
+  ]
+};
+
+// HIGHCHOIR — monastery terraces above clouds
+SCENES.highchoir = {
+  sky(c, env, R) {
+    skyGrad(c, env, [[0, '#2e3a7a'], [0.4, '#7a7ab8'], [0.7, '#e2b4c4'], [0.9, '#ffd8a8'], [1, '#fff0d0']]);
+    stars(c, env, R, 80, env.gy * 0.3, '#ffffff', 0.6);
+    disc(c, env.w * 0.25, env.gy * 0.8, 30, '#fff4d8', '#ffd8a0', 260, 0.55);
+    softClouds(c, env, R, 10, env.gy * 0.3, env.gy * 0.6, '#ffe2d0', 0.3);
+  },
+  layers: env => [
+    { p: 0.03, top: 220, draw(c, env, R) {
+      const f = peaks(R, [[2, 120], [5, 50]]);
+      paper(c, 10, 0.15);
+      ridge(c, x => f(x) + 20, env.gy - 70, env.gy, vgrad(c, env.gy - 220, env.gy - 60, '#b8a8d0', '#e8c8d0'), '#fff4e8');
+      cloudBank(c, R, env.gy - 60, 30, 20, 40, '#f6e2e2', '#ffffff');
+    } },
+    { p: 0.12, top: 120, draw(c, env, R) {
+      paper(c, 12, 0.2);
+      c.fillStyle = '#f2dcdc'; c.fillRect(-PAD, env.gy - 40, TW + PAD * 3, env.h);
+      cloudBank(c, R, env.gy - 30, 34, 26, 50, '#f8e8e4', '#ffffff');
+    } },
+    { p: 0.3, top: 420, draw(c, env, R, items) {
+      paper(c, 16, 0.3);
+      // monastery buildings stepped on a crag
+      for (const X0 of [500, 1300]) place(X0, 300, X => {
+        c.fillStyle = '#6a5a7a';
+        c.beginPath(); c.moveTo(X - 260, env.gy + 10); c.lineTo(X - 190, env.gy - 120); c.lineTo(X - 80, env.gy - 150); c.lineTo(X + 120, env.gy - 140); c.lineTo(X + 240, env.gy - 60); c.lineTo(X + 280, env.gy + 10); c.fill();
+        const wall = '#efe4dc', roof = '#9a4a4a';
+        house(c, X - 120, env.gy - 140, 110, 80, { wall, roof, trim: wall, win: '#ffcf7a', lit: 0.4, arched: 1, gable: 1 }, R, items);
+        house(c, X + 40, env.gy - 146, 140, 110, { wall, roof, trim: wall, win: '#ffcf7a', lit: 0.4, arched: 1 }, R, items);
+        tower(c, X + 140, env.gy - 140, 34, 130, { wall, dark: '#5a4050', roof, spire: 50, bell: '#e0b060', lampCol: '#ffe0a0' }, items);
+        c.fillStyle = wall; c.beginPath(); c.arc(X + 40, env.gy - 256, 40, Math.PI, 0); c.fill();
+        c.fillStyle = '#d6a050'; c.fillRect(X + 38, env.gy - 316, 4, 24);
+        c.fillStyle = rgba('#000000', 0.15); c.fillRect(X - 10, env.gy - 150, 140, 4);
+      });
+      cloudBank(c, R, env.gy + 12, 30, 30, 46, '#fbeeea', '#ffffff');
+    } },
+    { live: liveFog(0.35, -10, '#fff4f0', 0.55, 6, 10, 1.6) },
+    { p: 0.7, top: 120, draw(c, env, R, items) {
+      for (let x = 300; x < TW; x += 800) items.push({ type: 'banner', x, y: env.gy - 120, dx: 240, dy: 0, sag: 22, n: 10, cols: ['#f2ecdc', '#e2b04a', '#f2ecdc', '#9a4a4a'], ph: x, wind: 4, m: 260 });
+      for (let x = 300; x < TW; x += 800) place(x, 10, X => { c.fillStyle = '#7a6478'; c.fillRect(X - 3, env.gy - 124, 6, 124); c.fillRect(X + 237, env.gy - 124, 6, 124); });
+    } },
+    groundLayer({ ground: ['#b8a4b4', '#6a5a72'], road: '#d8c8c8', roadHi: '#ece0dc', edge: '#7a6a7a', kind: 'floor', extra(c, env) {
+      // balustrade at the front edge
+      c.fillStyle = '#e8dcd6'; c.fillRect(-PAD, env.gy + 40, TW + PAD * 3, 8);
+      for (let x = 0; x < TW; x += 20) { c.fillStyle = '#d4c4c4'; ellipse(c, x + 10, env.gy + 62, 5, 14); c.fill(); }
+      c.fillStyle = '#e8dcd6'; c.fillRect(-PAD, env.gy + 74, TW + PAD * 3, 8);
+      c.fillStyle = vgrad(c, env.gy + 82, env.h, '#f4e2dc', '#c8b0c0'); c.fillRect(-PAD, env.gy + 82, TW + PAD * 3, env.h);
+    } }),
+    { live: liveParticles({ n: 18, vx: 10, vy: 4, col: '#ffffff', r: 1.2, p: 0.9, sway: 12, a: 0.5, fade: 1, yMin: 0.2, yMax: 0.9 }) },
+  ]
+};
+
+// HUSHED — grey, drained, ash-still
+function hushSky(c, env, R) {
+  skyGrad(c, env, [[0, '#6c6e72'], [0.6, '#9a9a9c'], [1, '#c4c2be']]);
+  disc(c, env.w * 0.6, env.gy * 0.35, 30, '#d8d6d0', '#e0ded8', 120, 0.25);
+  softClouds(c, env, R, 14, env.gy * 0.2, env.gy * 0.8, '#b8b8b8', 0.3);
+}
+SCENES.hushed = {
+  sky: hushSky,
+  layers: env => [
+    { p: 0.05, top: 160, draw(c, env, R) {
+      paper(c, 10, 0.1);
+      const f = periodic(R, [[2, 30], [5, 18], [11, 6]]);
+      ridge(c, x => f(x) + 60, env.gy - 30, env.gy, '#a2a2a2', null);
+      fogBand(c, env.gy - 30, 30, '#c8c6c2', 0.8);
+    } },
+    { p: 0.2, top: 220, draw(c, env, R) {
+      paper(c, 10, 0.15);
+      const f = periodic(R, [[3, 20], [7, 10]]);
+      ridge(c, x => f(x) + 30, env.gy - 10, env.gy + 10, '#8a8a8c', null);
+      for (let i = 0; i < 22; i++) { const x = R() * TW, hh = 60 + R() * 70; place(x, 40, X => bareTree(c, X, env.gy - 10 - f(X) - 26, hh, '#7a7a7c', R)); }
+      // ruined house
+      place(900, 80, X => { c.fillStyle = '#7e7e80'; c.beginPath(); c.moveTo(X - 50, env.gy - 30); c.lineTo(X - 50, env.gy - 100); c.lineTo(X - 10, env.gy - 130); c.lineTo(X + 10, env.gy - 108); c.lineTo(X + 24, env.gy - 116); c.lineTo(X + 50, env.gy - 90); c.lineTo(X + 50, env.gy - 30); c.fill(); c.fillStyle = '#6a6a6c'; c.fillRect(X - 30, env.gy - 80, 14, 16); c.fillRect(X + 10, env.gy - 80, 14, 16); });
+      fogBand(c, env.gy, 30, '#bcbab6', 0.7);
+    } },
+    { live: liveFog(0.3, -20, '#cfcdc8', 0.5, 6, 2, 1.4) },
+    { p: 0.55, top: 260, draw(c, env, R) {
+      paper(c, 12, 0.25);
+      for (let i = 0; i < 9; i++) { const x = R() * TW, hh = 140 + R() * 100; place(x, 80, X => bareTree(c, X, env.gy + 2, hh, '#4e4e52', R, 7)); }
+      // broken fence
+      c.fillStyle = '#5a5a5e';
+      for (let x = 0; x < TW; x += 40) { if (R() < 0.3) continue; place(x, 6, X => { c.save(); c.translate(X, env.gy); c.rotate((R() - 0.5) * 0.3); c.fillRect(-2, -40 - R() * 10, 5, 44); c.restore(); }); }
+      c.fillRect(-PAD, env.gy - 30, TW + PAD * 3, 3);
+    } },
+    groundLayer({ ground: ['#7a7a7c', '#3a3a3c'], road: '#8c8a88', roadHi: '#a2a09c', edge: '#4a4a4c', kind: 'dirt', verge: '#6a6a6c', tufts: '#5c5c5e' }),
+    foreLayer('#2c2c2e', 'grass'),
+    { live: liveParticles({ n: 60, vx: 3, vy: 9, col: '#e8e6e2', r: 1.3, p: 0.8, sway: 8, swayF: 0.4, a: 0.6 }) },
+  ]
+};
+SCENES.hushed_shrine = {
+  sky(c, env, R) { hushSky(c, env, R); c.fillStyle = 'rgba(40,40,44,.2)'; c.fillRect(0, 0, env.w, env.h); },
+  layers: env => [
+    SCENES.hushed.layers(env)[0],
+    { p: 0.22, top: 380, draw(c, env, R, items) {
+      paper(c, 16, 0.25);
+      place(800, 240, X => {
+        const b = env.gy;
+        c.fillStyle = '#8a8a8c';
+        c.fillRect(X - 160, b - 30, 320, 30);
+        for (const px of [-120, 120]) { c.fillRect(X + px - 18, b - 250, 36, 220); }
+        c.fillStyle = '#7a7a7c';
+        c.beginPath(); c.moveTo(X - 180, b - 250); c.lineTo(X - 40, b - 330); c.lineTo(X + 20, b - 300); c.lineTo(X + 30, b - 320); c.lineTo(X + 180, b - 250); c.closePath(); c.fill();
+        c.strokeStyle = '#5c5c5e'; c.lineWidth = 3; c.beginPath(); c.moveTo(X, b - 255); c.lineTo(X, b - 220); c.stroke();
+        // dead bell, cracked
+        c.fillStyle = '#9c9a96'; bellShape(c, X, b - 220, 150); c.fill();
+        c.strokeStyle = '#4e4e50'; c.lineWidth = 3; c.beginPath(); c.moveTo(X + 10, b - 210); c.lineTo(X - 6, b - 160); c.lineTo(X + 18, b - 120); c.lineTo(X + 4, b - 80); c.stroke();
+        c.fillStyle = '#b4b2ae'; c.beginPath(); c.ellipse(X - 30, b - 150, 7, 36, 0.12, 0, TAU); c.fill();
+        // fallen stones
+        c.fillStyle = '#6e6e70'; for (let i = 0; i < 6; i++) { c.fillRect(X - 200 + R() * 400, b - 14 - R() * 6, 20 + R() * 20, 14); }
+      });
+      fogBand(c, env.gy - 10, 26, '#c4c2be', 0.6);
+    } },
+    { live: liveFog(0.3, -20, '#cfcdc8', 0.45, 5, 2, 1.4) },
+    groundLayer({ ground: ['#7a7a7c', '#3a3a3c'], road: '#8c8a88', roadHi: '#a2a09c', edge: '#4a4a4c', kind: 'stone', verge: '#6a6a6c' }),
+    foreLayer('#2c2c2e', 'rocks'),
+    { live: liveParticles({ n: 50, vx: 2, vy: 7, col: '#e8e6e2', r: 1.3, p: 0.8, sway: 8, swayF: 0.4, a: 0.55 }) },
+  ]
+};
+
+// MOUTH — vast dark gorge / gate under a pale aurora
+SCENES.mouth = {
+  sky(c, env, R) {
+    skyGrad(c, env, [[0, '#03050c'], [0.5, '#0a1222'], [0.85, '#1a2234'], [1, '#2a2c3a']]);
+    stars(c, env, R, Math.round(env.w * env.gy / 700), env.gy, '#d8f0ff');
+  },
+  layers: env => [
+    { live: liveAurora(['#7affc8', '#9ad8ff', '#c8a8ff'], 0.08, 0.6) },
+    { live: liveStars(41, 40, 0.8, '#e8f8ff') },
+    { p: 0.06, top: Math.min(env.gy * 0.95, 560), draw(c, env, R, items) {
+      paper(c, 20, 0.5);
+      // the gate between converging cliffs
+      for (const X0 of [800]) place(X0, 800, X => {
+        const b = env.gy - 20, top = Math.max(40, env.gy - 540);
+        c.fillStyle = vgrad(c, top, b, '#141a26', '#22283a');
+        c.beginPath(); c.moveTo(X - 800, b); c.lineTo(X - 800, top); c.lineTo(X - 300, top + 60); c.lineTo(X - 160, top + 180); c.lineTo(X - 110, b); c.fill();
+        c.beginPath(); c.moveTo(X + 800, b); c.lineTo(X + 800, top - 20); c.lineTo(X + 320, top + 40); c.lineTo(X + 170, top + 200); c.lineTo(X + 110, b); c.fill();
+        // colossal arch between them
+        c.fillStyle = '#1a1e2c';
+        c.beginPath(); c.moveTo(X - 160, b); c.lineTo(X - 150, b - 260); c.quadraticCurveTo(X, b - 400, X + 150, b - 260); c.lineTo(X + 160, b); c.lineTo(X + 110, b); c.lineTo(X + 100, b - 240); c.quadraticCurveTo(X, b - 330, X - 100, b - 240); c.lineTo(X - 110, b); c.fill();
+        // glow within the gate
+        c.fillStyle = rad(c, X, b - 40, 0, 200, [[0, 'rgba(200,230,255,.35)'], [1, 'rgba(160,200,255,0)']]); c.fillRect(X - 200, b - 240, 400, 240);
+        // seven tiny lights along the arch
+        for (let i = 0; i < 7; i++) { const a = Math.PI + Math.PI * (i + 0.5) / 7; items.push({ type: 'pulse', x: X + Math.cos(a) * 125, y: b - 250 + Math.sin(a) * 120 * 0.8, r: 14, col: '#c8f0ff', sp: 1.5, ph: i, a: 0.9, m: 300 }); }
+      });
+      fogBand(c, env.gy - 20, 30, '#2a3a4a', 0.6);
+    } },
+    { live: liveFog(0.15, -30, '#6a8aa0', 0.25, 6, 5, 1.6) },
+    { p: 0.3, top: 300, draw(c, env, R) {
+      paper(c, 16, 0.5);
+      const f = peaks(R, [[3, 120], [7, 60], [17, 20]]);
+      ridge(c, x => 40 + f(x) * (0.4 + 0.6 * Math.abs(Math.sin(x * Math.PI / TW * 2))), env.gy, env.gy + 10, vgrad(c, env.gy - 260, env.gy, '#0e1220', '#1a2030'), '#9ad8ff40', 1.5);
+      // stone pillars / standing stones
+      for (let i = 0; i < 10; i++) { const x = R() * TW, hh = 50 + R() * 80; place(x, 20, X => { c.fillStyle = '#0c0f1a'; c.beginPath(); c.moveTo(X - 10, env.gy); c.lineTo(X - 7, env.gy - hh); c.lineTo(X + 3, env.gy - hh - 8); c.lineTo(X + 10, env.gy); c.fill(); }); }
+    } },
+    groundLayer({ ground: ['#1a1e2a', '#05060a'], road: '#2c3040', roadHi: '#3a4056', edge: '#0c0e16', kind: 'stone', verge: '#12141e' }),
+    foreLayer('#05060a', 'rocks'),
+    { live: liveParticles({ n: 30, vx: 2, vy: -6, col: '#b8e8ff', r: 1, p: 0.8, sway: 10, a: 0.6, glow: 1, fade: 1, yMin: 0.3, yMax: 0.85 }) },
+  ]
+};
+
+// LASTBELL — an immense bell in darkness, ringed with seven lights
+SCENES.lastbell = {
+  sky(c, env) {
+    const { w, h, gy } = env;
+    c.fillStyle = '#030306'; c.fillRect(0, 0, w, h);
+    c.fillStyle = rad(c, w / 2, gy * 0.5, 0, Math.max(w, h) * 0.6, [[0, 'rgba(60,70,110,.45)'], [1, 'rgba(0,0,0,0)']]); c.fillRect(0, 0, w, h);
+    // the bell — fixed, centred
+    const s = Math.min(w * 0.7, gy * 0.85), bx = w / 2, by = gy - s * 1.02;
+    c.strokeStyle = '#0a0a12'; c.lineWidth = 10; c.beginPath(); c.moveTo(bx, 0); c.lineTo(bx, by + 10); c.stroke();
+    c.fillStyle = lin(c, bx - s / 2, 0, bx + s / 2, 0, [[0, '#0c0c14'], [0.35, '#3a3446'], [0.5, '#4a4258'], [0.7, '#1c1a26'], [1, '#08080e']]);
+    bellShape(c, bx, by, s); c.fill();
+    c.strokeStyle = 'rgba(180,190,255,.25)'; c.lineWidth = 2; c.beginPath(); c.ellipse(bx, by + s * 0.92, s * 0.55, s * 0.08, 0, 0, Math.PI); c.stroke();
+    for (const k of [0.3, 0.38, 0.8]) { c.strokeStyle = 'rgba(200,200,255,.08)'; c.lineWidth = 3; c.beginPath(); c.ellipse(bx, by + s * k, s * (0.2 + k * 0.38), s * 0.03, 0, 0, Math.PI); c.stroke(); }
+    // inscriptions
+    c.fillStyle = 'rgba(200,190,255,.1)';
+    for (let i = 0; i < 28; i++) c.fillRect(bx - s * 0.3 + i * s * 0.6 / 28, by + s * 0.5, 4, 8 + (i % 3) * 3);
+  },
+  layers: env => [
+    { live: (ctx, camX, env2, t) => {
+      const { w, gy } = env2, s = Math.min(w * 0.7, gy * 0.85), bx = w / 2, by = gy - s * 1.02;
+      const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 7; i++) {
+        const a = -Math.PI / 2 + i * TAU / 7 + t * 0.05;
+        const x = bx + Math.cos(a) * s * 0.85, y = by + s * 0.5 + Math.sin(a) * s * 0.62;
+        const f = 0.7 + 0.3 * Math.sin(t * 1.3 + i * 0.9);
+        glow(ctx, x, y, 60 * f, ['#ffd27a', '#ff9a6a', '#ff7aa8', '#c88aff', '#7aa8ff', '#7affd8', '#d8ff8a'][i], 0.55);
+        glow(ctx, x, y, 10, '#ffffff', 0.9, 1);
+      }
+      glow(ctx, bx, by + s * 0.95, s * 0.5, '#6a7aff', 0.15 + 0.05 * Math.sin(t));
+      ctx.globalCompositeOperation = pc;
+    } },
+    { live: liveParticles({ n: 40, vx: 2, vy: -4, col: '#c8d0ff', r: 0.9, p: 0.2, sway: 10, a: 0.5, glow: 1, fade: 1, yMin: 0.05, yMax: 0.8 }) },
+    groundLayer({ ground: ['#12121c', '#020204'], road: '#1e1e2c', roadHi: '#2a2a3c', edge: '#08080e', kind: 'floor', extra(c, env) {
+      c.strokeStyle = 'rgba(160,170,255,.15)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-PAD, env.gy + 14); c.lineTo(TW + PAD * 2, env.gy + 14); c.stroke();
+    } }),
+    { live: liveVignette('#000000', 0.7) },
+  ]
+};
+
+// CAMP — night clearing, stars
+function nightSky(c, env, R, moon = true) {
+  skyGrad(c, env, [[0, '#04061a'], [0.6, '#121a40'], [0.9, '#2a2a52'], [1, '#40365a']]);
+  // milky way band
+  c.save(); c.translate(env.w / 2, env.gy * 0.4); c.rotate(-0.35);
+  c.fillStyle = lin(c, 0, -80, 0, 80, [[0, 'rgba(160,170,255,0)'], [0.5, 'rgba(180,180,255,.13)'], [1, 'rgba(160,170,255,0)']]);
+  c.fillRect(-env.w, -80, env.w * 2, 160);
+  for (let i = 0; i < 400; i++) { c.fillStyle = `rgba(230,230,255,${0.2 + R() * 0.5})`; const u = (R() - 0.5) * env.w * 2, v = (R() + R() + R() - 1.5) * 50; c.fillRect(u, v, 1, 1); }
+  c.restore();
+  stars(c, env, R, Math.round(env.w * env.gy / 500), env.gy * 0.9, '#e8ecff');
+  if (moon) { disc(c, env.w * 0.78, env.gy * 0.2, 22, '#f4f0dc', '#c8d0ff', 140, 0.25); c.fillStyle = 'rgba(160,160,140,.3)'; circle(c, env.w * 0.78 - 6, env.gy * 0.2 - 4, 5); c.fill(); circle(c, env.w * 0.78 + 7, env.gy * 0.2 + 6, 3); c.fill(); }
+}
+SCENES.camp = {
+  sky(c, env, R) { nightSky(c, env, R); },
+  layers: env => [
+    { live: liveStars(23, 60, 0.8) },
+    { p: 0.05, top: 120, draw(c, env, R) {
+      paper(c, 10, 0.3);
+      const f = periodic(R, [[2, 26], [5, 14]]);
+      ridge(c, x => f(x) + 50, env.gy - 20, env.gy, '#1c2040', '#5a60a040');
+    } },
+    { p: 0.25, top: 260, draw(c, env, R) {
+      paper(c, 12, 0.4);
+      for (let i = 0; i < 40; i++) { const x = R() * TW, hh = 120 + R() * 140; place(x, 40, X => pine(c, X, env.gy + 4, hh, '#0e1228')); }
+    } },
+    { live: (ctx, camX, env2, t) => { // fireflies
+      const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 14; i++) {
+        const x = ((i * 97.3 + Math.sin(t * 0.3 + i) * 60 - camX * 0.6) % env2.w + env2.w) % env2.w;
+        const y = env2.gy - 40 - (i * 37 % 120) + Math.sin(t * 0.7 + i * 2) * 20;
+        glow(ctx, x, y, 8, '#d8ff8a', Math.max(0, Math.sin(t * 1.5 + i * 1.3)) * 0.9);
+      }
+      ctx.globalCompositeOperation = pc;
+    } },
+    { p: 0.55, top: 300, draw(c, env, R) {
+      paper(c, 14, 0.5);
+      for (let i = 0; i < 10; i++) { const x = R() * TW; if (Math.abs(x - 800) < 300) continue; const hh = 200 + R() * 120; place(x, 60, X => pine(c, X, env.gy + 4, hh, '#070916')); }
+    } },
+    groundLayer({ ground: ['#1a1c2c', '#06070c'], road: '#2a2a3a', roadHi: '#34344a', edge: '#0e0e18', kind: 'dirt', verge: '#141628', tufts: '#10121e' }),
+    foreLayer('#05060c', 'grass'),
+  ]
+};
+
+// NIGHT SKY — intimate scenes
+SCENES.night_sky = {
+  sky(c, env, R) {
+    nightSky(c, env, R);
+    c.fillStyle = rad(c, env.w * 0.5, env.gy, 0, env.w * 0.7, [[0, 'rgba(120,100,180,.25)'], [1, 'rgba(0,0,0,0)']]); c.fillRect(0, 0, env.w, env.h);
+  },
+  layers: env => [
+    { live: liveStars(31, 90, 0.9) },
+    { live: (ctx, camX, env2, t) => { // an occasional falling star
+      const k = (t * 0.12) % 1; if (k > 0.12) return;
+      const u = k / 0.12, i = Math.floor(t * 0.12);
+      const x0 = ((i * 0.37) % 1) * env2.w, y0 = env2.gy * 0.1 + ((i * 0.53) % 1) * env2.gy * 0.3;
+      const x = x0 + u * 160, y = y0 + u * 70;
+      ctx.strokeStyle = lin(ctx, x - 60, y - 26, x, y, [[0, 'rgba(255,255,255,0)'], [1, `rgba(255,255,255,${0.8 * Math.sin(u * Math.PI)})`]]);
+      ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 60, y - 26); ctx.lineTo(x, y); ctx.stroke();
+    } },
+    { p: 0.05, top: 100, draw(c, env, R) {
+      paper(c, 10, 0.3);
+      const f = periodic(R, [[2, 20], [3, 12]]);
+      ridge(c, x => f(x) + 30, env.gy + 10, env.gy + 20, '#141838', '#6a70b040');
+    } },
+    { p: 0.3, top: 60, draw(c, env, R) {
+      c.fillStyle = vgrad(c, env.gy, env.h, '#0c0e22', '#030308'); c.fillRect(-PAD, env.gy + 6, TW + PAD * 3, env.h);
+      for (let i = 0; i < 200; i++) { const x = R() * TW, hh = 8 + R() * 22; place(x, 6, X => { c.strokeStyle = '#0a0c1c'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, env.gy + 12); c.quadraticCurveTo(X + 2, env.gy + 12 - hh / 2, X + 4 * (R() - 0.3), env.gy + 12 - hh); c.stroke(); }); }
+    } },
+    { live: (ctx, camX, env2, t) => liveReeds(0.6, '#070818', '#14183a', 0.9, env2.h - env2.gy + 2, 70)(ctx, camX, env2, t) },
+  ]
+};
+
+// EPILOGUE DAWN — warm sunrise over the road
+SCENES.epilogue_dawn = {
+  sky(c, env, R) {
+    skyGrad(c, env, [[0, '#5a8ac8'], [0.35, '#a8b8d8'], [0.65, '#ffc8a0'], [0.88, '#ffb070'], [1, '#ffe8b0']]);
+    const sx = env.w * 0.5, sy = env.gy * 0.84;
+    c.save(); c.translate(sx, sy);
+    for (let i = 0; i < 16; i++) { c.rotate(TAU / 16); c.fillStyle = 'rgba(255,240,200,.06)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-40, -Math.max(env.w, env.h)); c.lineTo(40, -Math.max(env.w, env.h)); c.fill(); }
+    c.restore();
+    disc(c, sx, sy, 40, '#fff6d8', '#ffd890', 360, 0.7);
+    softClouds(c, env, R, 14, env.gy * 0.2, env.gy * 0.7, '#fff0e0', 0.35);
+    softClouds(c, env, R, 8, env.gy * 0.5, env.gy * 0.75, '#ff9a8a', 0.25);
+  },
+  layers: env => [
+    { live: liveBirds(7, 'rgba(70,50,60,.6)', 0.4) },
+    { p: 0.05, top: 160, draw(c, env, R) {
+      paper(c, 10, 0.15);
+      const f = peaks(R, [[2, 60], [5, 26]]);
+      ridge(c, x => f(x) + 40, env.gy - 30, env.gy, vgrad(c, env.gy - 160, env.gy, '#c89ab0', '#f0c0a0'), '#fff0d8');
+      fogBand(c, env.gy - 30, 30, '#ffe0c0', 0.7);
+    } },
+    { p: 0.2, top: 140, draw(c, env, R, items) {
+      paper(c, 12, 0.2);
+      const f = periodic(R, [[3, 26], [7, 10]]);
+      ridge(c, x => f(x) + 40, env.gy - 10, env.gy + 10, vgrad(c, env.gy - 100, env.gy, '#8aa070', '#b0a070'), '#fff0c0', 2);
+      for (let i = 0; i < 30; i++) { const x = R() * TW, hh = 26 + R() * 30; place(x, 20, X => roundTree(c, X, env.gy - 10 - f(X) - 34, hh, '#6a8058', R, '#a8b878')); }
+      place(1000, 30, X => { const y = env.gy - 10 - f(X) - 40; tower(c, X, y, 12, 40, { wall: '#7a7a78', roof: '#8a5a4a', spire: 16, bell: '#ffd070' }); });
+    } },
+    { live: liveFog(0.25, -16, '#fff0d8', 0.4, 5, 6, 1.3) },
+    { p: 0.5, top: 200, draw(c, env, R) {
+      paper(c, 14, 0.3);
+      const f = periodic(R, [[2, 30], [5, 12]]);
+      ridge(c, x => f(x) + 30, env.gy, env.gy + 10, vgrad(c, env.gy - 80, env.gy, '#5a7a48', '#3e5a3a'), '#ffe8a0', 2);
+      for (let i = 0; i < 12; i++) { const x = R() * TW, hh = 60 + R() * 60; place(x, 30, X => roundTree(c, X, env.gy - f(X) - 26, hh, '#3a5434', R, '#7a9a58')); }
+    } },
+    groundLayer({ ground: ['#5a7040', '#2a3a20'], road: '#b89a72', roadHi: '#dcc094', edge: '#6a5a40', kind: 'dirt', verge: '#6a8a48', tufts: '#7a9a50' }),
+    foreLayer('#22301a', 'grass'),
+    { live: liveParticles({ n: 20, vx: 8, vy: -4, col: '#fff0c0', r: 1.2, p: 0.8, sway: 12, a: 0.6, glow: 1, fade: 1, yMin: 0.3, yMax: 0.8 }) },
+  ]
+};

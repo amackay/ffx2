@@ -1,0 +1,170 @@
+// Scene interpreter for the script DSL (docs/architecture.md + addenda).
+// runScene(id) -> {kind:'end'} | {kind:'area', area, x} | {kind:'credits'}
+import { SCRIPTS } from '../data/script/index.js';
+import { G, addAff, join, leave, autosave, maxStats } from './state.js';
+import { S } from './game.js';
+import { A, D, audio } from './deps.js';
+import { wrap, TS } from './view.js';
+import { openDialogue, closeDialogue, showLine, showChoices, showCard, hideBox } from '../ui/dialogue.js';
+import { fade, sleep, toast, getFader } from '../ui/dom.js';
+import { runBattle } from '../scene/battle.js';
+import { runPuzzle } from '../scene/puzzle.js';
+
+let skipping = false;
+let depth = 0;
+
+export function itemName(id) { return (D.ITEMS && D.ITEMS[id] && D.ITEMS[id].name) || id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); }
+
+export function giveItems(obj, quiet = false) {
+  const parts = [];
+  for (const [k, n] of Object.entries(obj || {})) {
+    G.inv[k] = (G.inv[k] || 0) + n;
+    if (G.inv[k] <= 0) delete G.inv[k];
+    if (n > 0) parts.push(`${itemName(k)}${n > 1 ? ' ×' + n : ''}`);
+  }
+  if (parts.length && !quiet) { toast('Received ' + parts.join(', ')); audio.sfx('chest'); }
+}
+
+function applyState(c) {
+  if (c.set) Object.assign(G.flags, c.set);
+  if (c.aff) for (const [k, n] of Object.entries(c.aff)) addAff(k, n);
+  if (c.join) { join(c.join); if (!skipping) toast(`*${nameOf(c.join)}* joins the road.`); }
+  if (c.leave) leave(c.leave);
+  if (c.give) giveItems(c.give, skipping);
+  if (c.coin) { G.coin = Math.max(0, (G.coin || 0) + c.coin); if (!skipping && c.coin > 0) toast(`+${c.coin} coin`); }
+  if (c.learn) {
+    const [who, sk] = c.learn;
+    const ch = G.chars[who];
+    if (ch) {
+      ch.learned = ch.learned || [];
+      if (!ch.learned.includes(sk)) ch.learned.push(sk);
+      try { if (D.learnSkill) D.learnSkill(G, who, sk); } catch (e) { console.warn(e); }
+      if (!skipping) { const nm = (D.SKILLS && D.SKILLS[sk] && D.SKILLS[sk].name) || sk; toast(`${nameOf(who)} learned *${nm}*`, 2800, 'gold'); audio.sfx('levelup'); }
+    }
+  }
+  if (c.route !== undefined && !c.choice) G.route = c.route;
+}
+const nameOf = id => ({ orrin: 'Orrin', hal: 'Hal', jas: 'Jas', ilyas: 'Ilyas', lucan: 'Lucan' })[id] || id;
+
+export function shake(ms = 300) {
+  wrap.animate([
+    { transform: 'translate(0,0)' }, { transform: 'translate(-6px,3px)' }, { transform: 'translate(5px,-4px)' },
+    { transform: 'translate(-4px,-2px)' }, { transform: 'translate(3px,4px)' }, { transform: 'translate(0,0)' },
+  ], { duration: Math.max(60, ms / TS), iterations: 1 });
+}
+
+function sceneDraw(prevDraw) {
+  return (ctx, w, h, t, dt) => {
+    if (S.bg) {
+      try { A.drawBackdrop(ctx, S.bg, 0, w, h, t); } catch (e) { ctx.fillStyle = '#121528'; ctx.fillRect(0, 0, w, h); }
+      // soft vignette so the text box reads
+      const g = ctx.createLinearGradient(0, h * 0.5, 0, h);
+      g.addColorStop(0, 'rgba(8,9,20,0)'); g.addColorStop(1, 'rgba(8,9,20,0.55)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    } else if (prevDraw) prevDraw(ctx, w, h, t, dt);
+    else { ctx.fillStyle = '#0d1020'; ctx.fillRect(0, 0, w, h); }
+  };
+}
+
+export async function runScene(id, opts = {}) {
+  const prev = { mode: S.mode, draw: S.draw, bg: S.bg };
+  if (!opts.keepBg) S.bg = null;
+  S.mode = 'scene'; S.sceneId = id;
+  S.draw = sceneDraw(prev.draw);
+  skipping = false;
+  openDialogue(() => { skipping = true; S.skipping = true; });
+  if (depth === 0 && getFader().classList.contains('on') && !(SCRIPTS[id] && SCRIPTS[id][0] && SCRIPTS[id][0].fade)) fade('in', 700);
+  depth++;
+  let res;
+  try { res = await exec(id); }
+  finally {
+    depth--;
+    if (depth === 0) {
+      closeDialogue(); skipping = false; S.skipping = false;
+      S.sceneId = null;
+    }
+  }
+  G.seen[id] = true;
+  if (res.kind === 'end' && depth === 0) {
+    S.mode = prev.mode === 'scene' ? 'road' : prev.mode;
+    S.draw = prev.draw; S.bg = prev.bg;
+    if (!opts.noAutosave) autosave();
+  }
+  return res;
+}
+
+async function exec(id) {
+  const cmds = SCRIPTS[id];
+  if (!cmds) { console.warn('[script] missing scene', id); toast(`(scene “${id}” not written yet)`); return { kind: 'end' }; }
+  const labels = {};
+  cmds.forEach((c, i) => { if (c && c.label) labels[c.label] = i; });
+  const jump = lbl => { if (!(lbl in labels)) { console.warn('[script] missing label', lbl, 'in', id); return cmds.length; } return labels[lbl]; };
+  let pc = 0;
+  while (pc < cmds.length) {
+    const c = cmds[pc++];
+    if (!c || typeof c !== 'object') continue;
+    if (c.bg !== undefined) S.bg = c.bg;
+    if (c.music !== undefined) audio.music(c.music);
+    if (c.sfx && !skipping) audio.sfx(c.sfx);
+    applyState(c);
+
+    if (c.choice) {
+      skipping = false; S.skipping = false;
+      const opts = c.choice.filter(o => { try { return !o.if || o.if(G); } catch (e) { return false; } });
+      if (!opts.length) continue;
+      hideBox(false);
+      const i = await showChoices(opts);
+      const o = opts[i];
+      G.log.push({ n: 'Orrin', w: 'orrin', t: '» ' + o.t });
+      if (o.aff) for (const [k, n] of Object.entries(o.aff)) addAff(k, n);
+      if (o.set) Object.assign(G.flags, o.set);
+      if (o.route) G.flags['offered_' + o.route] = true;
+      if (o.give) giveItems(o.give);
+      if (o.go) pc = jump(o.go);
+      continue;
+    }
+    if (c.goto) { pc = jump(c.goto); continue; }
+    if (c.if && !c.choice) { let ok = false; try { ok = !!c.if(G); } catch (e) { console.warn(e); } if (ok && c.go) pc = jump(c.go); continue; }
+    if (c.say !== undefined) {
+      if (skipping) { G.log.push({ n: c.name || nameOf(c.say), w: c.say, t: c.t }); continue; }
+      hideBox(false);
+      await showLine({ who: c.say, name: c.name, look: c.look, e: c.e, t: c.t });
+      continue;
+    }
+    if (c.nar !== undefined) {
+      if (skipping) { G.log.push({ t: c.nar }); continue; }
+      hideBox(false);
+      await showLine({ t: c.nar });
+      continue;
+    }
+    if (c.card) { if (!skipping) { hideBox(true); await showCard(c.card); } continue; }
+    if (c.fade) { if (!skipping) await fade(c.fade, c.ms || 700); else await fade(c.fade, 60); continue; }
+    if (c.wait) { if (!skipping) { hideBox(true); await sleep(c.wait); } continue; }
+    if (c.shake) { if (!skipping) shake(c.shake); continue; }
+    if (c.call) { const r = await exec(c.call); if (r.kind !== 'end') return r; continue; }
+    if (c.battle) {
+      skipping = false; S.skipping = false;
+      hideBox(true);
+      const savedDraw = S.draw, savedMode = S.mode;
+      const r = await runBattle(c.battle, { lose: !!c.lose, boss: c.boss });
+      S.draw = savedDraw; S.mode = savedMode;
+      if (r === 'lose' && c.lose) pc = jump(c.lose);
+      continue;
+    }
+    if (c.puzzle) {
+      skipping = false; S.skipping = false;
+      hideBox(true);
+      const savedDraw = S.draw, savedMode = S.mode;
+      const won = await runPuzzle(c.puzzle);
+      S.draw = savedDraw; S.mode = savedMode;
+      if (won && c.win) pc = jump(c.win);
+      continue;
+    }
+    if (c.area) { skipping = false; return { kind: 'area', area: c.area, x: c.x ?? 100 }; }
+    if (c.credits) { skipping = false; return { kind: 'credits' }; }
+  }
+  return { kind: 'end' };
+}
+
+// expose for menus (heal etc.)
+export { maxStats };

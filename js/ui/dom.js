@@ -1,0 +1,88 @@
+// Small DOM helpers shared by all UI.
+import { ui, view, TS } from '../core/view.js';
+import { A } from '../core/deps.js';
+
+export function el(tag, cls, content) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (content != null) {
+    if (Array.isArray(content)) content.forEach(c => c != null && e.append(c));
+    else if (content instanceof Node) e.append(content);
+    else e.textContent = String(content);
+  }
+  return e;
+}
+export function html(tag, cls, h) { const e = el(tag, cls); e.innerHTML = h; return e; }
+
+export function button(label, cls, onClick) {
+  const b = el('button', 'btn ' + (cls || ''));
+  if (label instanceof Node) b.append(label); else b.innerHTML = label;
+  b.type = 'button';
+  if (onClick) b.addEventListener('click', e => { e.stopPropagation(); onClick(e); });
+  return b;
+}
+
+// Full-stage layer inside #ui. z = stacking order.
+export function layer(cls, z = 10) {
+  const l = el('div', 'layer ' + (cls || ''));
+  l.style.zIndex = z;
+  ui.append(l);
+  return l;
+}
+
+export const sleep = ms => new Promise(r => setTimeout(r, Math.max(0, ms / TS)));
+export const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+
+export function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+// *emphasis* -> <em>
+export function markup(s) { return escapeHtml(s).replace(/\*([^*]+)\*/g, '<em>$1</em>'); }
+
+// A canvas holding a portrait, sized in logical px, backed at device resolution.
+export function portraitCanvas(who, expr = 'neutral', size = 120, opts = {}) {
+  const c = el('canvas', 'portrait ' + (opts.cls || ''));
+  const k = Math.max(1, view.k);
+  c.width = Math.round(size * k); c.height = Math.round(size * k);
+  c.style.width = size + 'px'; c.style.height = size + 'px';
+  drawPortraitInto(c, who, expr, opts);
+  return c;
+}
+export function drawPortraitInto(c, who, expr, opts = {}) {
+  const x = c.getContext('2d');
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+  try { A.drawPortrait(x, who, expr || 'neutral', 0, 0, c.width, { flip: !!opts.flip, t: opts.t || 0 }); }
+  catch (e) { console.warn('[portrait]', who, e); }
+}
+
+// Fade overlay
+let fader = null;
+export function getFader() {
+  if (!fader || !fader.isConnected) { fader = el('div', 'fader'); ui.append(fader); }
+  return fader;
+}
+export async function fade(dir, ms = 600) {
+  const f = getFader();
+  f.style.transitionDuration = (ms / TS) + 'ms';
+  // force layout so the transition runs
+  void f.offsetWidth;
+  f.classList.toggle('on', dir === 'out');
+  await sleep(ms + 30);
+}
+export function fadeInstant(on) { const f = getFader(); f.style.transitionDuration = '0ms'; f.classList.toggle('on', !!on); void f.offsetWidth; }
+
+// Toasts
+let toastBox = null;
+export function toast(text, ms = 2200, cls = '') {
+  if (!toastBox || !toastBox.isConnected) { toastBox = el('div', 'toasts'); ui.append(toastBox); }
+  const t = html('div', 'toast ' + cls, markup(text));
+  toastBox.append(t);
+  requestAnimationFrame(() => t.classList.add('in'));
+  setTimeout(() => { t.classList.remove('in'); setTimeout(() => t.remove(), 400); }, ms / Math.min(TS, 4));
+}
+
+export function bellIcon(filled = true, cls = '') {
+  const s = `<svg class="bell-ico ${cls} ${filled ? 'f' : 'e'}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-3.6 0-5.6 3-5.6 6.8v4.1L4.3 17h15.4l-2.1-3.6V9.3c0-3.8-2-6.8-5.6-6.8z"/><circle cx="12" cy="19.6" r="2"/></svg>`;
+  return s;
+}
+export const HEART = '<svg class="heart" viewBox="0 0 24 24" aria-label="route"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8.1 3 4.5 6.6 4.5c2.2 0 3.6 1.2 5.4 3.2 1.8-2 3.2-3.2 5.4-3.2 3.6 0 5.7 3.6 4.2 7.1C19.5 16.4 12 21 12 21z"/></svg>';

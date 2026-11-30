@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Art Gallery — Seven Bells North</title>
+<style>
+  :root { --bg:#14121c; --fg:#e8e2d8; --mute:#8a8498; --card:#1e1b28; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui, sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:#0d0b14ee; padding:8px 16px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  header a { color:#d8a85b; text-decoration:none; }
+  h2 { margin:24px 16px 8px; font-weight:600; color:#d8a85b; }
+  .grid { display:flex; flex-wrap:wrap; gap:10px; padding:0 16px; }
+  .cell { background:var(--card); border-radius:8px; padding:6px; }
+  .cell div { font-size:12px; color:var(--mute); text-align:center; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<header>
+  <b>Art gallery</b>
+  <a href="?sec=backdrops">backdrops</a><a href="?sec=portraits">portraits</a><a href="?sec=heroes">hero portraits</a>
+  <a href="?sec=figures">figures</a><a href="?sec=enemies">enemies</a><a href="?sec=props">props</a><a href="?sec=fx">fx</a><a href="?">all</a>
+  <span id="info" style="color:var(--mute)"></span>
+</header>
+<main id="main"></main>
+<script type="module">
+import { drawBackdrop, BACKDROP_IDS, GROUND_Y } from '../js/art/backdrops.js';
+import { drawPortrait, PORTRAIT_IDS } from '../js/art/portraits.js';
+import { drawFigure, drawEnemy, enemySize, drawProp } from '../js/art/figures.js';
+import { spawnFx, updateFx, drawFx } from '../js/art/fx.js';
+
+const Q = new URLSearchParams(location.search);
+const SEC = Q.get('sec') || 'all';
+const FIXED_T = Q.has('t') ? +Q.get('t') : null;
+const ONLY = Q.get('id') ? Q.get('id').split(',') : null;
+const dpr = Math.min(2, window.devicePixelRatio || 1);
+const main = document.getElementById('main');
+const drawers = [];
+
+function section(title) { const h = document.createElement('h2'); h.textContent = title; main.appendChild(h); const g = document.createElement('div'); g.className = 'grid'; main.appendChild(g); return g; }
+function cell(grid, label, lw, lh, dispW, draw) {
+  const d = document.createElement('div'); d.className = 'cell';
+  const c = document.createElement('canvas');
+  const k = dispW / lw;
+  c.width = Math.round(lw * k * dpr); c.height = Math.round(lh * k * dpr);
+  c.style.width = Math.round(lw * k) + 'px'; c.style.height = Math.round(lh * k) + 'px';
+  d.appendChild(c); const l = document.createElement('div'); l.textContent = label; d.appendChild(l); grid.appendChild(d);
+  const ctx = c.getContext('2d');
+  drawers.push(t => { ctx.setTransform(k * dpr, 0, 0, k * dpr, 0, 0); ctx.clearRect(0, 0, lw, lh); try { draw(ctx, t, lw, lh); } catch (e) { console.error(label, e); ctx.fillStyle = 'red'; ctx.fillText(String(e), 4, 14); } });
+}
+const show = s => SEC === 'all' || SEC === s;
+const PT = ['neutral', 'smile', 'soft', 'grin', 'sad', 'angry', 'surprised', 'wry', 'hurt', 'shy', 'determined', 'closed'];
+const HEROES = ['orrin', 'hal', 'jas', 'ilyas', 'lucan'];
+const POSES = ['idle', 'walk', 'attack', 'cast', 'hurt', 'down', 'guard', 'victory'];
+const ENEMIES = ['reedwight', 'boglamp', 'mirecrab', 'fenwarden', 'inkmoth', 'pageghast', 'lampwraith', 'index', 'snowkite', 'cairnback', 'choirshade', 'choirkite', 'hollow', 'hollowhound', 'stillbell', 'nameless', 'verger', 'cantor', 'censer', 'ossian', 'firstringer', 'wisp'];
+const PROPS = ['chest', 'chest_open', 'campfire', 'savebell', 'signpost', 'door', 'shop', 'wisp', 'bell_big'];
+const camSpeed = +(Q.get('cam') || 40);
+
+if (show('backdrops')) {
+  const g = section('Backdrops (landscape 960×540, portrait 540×1000)');
+  const W = +(Q.get('bw') || 960), H = +(Q.get('bh') || 540);
+  for (const id of (ONLY || BACKDROP_IDS)) {
+    cell(g, id + ' ' + W + 'x' + H, W, H, Q.has('big') ? W : 470, (ctx, t, w, h) => { drawBackdrop(ctx, id, t * camSpeed + (+Q.get('camx') || 0), w, h, t); ctx.strokeStyle = 'rgba(255,0,0,.4)'; ctx.beginPath(); ctx.moveTo(0, GROUND_Y(h)); ctx.lineTo(12, GROUND_Y(h)); ctx.stroke(); drawFigure(ctx, 'orrin', w * 0.4, GROUND_Y(h) + 6, 1, { pose: 'walk', t }); drawFigure(ctx, 'hal', w * 0.3, GROUND_Y(h) + 6, 1, { pose: 'walk', t: t + 0.3 }); });
+    if (!Q.has('noportrait')) cell(g, id + ' 540x1000', 540, 1000, 200, (ctx, t, w, h) => drawBackdrop(ctx, id, t * camSpeed, w, h, t));
+  }
+}
+if (show('portraits') || show('heroes')) {
+  const ids = ONLY || (SEC === 'heroes' ? HEROES : PORTRAIT_IDS);
+  const exprs = Q.get('e') ? Q.get('e').split(',') : PT;
+  const sz = +(Q.get('ps') || 120);
+  for (const who of ids) {
+    const g = section('Portrait: ' + who);
+    for (const e of exprs) cell(g, e, 200, 200, sz, (ctx, t) => { ctx.fillStyle = '#2a2438'; ctx.fillRect(0, 0, 200, 200); drawPortrait(ctx, who, e, 0, 0, 200, { t: FIXED_T == null ? t : 1.0 }); });
+  }
+}
+if (show('figures')) {
+  const ids = ONLY || [...HEROES, 'tam', 'ossian', 'edric', 'monk', 'bargeman', 'elder', 'guard', 'scholar', 'innkeep'];
+  for (const who of ids) {
+    const g = section('Figure: ' + who);
+    const poses = HEROES.includes(who) ? POSES : ['idle', 'walk'];
+    for (const p of poses) cell(g, p, 200, 210, Q.has('big') ? 200 : 140, (ctx, t) => { ctx.fillStyle = '#3a3448'; ctx.fillRect(0, 0, 200, 210); ctx.fillStyle = '#2a2436'; ctx.fillRect(0, 190, 200, 20); drawFigure(ctx, who, 100, 190, 1, { pose: p, t, facing: 1 }); });
+  }
+}
+if (show('enemies')) {
+  const g = section('Enemies (idle / hurt / down)');
+  for (const look of (ONLY || ENEMIES)) {
+    const s = enemySize(look), W = Math.max(200, s.w + 60), H = Math.max(200, s.h + 40);
+    for (const pose of (Q.get('poses') || 'idle').split(',')) cell(g, `${look} ${pose} ${s.w}x${s.h}`, W, H, Math.min(360, W * 0.9), (ctx, t) => {
+      ctx.fillStyle = '#3a3448'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.strokeRect(W / 2 - s.w / 2, H - 20 - s.h, s.w, s.h);
+      drawEnemy(ctx, look, W / 2, H - 20, 1, { pose, t, facing: -1 }); });
+  }
+}
+if (show('props')) {
+  const g = section('Props');
+  for (const k of PROPS) cell(g, k, 160, 160, 160, (ctx, t) => { ctx.fillStyle = '#2a2a3a'; ctx.fillRect(0, 0, 160, 160); drawProp(ctx, k, 80, 140, 1, t, k === 'bell_big' ? { swing: (Math.sin(t) + 1) / 2, glow: 0.6 } : undefined); });
+}
+if (show('fx')) {
+  const g = section('FX (loop)');
+  const kinds = ['slash', 'hit', 'flame', 'frost', 'storm', 'tone', 'heal', 'peal', 'hush', 'sparkle', 'number', 'duet'];
+  cell(g, kinds.join(' · '), 960, 400, 900, (ctx, t, w, h) => {
+    ctx.fillStyle = '#20202c'; ctx.fillRect(0, 0, w, h);
+    drawFx(ctx);
+  });
+  let last = 0, i = 0;
+  setInterval(() => {
+    const k = kinds[i++ % kinds.length], x = 80 + (i % 6) * 150, y = 120 + (i % 2) * 160;
+    spawnFx(k, x, y, k === 'number' ? { text: String(100 + i * 37), color: '#fff', crit: i % 3 === 0 } : { color: '#ffd27a', color2: '#7ad0ff' });
+  }, Q.has('fxfast') ? 60 : 300);
+}
+document.getElementById('info').textContent = `dpr ${dpr}`;
+let t0 = performance.now(), lastT = 0;
+function frame(now) {
+  const t = FIXED_T != null ? FIXED_T : (now - t0) / 1000;
+  updateFx(Math.min(0.05, (now - t0) / 1000 - lastT)); lastT = (now - t0) / 1000;
+  for (const d of drawers) d(t);
+  if (FIXED_T == null || SEC === 'fx') requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__ready = true;
+</script>
+</body>
+</html>
