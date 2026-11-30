@@ -56,6 +56,7 @@ async function playScenesUntil(page, stopMode, ms = 90000) {
       const s = __t.state();
       if (stopMode && s.mode === stopMode) return;
       if (!stopMode && s.mode === 'road' && !s.road.busy) return;
+      const cc = document.querySelector('.chime-confirm .auto-choose'); if (cc) cc.click();
       if (s.choices) __t.choose(0); else if (s.canAdvance) __t.advance();
       await new Promise(r => setTimeout(r, 15));
     }
@@ -132,6 +133,7 @@ async function saveRoundtrip(browser, base) {
         const s = __t.state();
         if (s.mode === 'road' && s.area === 'fens_road' && !s.road.busy && s.road.x > 120) return;
         if (s.mode === 'road' && s.area === 'fens_road' && !s.road.busy) __t.walkTo(600);
+        const cc = document.querySelector('.chime-confirm .auto-choose'); if (cc) cc.click();
         if (s.choices) __t.choose(0); else if (s.canAdvance) __t.advance();
         await new Promise(r => setTimeout(r, 15));
       }
