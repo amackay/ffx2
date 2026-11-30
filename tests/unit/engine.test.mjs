@@ -216,14 +216,17 @@ test('progression: xp/levels/chimes, joinLevel, carillon order, equip', () => {
 test('bosses: mechanics fire (windup telegraph, catalogue, reshelve, forget, summon, unname, phase 2 + open peal)', () => {
   const seen = {}; let wins = 0;
   const G = mkG(['orrin', 'hal', 'jas', 'ilyas', 'lucan'], 12); G.route = 'lucan'; autoSpend(G); G.chars.orrin.learned = ['peal_ember', 'peal_rime', 'peal_gale', 'peal_true'];
-  for (const seed of [13, 14, 15]) for (const enc of ['boss_fenwarden', 'boss_index', 'boss_choirkite', 'boss_nameless', 'boss_ossian', 'boss_firstringer']) {
-    const G2 = JSON.parse(JSON.stringify(G)); const lv = { boss_fenwarden: 5, boss_index: 7, boss_choirkite: 8, boss_nameless: 10 }[enc];
-    if (lv) for (const id of G2.party) { G2.chars[id] = initChar(id, lv); } if (lv) autoSpend(G2);
+  for (const seed of [13, 14, 15, 16, 17, 18]) for (const enc of ['boss_fenwarden', 'boss_index', 'boss_choirkite', 'boss_nameless', 'boss_ossian', 'boss_firstringer']) {
+    // mirror the campaign: level, chimes from levels + boss bonuses, auto-spent
+    const G2 = JSON.parse(JSON.stringify(G)); const lv = { boss_fenwarden: 5, boss_index: 7, boss_choirkite: 8, boss_nameless: 10, boss_ossian: 12, boss_firstringer: 12 }[enc];
+    const bonus = { boss_fenwarden: 0, boss_index: 2, boss_choirkite: 4, boss_nameless: 6, boss_ossian: 8, boss_firstringer: 8 }[enc];
+    for (const id of G2.party) { const keep = enc === 'boss_fenwarden' ? [] : G2.chars[id].learned; G2.chars[id] = initChar(id, lv); G2.chars[id].chimes += bonus; G2.chars[id].learned = keep; }
+    autoSpend(G2);
     const b = battleFromGame(enc, G2, makeRng(seed)); let n = 0;
     while (!b.isOver() && n++ < 800) { const u = b.current(); const a = u.side === 'foe' ? chooseEnemyAction(b, u) : chooseAutoAction(b, u); for (const e of b.act(a)) { if (e.t === 'act') seen[e.skill] = true; if (e.t === 'phase') seen.phase = true; if (e.t === 'spawn') seen.spawn = true; } }
     if (b.isOver() === 'win') wins++;
   }
-  assert.ok(wins >= 16, 'auto wins most boss fights: ' + wins);
+  assert.ok(wins >= 33, 'auto wins nearly all boss fights: ' + wins);
   for (const k of ['b_windup', 'b_greattoll', 'b_catalogue', 'b_reshelve', 'b_gust', 'b_forget', 'b_unname', 'peal_open', 'phase', 'spawn']) assert.ok(seen[k], k);
 });
 

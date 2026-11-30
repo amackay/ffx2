@@ -106,17 +106,17 @@ export const SKILLS = {
   b_gust: { name: 'Banner Gust', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.55, elem: 'storm', delay: 22, fx: 'storm', sfx: 'storm' },
   b_forget: { name: 'Forget', mp: 0, rank: 3, target: 'foes', kind: 'util', forget: true, fx: 'hush', sfx: 'hush' },
   b_greyhand: { name: 'Grey Hand', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 1.3, status: [{ id: 'hushed', turns: 2, chance: 0.35 }], fx: 'hush', sfx: 'hush' },
-  b_echo: { name: 'Toll\'s Echo', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.75, fx: 'tone', sfx: 'bell' },
+  b_echo: { name: 'Toll\'s Echo', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.9, fx: 'tone', sfx: 'bell' },
   b_benediction: { name: 'Benediction', mp: 0, rank: 3, target: 'self', kind: 'heal', power: 1.6, status: [{ id: 'ward', turns: 2, self: true }], fx: 'heal', sfx: 'heal' },
   b_summon: { name: 'Call the Vergers', mp: 0, rank: 3, target: 'none', kind: 'util', summon: 'verger', fx: 'sparkle', sfx: 'bell' },
   b_sermon: { name: 'Sermon', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 0.7, status: [{ id: 'hushed', turns: 2, chance: 0.6 }], fx: 'hush', sfx: 'hush' },
   b_censure: { name: 'Censure', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 1.35, fx: 'tone', sfx: 'tone' },
-  b_litany: { name: 'Litany', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.75, fx: 'tone', sfx: 'bell' },
+  b_litany: { name: 'Litany', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.95, fx: 'tone', sfx: 'bell' },
   b_unname: { name: 'Unname', mp: 0, rank: 3, target: 'foe', kind: 'util', status: [{ id: 'unnamed', turns: 9 }], fx: 'hush', sfx: 'hush' },
   b_ringout: { name: 'Toll the Unnamed', mp: 0, rank: 3, target: 'none', kind: 'util', ringout: true, fx: 'hush', sfx: 'bigbell' },
-  b_silence: { name: 'Silence', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.75, fx: 'hush', sfx: 'hush' },
+  b_silence: { name: 'Silence', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.95, fx: 'hush', sfx: 'hush' },
   b_greytoll: { name: 'Grey Toll', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 1.5, fx: 'hush', sfx: 'bigbell' },
-  b_unmake: { name: 'Unmake', mp: 0, rank: 4, target: 'foes', kind: 'mag', power: 1.05, fx: 'hush', sfx: 'bigbell' },
+  b_unmake: { name: 'Unmake', mp: 0, rank: 4, target: 'foes', kind: 'mag', power: 1.35, fx: 'hush', sfx: 'bigbell' },
 };
 
 export const STATUS_INFO = {

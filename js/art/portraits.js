@@ -204,11 +204,10 @@ function shadeFace(c, ch, cx) {
   c.beginPath(); c.moveTo(hx - ch.jw - 4, 128); c.quadraticCurveTo(cx, ch.cy - 2, hx + ch.jw + 4, 124); c.lineTo(200, 200); c.lineTo(0, 200); c.fill();
   // hairline shadow
   if (!ch.bald) { c.fillStyle = rgba(ch.sk2, 0.45); ellipse(c, hx, 52, ch.fw * 1.1, 16); c.fill(); }
-  else { c.fillStyle = rgba('#ffffff', 0.18); ellipse(c, hx - 10, 46, 14, 6, -0.3); c.fill(); }
+  else { c.fillStyle = rgba('#ffffff', 0.12); ellipse(c, hx - 10, 48, 12, 5, -0.3); c.fill(); }
   // warm highlight on near cheek & forehead
   c.fillStyle = rgba(mix(ch.skin, '#fff4e8', 0.5), 0.22);
   ellipse(c, cx - ch.es - 4, ch.ey + 15, 8, 4.5); c.fill();
-  ellipse(c, cx - 8, 64, 11, 5); c.fill();
   c.fillStyle = rgba(mix(ch.skin, '#fff4e8', 0.6), 0.5); ellipse(c, cx + 1, ch.ny - 6, 1.6, 5); c.fill();
   // rim light on the far edge
   c.strokeStyle = rgba(ch.rim, 0.75); c.lineWidth = 2.2;
@@ -253,6 +252,8 @@ function beard(c, ch, cx, E) {
   // texture
   c.save(); c.clip();
   c.fillStyle = ch.hair2; c.beginPath(); c.moveTo(hx + 10, 120); c.quadraticCurveTo(hx + ch.jw, 130, cx + 4, ch.cy + ext + 4); c.lineTo(200, 200); c.lineTo(200, 100); c.fill();
+  c.restore(); c.save();
+  c.save(); shape(c, [T(hx - ch.fw * 1.02, 94), T(hx - ch.jw * 1.06, 124), T(cx, ch.cy + ext), T(hx + ch.jw * 0.95, 124), T(hx + ch.fw * 0.96, 96), T(cx, my - 6)]); c.clip();
   c.strokeStyle = rgba(ch.hairHi, 0.45); c.lineWidth = 1;
   for (let i = 0; i < 14; i++) { const x = hx - ch.jw + i * ch.jw * 2 / 14; c.beginPath(); c.moveTo(x, 118 + Math.abs(i - 7) * -1.2); c.quadraticCurveTo(x + 2, 128, x + (cx - x) * 0.25, 134 + (b === 'long' ? 20 : 6)); c.stroke(); }
   c.restore();
@@ -468,11 +469,10 @@ function hairIlyasBack(c, ch, t) {
   c.fillStyle = ch.hair;
   shape(c, [T(70, 110), T(62, 130), T(56 + sw, 160), T(58 + sw, 196), T(66 + sw, 210, 1), T(78 + sw, 194), T(80 + sw, 160), T(84, 128), T(88, 112)]); c.fill();
   c.strokeStyle = rgba(ch.hairHi, 0.6); c.lineWidth = 2; c.beginPath(); c.moveTo(70, 130); c.quadraticCurveTo(62 + sw, 160, 66 + sw, 196); c.stroke();
-  c.fillStyle = '#c8a050'; c.fillRect(66, 124, 18, 5);
 }
 function hairIlyas(c, ch) {
   // swept back from a side part; two fine locks frame the face at the temples
-  hairPaint(c, ch, [T(60, 104, 1), T(56, 76), T(61, 50), T(78, 31), T(100, 24), T(124, 28), T(141, 42), T(148, 64), T(146, 102, 1), T(140, 84), T(137, 62), T(126, 50), T(112, 45), T(98, 44, 1), T(88, 48), T(76, 54), T(67, 66), T(64, 86)],
+  hairPaint(c, ch, [T(60, 104, 1), T(56, 76), T(61, 50), T(78, 31), T(100, 24), T(124, 28), T(141, 42), T(148, 64), T(146, 102, 1), T(140, 84), T(137, 64), T(128, 54), T(114, 46), T(104, 41, 1), T(92, 47), T(80, 56), T(69, 68), T(64, 86)],
     { under: 80, sx: 100, sy: 74, sr: 40, sheenW: 4, strands: [[98, 30, 80, 38, 68, 60], [98, 30, 120, 34, 136, 54], [104, 30, 92, 36, 82, 50], [110, 30, 124, 38, 130, 48]] });
   c.fillStyle = ch.hair;
   shape(c, [T(70, 56), T(64, 80), T(63, 108, 1), T(68, 88), T(76, 62)]); c.fill();
@@ -506,8 +506,7 @@ function hairTam(c, ch) {
   c.fillStyle = ch.hair;
   shape(c, [T(58, 104, 1), T(56, 80), T(62, 62), T(70, 60), T(66, 82), T(64, 100, 1)]); c.fill();
   shape(c, [T(144, 104, 1), T(146, 80), T(140, 62), T(134, 62), T(138, 82), T(140, 100, 1)]); c.fill();
-  c.fillStyle = rgba('#ffffff', 0.35); ellipse(c, 88, 44, 12, 5, -0.3); c.fill();
-  c.fillStyle = 'rgba(40,30,30,.2)'; ellipse(c, 118, 54, 10, 4, 0.2); c.fill();
+  c.fillStyle = 'rgba(40,30,30,.12)'; ellipse(c, 118, 54, 8, 3, 0.2); c.fill();
 }
 function hairEdric(c, ch) {
   hairPaint(c, ch, [T(59, 98, 1), T(57, 70), T(64, 46), T(82, 30), T(104, 27), T(126, 32), T(140, 46), T(145, 70), T(142, 100, 1), T(138, 76), T(132, 64), T(126, 74, 1), T(120, 58), T(104, 58), T(98, 70, 1), T(92, 56), T(78, 58), T(68, 66), T(63, 84)], { under: 60, sheenW: 2 });

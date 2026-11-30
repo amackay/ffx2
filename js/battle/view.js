@@ -99,11 +99,13 @@ export async function runBattle(encId, ctx = {}) {
     const avail = feetY - topH - 46;
     const s = Math.max(0.5, Math.min(portrait ? 1.15 : 1.05, avail / 175));
     const heroes = b.activeHeroes().sort((a, c) => a.slot - c.slot);
-    const hs = portrait ? [[0.31, 30], [0.19, 0], [0.08, 54]] : [[0.29, 26], [0.20, 0], [0.11, 50]];
-    heroes.forEach((u, i) => { const v = vis[u.uid]; const [fx, dy] = hs[i] || hs[0]; v.x = W * fx; v.y = feetY - dy * s; v.scale = s * (1 - dy / 600); });
+    const hs = portrait ? [[0.30, 40], [0.17, 0], [0.12, 160]] : [[0.29, 26], [0.20, 0], [0.11, 50]];
+    heroes.forEach((u, i) => { const v = vis[u.uid]; const [fx, dy] = hs[i] || hs[0]; v.x = W * fx; v.y = feetY - dy * s; v.scale = s * (1 - Math.min(dy, 120) / 600); });
     const foes = b.foes().filter(f => f.hp > 0 || vis[f.uid].alpha > 0.02);
     const n = foes.length;
-    const fsl = n <= 1 ? [[portrait ? 0.70 : 0.72, 10]] : n === 2 ? [[0.67, 28], [0.83, 0]] : n === 3 ? [[0.66, 34], [0.80, 0], [0.90, 60]] : [[0.62, 30], [0.74, 0], [0.86, 40], [0.93, 70]];
+    const fsl = portrait
+      ? (n <= 1 ? [[0.70, 10]] : n === 2 ? [[0.66, 0], [0.84, 120]] : n === 3 ? [[0.64, 0], [0.87, 50], [0.73, 175]] : [[0.62, 0], [0.86, 40], [0.70, 170], [0.90, 210]])
+      : (n <= 1 ? [[0.72, 10]] : n === 2 ? [[0.67, 28], [0.83, 0]] : n === 3 ? [[0.66, 34], [0.80, 0], [0.90, 60]] : [[0.62, 30], [0.74, 0], [0.86, 40], [0.93, 70]]);
     foes.forEach((u, i) => {
       const v = vis[u.uid]; const [fx, dy] = fsl[Math.min(i, fsl.length - 1)];
       const sz = esize(u.look);
@@ -204,6 +206,7 @@ export async function runBattle(encId, ctx = {}) {
     return plates[u.uid];
   }
   function placePlates() {
+    const placed = [];
     for (const u of b.units) {
       const show = u.side === 'foe' ? (u.hp > 0 || vis[u.uid].alpha > 0.05) : u.active;
       const pl = plateFor(u);
@@ -214,9 +217,19 @@ export async function runBattle(encId, ctx = {}) {
       pl.hit.classList.toggle('targetable', !!tgt);
       if (u.side === 'foe') {
         pl.p.style.display = u.hp > 0 ? '' : 'none';
-        const w = Math.max(170, Math.min(240, box.w));
-        const top = Math.max(layout.topH + 4, box.y - 48);
-        Object.assign(pl.p.style, { left: (vis[u.uid].x - w / 2) + 'px', top: top + 'px', width: w + 'px' });
+        const w = Math.max(150, Math.min(220, box.w));
+        let top = Math.max(layout.topH + 4, box.y - 52);
+        const left = Math.max(4, Math.min(layout.W - w - 4, vis[u.uid].x - w / 2));
+        const ph = pl.p.offsetHeight || 46;
+        if (u.hp > 0) {
+          for (let guard = 0; guard < 4; guard++) {
+            const hit = placed.find(r => left < r.l + r.w && left + w > r.l && top < r.t + r.h && top + ph > r.t);
+            if (!hit) break;
+            top = hit.t + hit.h + 2;
+          }
+          placed.push({ l: left, t: top, w, h: ph });
+        }
+        Object.assign(pl.p.style, { left: left + 'px', top: top + 'px', width: w + 'px' });
       }
     }
   }
@@ -369,7 +382,7 @@ export async function runBattle(encId, ctx = {}) {
           } catch (er) { /* */ }
           v.pose = 'hurt'; v.poseT = 0.35; v.shake = 1;
           if (e.crit) { shakeT = 0.25; sfx('crit'); } else sfx('hit');
-          if (logLines.length) { logLines[logLines.length - 1] += ` <span class="dmg">${e.amount}${e.weak ? '!' : ''}</span>`; renderIdle(); }
+          if (logLines.length) { logLines[logLines.length - 1] += ` <span class="dmg ${u.side === 'hero' ? 'hurt' : ''}">${e.amount}${e.weak ? '!' : ''}</span>`; renderIdle(); }
           refreshAll();
           await wait(260);
           break;

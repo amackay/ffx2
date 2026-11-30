@@ -50,7 +50,7 @@ function build(id, w, h, sc) {
     }
     parts.push({ img: cv, p: L.p, top, hgt: bot - top, items, fixed: !!L.fixed, cw });
   }
-  return { sky, parts, env, def };
+  return { sky, parts, env, def, sc };
 }
 
 export function drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
@@ -68,7 +68,8 @@ export function drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
       continue;
     }
     const off = ((camX * P.p) % TW + TW) % TW;
-    for (let x = -off; x < w; x += TW) if (P.img) ctx.drawImage(P.img, x, P.top, TW + PAD, P.hgt);
+    const snap = S.sc;
+    for (let x = Math.round(-off * snap) / snap; x < w; x += TW) if (P.img) ctx.drawImage(P.img, x, P.top, TW + PAD, P.hgt);
     for (const it of P.items) {
       const m = it.m || 80;
       for (let k = -1; k <= 1; k++) {

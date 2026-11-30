@@ -149,6 +149,7 @@
 .bt-log div.last { opacity: 1; color: #f3e9d2; }
 .bt-log b { font-weight: normal; } .bt-log b.hero { color: #a9cfff; } .bt-log b.foe { color: #ff9d8a; }
 .bt-log .dmg { font: 600 12px system-ui, sans-serif; color: #ffe07a; }
+.bt-log .dmg.hurt { color: #ff8f7a; }
 
 /* ---- resonance / duet cut-in ---- */
 .bt-cutin { position: absolute; left: 0; right: 0; top: 34%; z-index: 4; pointer-events: none; animation: btcut 1.5s ease-out forwards; }

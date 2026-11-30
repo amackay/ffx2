@@ -491,7 +491,7 @@ const ESIZE = {
   reedwight: [90, 150], boglamp: [70, 100], mirecrab: [150, 100], fenwarden: [230, 300], inkmoth: [150, 130], pageghast: [110, 140],
   lampwraith: [90, 150], index: [220, 320], snowkite: [150, 120], cairnback: [160, 120], choirshade: [100, 150], choirkite: [320, 260],
   hollow: [70, 150], hollowhound: [140, 85], stillbell: [120, 140], nameless: [150, 290], verger: [90, 160], cantor: [80, 155],
-  censer: [90, 130], ossian: [110, 200], firstringer: [300, 320], wisp: [60, 80],
+  censer: [100, 150], ossian: [110, 200], firstringer: [300, 320], wisp: [60, 80],
 };
 export function enemySize(look) { const s = ESIZE[look] || [110, 140]; return { w: s[0], h: s[1] }; }
 
@@ -603,22 +603,34 @@ function bellPath(c, x, y, s) {
   c.bezierCurveTo(x + s * 0.36, y + s * 0.6, x + s * 0.42, y + s * 0.05, x + s * 0.12, y); c.closePath();
 }
 function hollowMan(c, t, h, col, robe) {
-  // grey faceless man whose edges flake away
-  const b = S(t * 1.5) * 1.5;
+  // a grey, faceless man, slightly hunched, whose edges flake away into the quiet
+  const k = h / 150, b = S(t * 1.3) * 1.2 * k, sway = S(t * 0.9) * 0.03;
+  c.save(); c.scale(k, k); c.rotate(sway);
+  const dk = shade(col, -0.22), lt = shade(col, 0.18);
+  // legs
+  limb(c, -5, -66, -8, -34, 6, 5, dk); limb(c, -8, -34, -9, -2, 5, 4.2, dk);
+  limb(c, 5, -66, 8, -34, 6.4, 5.2, col); limb(c, 8, -34, 10, -2, 5.2, 4.4, col);
+  // back arm, hanging long
+  limb(c, -13, -112 + b, -19, -84, 5, 4.4, dk); limb(c, -19, -84, -18 + S(t) * 2, -56, 4.4, 3.6, dk);
+  // torso, hunched forward
   c.fillStyle = col;
-  shape(c, [T(-9, 0, 1), T(-7, -h * 0.45), T(-14, -h * 0.72 + b), T(-12, -h * 0.82 + b), T(0, -h * 0.86 + b), T(13, -h * 0.82 + b), T(16, -h * 0.7 + b), T(8, -h * 0.45), T(11, 0, 1), T(3, 0, 1), T(1, -h * 0.35), T(-2, 0, 1)]);
-  c.fill();
-  if (robe) { c.fillStyle = shade(col, -0.15); shape(c, [T(-14, -h * 0.7 + b), T(16, -h * 0.7 + b), T(22, -6, 1), T(12, 0, 1), T(4, -8, 1), T(-6, 0, 1), T(-16, -4, 1)]); c.fill(); }
-  // arms
-  c.strokeStyle = col; c.lineWidth = 6; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(-12, -h * 0.78 + b); c.quadraticCurveTo(-20, -h * 0.6, -16 + S(t) * 2, -h * 0.42); c.stroke();
-  c.beginPath(); c.moveTo(13, -h * 0.78 + b); c.quadraticCurveTo(22, -h * 0.6, 20 + S(t + 1) * 3, -h * 0.4); c.stroke();
-  // head: smooth, faceless
-  c.fillStyle = shade(col, 0.1); ellipse(c, 1, -h * 0.93 + b, 10, 12); c.fill();
-  c.fillStyle = rgba('#000000', 0.12); ellipse(c, 4, -h * 0.92 + b, 5, 7); c.fill();
-  // dissolving edge flecks
-  c.fillStyle = rgba(shade(col, 0.3), 0.8);
-  for (let i = 0; i < 14; i++) { const k = (t * 0.3 + i / 14) % 1; c.fillRect(-14 - k * 26 + S(i * 2.1) * 6, -h * (0.2 + (i % 7) * 0.1) - k * 20, 3 * (1 - k), 3 * (1 - k)); }
+  shape(c, [T(-16, -114 + b), T(14, -116 + b), T(18, -104 + b), T(12, -70), T(13, -60, 1), T(-12, -60, 1), T(-13, -76), T(-19, -100 + b)]); c.fill();
+  c.fillStyle = dk; shape(c, [T(-16, -114 + b), T(-6, -112 + b), T(-6, -64), T(-12, -60, 1), T(-13, -76), T(-19, -100 + b)]); c.fill();
+  if (robe) {
+    c.fillStyle = shade(col, -0.32);
+    shape(c, [T(-17, -112 + b), T(16, -114 + b), T(20, -70), T(26, -6, 1), T(17, -16), T(11, 0, 1), T(4, -14), T(-4, -2, 1), T(-10, -16), T(-20, -4, 1), T(-24, -40), T(-20, -80)]); c.fill();
+  }
+  // neck + head: smooth, a shallow dent where a face should be
+  limb(c, 0, -114 + b, 3, -124 + b, 4.2, 4, dk);
+  c.fillStyle = lt; ellipse(c, 4, -134 + b, 10.5, 12.5, 0.15); c.fill();
+  c.fillStyle = rgba(dk, 0.55); ellipse(c, 8, -132 + b, 5, 7.5, 0.15); c.fill();
+  c.strokeStyle = rgba('#ffffff', 0.25); c.lineWidth = 1.2; c.beginPath(); c.arc(4, -134 + b, 9.5, 3.6, 4.6); c.stroke();
+  // front arm reaching slightly
+  limb(c, 11, -112 + b, 18, -86, 5.2, 4.6, col); limb(c, 18, -86, 24 + S(t + 1) * 3, -62, 4.6, 3.8, col);
+  // flaking edges
+  c.fillStyle = rgba(lt, 0.85);
+  for (let i = 0; i < 16; i++) { const q = (t * 0.28 + i / 16) % 1; c.fillRect(-18 - q * 34 + S(i * 2.1) * 6, -18 - (i % 8) * 14 - q * 18, 3.2 * (1 - q), 3.2 * (1 - q)); }
+  c.restore();
 }
 
 const EN = {
@@ -812,8 +824,8 @@ const EN = {
     // banner wings
     for (const s of [-1, 1]) {
       for (let i = 0; i < 6; i++) {
-        const ang = s * (0.3 + i * 0.18) + fl * 0.12 * s, L = 150 - i * 12;
-        c.save(); c.translate(s * 10, y); c.rotate(ang - s * Math.PI / 2);
+        const d = -(0.02 + i * 0.21) - fl * 0.16, L = 150 - i * 14;
+        c.save(); c.translate(s * 10, y); c.rotate(s > 0 ? d : Math.PI - d);
         c.fillStyle = ['#c8423a', '#e8c25a', '#3a7aa8', '#f2ecdc', '#4a9a6a', '#8a4a9a'][i];
         shape(c, [T(0, -8), T(L, -10 + S(t * 4 + i) * 4), T(L + 14, 0, 1), T(L, 10 + S(t * 4 + i) * 4), T(0, 8)]); c.fill();
         c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(0, 2, L, 6);
@@ -855,14 +867,26 @@ const EN = {
     c.fillStyle = 'rgba(220,224,232,.6)'; for (let i = 0; i < 8; i++) { const k = (t * 0.3 + i / 8) % 1; c.fillRect(-50 - k * 20, -120 + i * 12 - k * 20, 3 * (1 - k), 3 * (1 - k)); }
   },
   nameless(c, t) {
-    hollowMan(c, t, 280, '#8a8c94', 1);
-    // tattered Toll stole + rope
-    const b = S(t * 1.5) * 1.5;
-    c.fillStyle = '#5a5458'; shape(c, [T(-10, -236 + b), T(12, -236 + b), T(10, -120, 1), T(4, -130, 1), T(-2, -112, 1), T(-8, -128, 1)]); c.fill();
-    c.strokeStyle = '#6a5a4a'; c.lineWidth = 3; c.beginPath(); c.moveTo(14, -228 + b); c.quadraticCurveTo(40, -200, 36, -150 + S(t) * 6); c.stroke();
+    // Edric: a tall Hollow in rotted Toll vestments; one clear eye; the hush rings around him
+    const b = S(t * 1.1) * 2;
+    for (let i = 0; i < 3; i++) { const q = (t * 0.22 + i / 3) % 1; c.strokeStyle = `rgba(210,215,230,${0.35 * (1 - q)})`; c.lineWidth = 2; c.beginPath(); c.ellipse(0, -6, 40 + q * 90, 8 + q * 16, 0, 0, TAU); c.stroke(); }
+    // long ragged cope behind
+    c.fillStyle = '#3e3c42';
+    shape(c, [T(-34, -236 + b), T(36, -238 + b), T(58, -120), T(70, -4, 1), T(52, -22), T(40, 0, 1), T(26, -18), T(10, 2, 1), T(-6, -16), T(-22, 2, 1), T(-36, -20), T(-56, -2, 1), T(-60, -110)]); c.fill();
+    hollowMan(c, t, 270, '#8c8e96', 1);
+    // Toll stole: two hanging bands with a faded bell sigil, torn
+    c.fillStyle = '#6a5e58';
+    for (const x0 of [-10, 8]) { shape(c, [T(x0 - 4, -226 + b), T(x0 + 5, -226 + b), T(x0 + 6, -96, 1), T(x0 + 2, -104, 1), T(x0 - 1, -92, 1), T(x0 - 4, -108, 1)]); c.fill(); }
+    c.strokeStyle = '#a89a8a'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-14, -160); c.quadraticCurveTo(-10, -170, -6, -160); c.lineTo(-5, -152); c.lineTo(-15, -152); c.closePath(); c.stroke();
+    // bell-rope belt with a broken little bell
+    c.strokeStyle = '#7a6a58'; c.lineWidth = 3; c.beginPath(); c.moveTo(-22, -128); c.quadraticCurveTo(0, -120, 24, -130); c.stroke();
+    c.beginPath(); c.moveTo(18, -128); c.quadraticCurveTo(24, -110, 20 + S(t * 1.5) * 3, -92); c.stroke();
+    c.fillStyle = '#8a8478'; bellPath(c, 20 + S(t * 1.5) * 3, -92, 18); c.fill();
+    c.strokeStyle = '#3a3a40'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(22, -88); c.lineTo(18, -80); c.lineTo(23, -76); c.stroke();
+    // hood
+    c.fillStyle = '#4a464c'; shape(c, [T(-14, -232 + b), T(-12, -262 + b), T(4, -276 + b), T(22, -262 + b), T(24, -238 + b), T(14, -236 + b), T(16, -256 + b), T(4, -266 + b), T(-6, -254 + b), T(-6, -234 + b)]); c.fill();
     // one clear eye
-    eyes(c, 6, -262 + b, 0.1, '#8ac0ff', 2.8);
-    c.fillStyle = 'rgba(30,30,36,.5)'; c.fillRect(-10, -264 + b, 10, 2);
+    eyes(c, 10, -244 + b, 0.1, '#8ac0ff', 2.6);
   },
   verger(c, t, pose) {
     const b = S(t * 2) * 1;
@@ -896,7 +920,7 @@ const EN = {
     c.fillStyle = '#4a2a1a'; c.fillRect(8, -98 + b, 20, 14); c.fillStyle = '#f2ead6'; c.fillRect(10, -97 + b, 16, 11);
   },
   censer(c, t, p, hov) {
-    const y = -70 - hov, sw = S(t * 2) * 0.25;
+    const y = -36 - hov, sw = S(t * 2) * 0.25;
     c.save(); c.translate(0, y - 60); c.rotate(sw);
     c.strokeStyle = '#a88a4a'; c.lineWidth = 1.5; for (const dx of [-16, 0, 16]) { c.beginPath(); c.moveTo(0, -20); c.lineTo(dx, 40); c.stroke(); }
     c.fillStyle = '#c8a050'; c.fillRect(-4, -26, 8, 6);
