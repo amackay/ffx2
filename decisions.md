@@ -13,3 +13,6 @@
 
 ## Difficulty modes (18:55 Nov 30)
 Two playtests disagreed: a hands-on phone player lost the Fen-Warden ten times; a scripted desktop player never came close to losing a boss. Rather than pick one audience, the game gets three settings — Gentle, Standard, Stern — offered once at New Game and changeable any time. Standard bosses are tuned so that ignoring matchups is dangerous and using them wins comfortably; the "bells' favour" retry after two defeats stays on every setting.
+
+## Every character is a man (23:15 Nov 30)
+A read-through of the endings found Hal's mother speaking on screen in his epilogue (drawn, wrongly, with a male sprite). The brief is "only male characters", and the bible already said everyone seen on screen is a man. Decision: read the brief strictly. Hal's parent is his father, Maren Brandt; relatives who were only mentioned (Ilyas's letter-writing parent, a nan, a gran, a sister) become men too. Bells are still "she" (an in-world custom for bells, not people) and the Archive cat keeps her pronoun. Ossian's address to Orrin changed earlier from "child" to "my son" so no line can be misread about anyone's age.
