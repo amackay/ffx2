@@ -246,7 +246,7 @@ export default {
     { say: 'hal', e: 'hurt', t: 'My mother. I can see the hill. I can see the goats, and the gate, and the chair. I can\'t see her face.' },
     { say: 'hal', e: 'closed', t: 'I\'ve been looking at it for thirty-four years. It\'s gone.' },
     { nar: 'You step in close, close enough to be heard, and give it back to him the only way you can: out of everything he\'s told you by every fire since Caldmere.' },
-    { say: 'orrin', e: 'soft', t: 'She cuts bread toward herself, which you\'ve told me three times is dangerous. She names her goats after saints and swears at them by name.' },
+    { say: 'orrin', e: 'soft', t: 'Maren Brandt. She cuts bread toward herself, which you\'ve told me three times is dangerous. She names her goats after saints and swears at them by name.' },
     { say: 'orrin', e: 'soft', t: 'She has a grey plait she pins up with a nail. She has your nose. She says you have her temper, which you don\'t, because you haven\'t got one.' },
     { say: 'hal', e: 'neutral', t: 'I\'ve got one.' },
     { say: 'orrin', e: 'wry', t: 'Where?' },

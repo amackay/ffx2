@@ -73,7 +73,7 @@ export function bell(ctx, dests, t, m, dur, vel, o = {}) {
   const car = osc(ctx, 'sine', f, t);
   const mod = osc(ctx, 'sine', f * (o.ratio ?? 1.4), t);
   const modG = gain(ctx, 0);
-  const idx0 = 2.4 * bright * f * 1.4, idx1 = 0.25 * f * 1.4;
+  const idx0 = 2.4 * bright * Math.min(1, 1400 / f) * f * 1.4, idx1 = 0.25 * f * 1.4;
   modG.gain.setValueAtTime(idx0, t);
   modG.gain.setTargetAtTime(idx1, t, 0.12 + 0.25 / bright);
   mod.connect(modG); modG.connect(car.frequency);

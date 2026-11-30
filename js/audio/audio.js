@@ -64,8 +64,9 @@ export const audio = {
       if (ctx.state !== 'running') ctx.resume().catch(() => {});
     } catch (e) { failed = true; ctx = null; mix = null; }
   },
-  music(id, { fade = 1 } = {}) {
+  music(id, opts) {
     try {
+      const fade = opts && opts.fade != null ? +opts.fade : 1;
       id = id || null;
       if (id && !TRACKS[id]) return;           // unknown track: ignore
       if (!ctx) { pending = { id, fade }; return; }

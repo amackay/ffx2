@@ -233,6 +233,7 @@ export function createBattle(opts) {
     t.hp = 0; t.st = {}; if (t.side === 'hero') t.resonance = Math.min(t.resonance, 50);
     ev.push({ t: 'down', uid: t.uid });
     if (t.side === 'foe') {
+      if (t.boss) { const adds = units.filter(x => x.mem.summoned === t.uid && x.hp > 0); if (adds.length) { ev.push({ t: 'text', text: 'With their Precentor fallen, the vergers lower their halberds and step back.', kind: 'info' }); for (const a of adds) { a.hp = 0; a.st = {}; ev.push({ t: 'down', uid: a.uid }); } } }
       if (t.drop && R() < t.drop.chance) { b.loot[t.drop.item] = (b.loot[t.drop.item] || 0) + 1; ev.push({ t: 'drop', uid: t.uid, item: t.drop.item }); }
     }
   }
@@ -295,7 +296,7 @@ export function createBattle(opts) {
       const n = Math.min(2, 3 - living.length);
       for (let i = 0; i < n; i++) {
         const nu = mkUnit(enemySpec(sk.summon), 'foe', true, units.filter(x => x.side === 'foe').length);
-        nu.mhp = nu.hp = Math.round(nu.mhp * 0.6); nu.xp = Math.round(nu.xp * 0.4); nu.coin = Math.round(nu.coin * 0.4); nu.drop = null;
+        nu.mhp = nu.hp = Math.round(nu.mhp * 0.6); nu.mem.summoned = u.uid; nu.xp = Math.round(nu.xp * 0.4); nu.coin = Math.round(nu.coin * 0.4); nu.drop = null;
         setCtr(nu, delayOf(nu, 3)); ev.push({ t: 'spawn', uid: nu.uid });
       }
       if (n <= 0) ev.push({ t: 'text', text: 'No one else answers the Precentor\'s call.', kind: 'info' });

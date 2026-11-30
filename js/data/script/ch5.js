@@ -91,6 +91,7 @@ export default {
     { label: 'r_lucan' }, { call: 'eve_lucan' }, { goto: 'end' },
     { label: 'r_none' }, { call: 'eve_none' },
     { label: 'end' },
+    { fade: 'in' },
   ],
 
   mouth_gate: [
@@ -249,7 +250,7 @@ export default {
     { bg: 'hushed_shrine' },
     { nar: 'Far south, on the step of a roofless shrine, a tall man in a grey-blue cloak lifts his head.' },
     { say: 'edric', e: 'surprised', t: 'Hal?' },
-    { nar: 'He looks down at the cloak round his shoulders. Then he laughs. It\'s a good laugh, and in the Hushed Lands, for the first time in three hundred years, it carries.' },
+    { nar: 'He looks down at the cloak round his shoulders. Then he laughs. It\'s a good laugh, and in the Hushed Lands, for the first time in thirty years, it carries.' },
     { if: (G) => !G.flags.hollow_spoke, go: 'fens' },
     { nar: 'By a fallen milestone, a tuner taps his waymarker bell and hears it, flat as anything, and says his own name out loud, in surprise, with a Caldmere accent.' },
     { label: 'fens' },
@@ -278,7 +279,6 @@ export default {
     { bg: 'epilogue_dawn' },
     { nar: 'You let go of the rope. Your hands hurt. You are still here.' },
     { nar: 'Everyone is looking at you, and every one of them knows exactly who you are.' },
-    { fade: 'out' },
     { if: (G) => G.route === 'hal', go: 'e_hal' },
     { if: (G) => G.route === 'jas', go: 'e_jas' },
     { if: (G) => G.route === 'ilyas', go: 'e_ilyas' },

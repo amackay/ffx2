@@ -215,9 +215,11 @@ test('progression: xp/levels/chimes, joinLevel, carillon order, equip', () => {
 
 test('bosses: mechanics fire (windup telegraph, catalogue, reshelve, forget, summon, unname, phase 2 + open peal)', () => {
   const seen = {};
-  const G = mkG(['orrin', 'hal', 'jas', 'ilyas', 'lucan'], 12); G.route = 'lucan';
-  for (const enc of ['boss_fenwarden', 'boss_index', 'boss_choirkite', 'boss_nameless', 'boss_ossian', 'boss_firstringer']) {
-    const b = battleFromGame(enc, JSON.parse(JSON.stringify(G)), makeRng(13)); let n = 0;
+  const G = mkG(['orrin', 'hal', 'jas', 'ilyas', 'lucan'], 12); G.route = 'lucan'; autoSpend(G); G.chars.orrin.learned = ['peal_ember', 'peal_rime', 'peal_gale', 'peal_true'];
+  for (const seed of [13, 14, 15]) for (const enc of ['boss_fenwarden', 'boss_index', 'boss_choirkite', 'boss_nameless', 'boss_ossian', 'boss_firstringer']) {
+    const G2 = JSON.parse(JSON.stringify(G)); const lv = { boss_fenwarden: 5, boss_index: 7, boss_choirkite: 8, boss_nameless: 10 }[enc];
+    if (lv) for (const id of G2.party) { G2.chars[id] = initChar(id, lv); } if (lv) autoSpend(G2);
+    const b = battleFromGame(enc, G2, makeRng(seed)); let n = 0;
     while (!b.isOver() && n++ < 800) { const u = b.current(); const a = u.side === 'foe' ? chooseEnemyAction(b, u) : chooseAutoAction(b, u); for (const e of b.act(a)) { if (e.t === 'act') seen[e.skill] = true; if (e.t === 'phase') seen.phase = true; if (e.t === 'spawn') seen.spawn = true; } }
     assert.equal(b.isOver(), 'win', enc);
   }

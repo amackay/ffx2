@@ -20,3 +20,5 @@ Title: **Seven Bells North**. Bible: docs/design.md. Interfaces: docs/architectu
 - ch0/1: flags bell1 (cald_bell), bell2 (fens_bell). fens_arrive trigger near start. Items given: copper_bell, tonic, honeycake, smokepot, bellsalt, draught.
 - ch2: lan_npc1 Dace (look elder; place before archive exit), lan_npc2 Master Holloway (scholar), lan_npc3 Bram (innkeep). All after x>400. Items: lantern_shard, strong_tonic, draught, honeycake.
 - ch3: stair_npc1 Brother Fenn (monk), stair_npc2 Shem (elder), stair_npc3 Brother Osk (monk). Items: quick_rope, bellsalt, strong_tonic.
+- ch4: hush_npc1 trader "by the Abandoned Stall" after hush_edric; hush_npc2 (Hollow that almost speaks) ~x1600 before camp. ch5: mouth_npc1 behind the Last Market ~x2300. Flags bell5, bell6, bell7.
+- Routes: files routes_<man>.js with night_/banter_/eve_/anchor_/epi_. All script written by 10:10; continuity editor agent running (creates tests/lint-script.mjs, docs/continuity.md).

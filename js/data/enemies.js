@@ -69,7 +69,7 @@ export const ENEMIES = {
   verger: E('Verger', 'verger', 13, { hp: 1.0, def: 1.3, spd: 0.85 }, { tags: ['armored'], weak: ['storm'], moves: [['e_halberd', 3], ['e_heavy', 1]], drop: { item: 'strong_tonic', chance: 0.25 }, steal: 'tonic', desc: 'A soldier of the Order. He believes he is keeping you safe.' }),
   cantor: E('Cantor', 'cantor', 13, { hp: 0.85 }, { tags: ['warded'], weak: ['frost'], moves: [['e_chant', 2], ['e_mend', 1], ['e_shush', 1]], steal: 'draught', desc: 'An Order chanter. His voice is a wall.' }),
   censer: E('Censer', 'censer', 13, { hp: 0.7, spd: 1.15 }, { tags: ['airborne'], weak: ['frost'], resist: ['flame'], moves: [['e_smoke', 2], ['e_flicker', 1]], steal: 'balm', desc: 'A brass censer swinging on no chain at all.' }),
-  ossian: E('Precentor Ossian', 'ossian', 15, { hp: 2.4, mag: 1.0, res: 1.1, xp: 4, coin: 5, boss: 1 }, {
+  ossian: E('Precentor Ossian', 'ossian', 15, { hp: 2.4, mag: 0.92, res: 1.1, xp: 4, coin: 5, boss: 1 }, {
     tags: [], boss: true, ai: 'ossian', moves: [['b_censure', 1]], steal: 'strong_tonic',
     desc: 'Gentle, grandfatherly, sincere. He believes forgetting is mercy.' }),
   firstringer: E('The First Ringer', 'firstringer', 16, { hp: 4.6, mag: 1.15, str: 1.1, xp: 0, coin: 0, boss: 1 }, {
