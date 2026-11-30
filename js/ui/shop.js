@@ -2,7 +2,7 @@
 import { G } from '../core/state.js';
 import { S } from '../core/game.js';
 import { D, audio, loadData } from '../core/deps.js';
-import { el, html, button, layer, escapeHtml, toast, guardLayer, navHandler } from './dom.js';
+import { el, html, button, layer, escapeHtml, toast, guardLayer, navHandler, scrollCue } from './dom.js';
 import { pushHandler } from '../core/input.js';
 import { TOUCH } from '../core/view.js';
 
@@ -53,8 +53,10 @@ export function openShop(shopId, title = 'Stall') {
     tabs.append(tb, ts);
     const list = el('div', 'item-list shop-list');
     box.append(head, el('div', 'shop-bar', [tabs, purse]), list);
+    const cue = scrollCue(list);
     lay.append(box);
     function render() {
+      setTimeout(() => cue && cue(), 0);
       const focIdx = [...list.querySelectorAll('button')].indexOf(document.activeElement);
       requestAnimationFrame(() => { const b = list.querySelectorAll('button'); if (focIdx >= 0 && b.length) b[Math.min(focIdx, b.length - 1)].focus({ preventScroll: true }); });
       purse.innerHTML = `<span class="coin-dot"></span><b>${G.coin || 0}</b> coin`;

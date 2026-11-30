@@ -2,7 +2,7 @@
 import { G, settings, saveSettings, bond, maxStats, save, readSlot, SLOTS, fmtTime, deleteSlot } from '../core/state.js';
 import { S, Jump } from '../core/game.js';
 import { D, audio, loadData } from '../core/deps.js';
-import { el, html, button, layer, portraitCanvas, toast, escapeHtml, markup, bellIcon, HEART, guardLayer, navHandler } from './dom.js';
+import { el, html, button, layer, portraitCanvas, toast, escapeHtml, markup, bellIcon, HEART, guardLayer, navHandler, scrollCue } from './dom.js';
 import { pushHandler } from '../core/input.js';
 import { TOUCH } from '../core/view.js';
 import { NAMES } from './dialogue.js';
@@ -31,6 +31,7 @@ export function openMenu(startTab = 'party') {
     close.setAttribute('aria-label', 'Close menu');
     const foot = el('div', 'menu-foot');
     shell.append(nav, body, close);
+    const cue = scrollCue(body);
     if (!TOUCH) shell.append(el('span', 'esc-hint menu-esc', 'Esc to close'));
     lay.append(shell);
     const ready = guardLayer(lay);
@@ -50,7 +51,7 @@ export function openMenu(startTab = 'party') {
       body.innerHTML = ''; body.scrollTop = 0;
       const ctx = { rerender: () => show(tab), jump: j => { finish(); reject(new Jump(j)); } };
       try { RENDER[id](body, ctx); } catch (e) { console.error('[menu]', id, e); body.append(el('p', 'muted', 'This page could not be drawn.')); }
-      refreshFoot();
+      refreshFoot(); cue();
       audio.sfx('cursor');
     }
     const order = TABS.map(t => t[0]);
@@ -138,7 +139,7 @@ const RENDER = {
     const chRow = html('div', 'chimes', `<span>${bellIcon(true)} <b>${chimes}</b> chime${chimes === 1 ? '' : 's'} to spend <span class="muted">· earned on level-up</span></span>`);
     if (D.autoSpend && anyBuyable()) chRow.append(button('Let the bells choose', 'mini auto-spend', () => {
       const n = autoSpendAll();
-      if (n) { audio.sfx('bell'); toast(`The bells chose ${n} node${n === 1 ? '' : 's'} for the company.`, 2400, 'gold'); }
+      audio.sfx(n ? 'bell' : 'cancel');
       ctx.rerender();
     }));
     body.append(chRow);
@@ -264,7 +265,23 @@ export function upgradeFor(id, slot) {
 }
 export function anyUpgrade() { return G.party.some(id => upgradeFor(id, 'weapon') || upgradeFor(id, 'charm')); }
 export function anyBuyable() { return G.party.some(id => hasBuyable(id)); }
-export function autoSpendAll() { try { return D.autoSpend ? D.autoSpend(G) : 0; } catch (e) { console.warn(e); return 0; } }
+// Spends every chime it can; tells the player exactly what was rung. Returns the number of nodes bought.
+export function autoSpendAll(quiet = false) {
+  const before = Object.fromEntries(G.party.map(id => [id, new Set(G.chars[id]?.nodes || [])]));
+  let n = 0; try { n = D.autoSpend ? D.autoSpend(G) : 0; } catch (e) { console.warn(e); }
+  if (!quiet) {
+    const parts = [];
+    for (const id of G.party) {
+      const nodes = (G.chars[id]?.nodes || []).filter(x => !before[id].has(x));
+      if (!nodes.length) continue;
+      const all = (D.CARILLON?.[id]?.strands || []).flatMap(st => st.nodes);
+      parts.push(`${nm(id)}: ${nodes.map(x => (all.find(z => z.id === x) || {}).name || x).join(', ')}`);
+    }
+    if (parts.length) toast('The bells chose — ' + parts.join(' · '), 4200, 'gold');
+    else toast('Nothing to ring yet: no strand has a bell you can afford.', 2600);
+  }
+  return n;
+}
 
 const BOND_LV = ['Acquaintance', 'Companion', 'Close', 'Known by heart'];
 const BOND_TEXT = {

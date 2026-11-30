@@ -3,7 +3,7 @@
 import { meta } from '../core/meta.js';
 import { A, audio } from '../core/deps.js';
 import { view } from '../core/view.js';
-import { el, html, button, layer, portraitCanvas, escapeHtml, guardLayer, navHandler } from './dom.js';
+import { el, html, button, layer, portraitCanvas, escapeHtml, guardLayer, navHandler, scrollCue } from './dom.js';
 import { pushHandler } from '../core/input.js';
 
 export const TRACK_TITLES = {
@@ -44,6 +44,7 @@ export function openKeepsakes() {
     const body = el('div', 'keep-body');
     const head = el('div', 'pane-head', [html('h2', 'sc', 'Keepsakes'), button('Close', 'tool close', () => close())]);
     box.append(head, tabs, body);
+    const cue = scrollCue(body);
     lay.append(box);
     const ready = guardLayer(lay), nav = navHandler(box, ready);
     let playing = null, viewer = null, raf = 0;
@@ -55,6 +56,7 @@ export function openKeepsakes() {
       for (const k in tabBtns) tabBtns[k].classList.toggle('on', k === id);
       body.innerHTML = ''; body.dataset.tab = id;
       if (id === 'art') renderArt(); else if (id === 'music') renderMusic(); else renderEndings();
+      cue();
     }
     function renderArt() {
       const ids = Array.isArray(cg.CG_IDS) ? cg.CG_IDS : [];

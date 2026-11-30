@@ -53,6 +53,13 @@ if (fs.existsSync(unitDir)) {
   results.push(r);
 }
 
+{
+  process.stdout.write('battle view checks … ');
+  const r = await run(process.execPath, ['tests/battle-view.mjs'], 'battle-view');
+  console.log(r.code === 0 ? `ok in ${r.secs}s` : 'FAILED');
+  if (r.code !== 0) console.log(r.out.split('\n').filter(l => /FAIL|error/i.test(l)).slice(0, 20).join('\n'));
+  results.push(r);
+}
 console.log(`playthroughs (${PARALLEL} at a time) …`);
 const queue = ROUTES.slice();
 async function worker() {

@@ -70,7 +70,9 @@ const settings = { battleSpeed: +(qs.get('speed') || 1), auto: qs.has('auto'), m
 async function go() {
   const encId = sel.value; const G = fakeG(encId);
   window.__G = G;
-  const r = await runBattle(encId, { G, settings, view, canvas, ui });
+  let r;
+  try { r = await runBattle(encId, { G, settings, view, canvas, ui, favour: qs.has('favour') }); }
+  catch (e) { console.error('[harness] runBattle threw', e && e.stack || e); r = 'error'; }
   console.log('[harness] result', r, G);
   window.__result = r;
 }

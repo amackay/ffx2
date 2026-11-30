@@ -118,3 +118,12 @@ export function navHandler(root, ready = () => true) {
     return false;
   };
 }
+
+// Soft fade at the bottom of a scrollable list while there is more below. Returns a refresh function.
+export function scrollCue(el) {
+  const f = () => el.classList.toggle('scroll-cue', el.scrollHeight - el.scrollTop - el.clientHeight > 8);
+  el.addEventListener('scroll', f, { passive: true });
+  try { new ResizeObserver(f).observe(el); } catch (e) { /* */ }
+  setTimeout(f, 60);
+  return () => setTimeout(f, 30);
+}

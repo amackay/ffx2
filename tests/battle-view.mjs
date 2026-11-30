@@ -29,7 +29,10 @@ async function check(label, url, viewport, during) {
   page.on('pageerror', e => errs.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errs.push('console.error: ' + m.text()); });
   await page.goto(url);
-  try { if (during) await during(page); else await page.waitForFunction(() => window.__result, null, { timeout: 30000 }); }
+  try {
+    if (during) await during(page);
+    else for (let t = 0; ; t += 100) { if (errs.length || await page.evaluate(() => !!window.__result)) break; if (t > 20000) throw new Error('timeout'); await page.waitForTimeout(100); }
+  }
   catch (e) { errs.push('did not finish: ' + e.message.split('\n')[0]); }
   if (errs.length) { fails++; console.log(`FAIL ${label}\n  ${errs.slice(0, 4).join('\n  ')}`); }
   await page.close();

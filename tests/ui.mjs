@@ -165,6 +165,22 @@ async function saveRoundtrip(browser, base) {
     ok('shop opens with Enter and a click buys', after0.coin < before0.coin && after0.tonic === before0.tonic + 1, `coin ${before0.coin}→${after0.coin}, tonic ${before0.tonic}→${after0.tonic}`);
     await page.waitForTimeout(300);
 
+    // keyboard only: open the stall with Enter, arrow up from the first item reaches Leave, Enter leaves
+    await page.evaluate(() => __t.walkTo(2180));
+    await until(page, () => { const r = __t.state().road; return r && !r.busy && r.near && r.near.type === 'shop'; }, null, 60000, 'fens shop (keys)');
+    await page.keyboard.press('Enter');
+    await page.locator('.shop-box').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(450);
+    let onLeave = false, presses = 0;
+    for (; presses < 4 && !onLeave; presses++) { await page.keyboard.press('ArrowUp'); await page.waitForTimeout(60); onLeave = await page.evaluate(() => document.activeElement && /Leave/.test(document.activeElement.textContent)); }
+    const coinBefore = await page.evaluate(() => __t.G.coin);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    const closedK = await page.locator('.shop-box').count() === 0;
+    const coinAfter = await page.evaluate(() => __t.G.coin);
+    ok('shop by keyboard: arrows reach Leave, Enter leaves', onLeave && closedK && coinAfter === coinBefore, `Leave focused after ${presses} up-presses · closed ${closedK}`);
+    await page.waitForTimeout(300);
+
     // save to slot 1 through the menu
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);

@@ -91,6 +91,10 @@ export function runRoad(areaId, startX) {
     pad.append(mkArrow(-1, '<svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg>'), mkArrow(1, '<svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg>'));
     const actBtn = button('', 'hud-act', () => interact());
     const prompt = button('', 'road-prompt', () => interact());
+    // the bubble holds still under the pointer: hovering it stops the walk and the camera drift
+    let hoverPrompt = false;
+    prompt.addEventListener('pointerenter', () => { hoverPrompt = true; if (target && !target.obj) target = null; });
+    prompt.addEventListener('pointerleave', () => { hoverPrompt = false; });
     hud.append(top, pad, actBtn, prompt);
     const coinEl = place.querySelector('.hud-coin');
     const refreshHud = () => {
@@ -209,10 +213,11 @@ export function runRoad(areaId, startX) {
           if (o.need && !o.back && !flag(o.need)) { toast(o.needMsg || 'The way isn\'t open yet.'); return; }
           if (o.to) { audio.sfx('door'); await fade('out', 450); return { kind: 'area', area: o.to, x: o.atX ?? 100 }; }
           if (o.scene) {
-            if (anyBuyable()) {
+            // no nag until the Carillon has been met (after the first fight), and only when a bell is affordable
+            if (G.flags.won_tut_1 && anyBuyable()) {
               const pick = await chimeConfirm();
               if (pick === 'carillon') { await openMenu('carillon'); return; }
-              if (pick === 'auto') { const n = autoSpendAll(); if (n) toast(`The bells chose ${n} node${n === 1 ? '' : 's'} for the company.`, 2200, 'gold'); }
+              if (pick === 'auto') autoSpendAll();
               if (!pick) return;
             }
             return runScene(o.scene);
@@ -319,7 +324,7 @@ export function runRoad(areaId, startX) {
       const gy = A.GROUND_Y(h);
       const fs = clamp(h / 610, 0.82, 1.08);
       const want = clamp(P.x - w * 0.42 + P.facing * w * 0.06, 0, Math.max(0, len - w));
-      camX += (want - camX) * Math.min(1, dt * 4 * Math.min(TS, 5));
+      if (!hoverPrompt) camX += (want - camX) * Math.min(1, dt * 4 * Math.min(TS, 5));
       // lets the main loop paint at half rate on phones while nothing on the road is moving
       S.roadIdle = !busy && !P.walking && !fol.some(f => f.walking) && Math.abs(want - camX) < 0.5;
       try { A.drawBackdrop(c, area.backdrop, camX, w, h, t); } catch (e) { c.fillStyle = '#141832'; c.fillRect(0, 0, w, h); }
@@ -376,7 +381,7 @@ export function runRoad(areaId, startX) {
       if (o.type === 'camp') label = o.scene && !flag(o.scene + '_done') ? 'Make camp' : 'Rest';
       if (prompt.dataset.label !== label) { prompt.innerHTML = `<span>${label}</span>`; actBtn.innerHTML = `<span>${label}</span>`; prompt.dataset.label = label; }
       const sx = o.x - camX;
-      const hgt = Math.abs(o.x - P.x) < 70 || o.type === 'npc' ? 178 : o.type === 'exit' ? 150 : 110;
+      const hgt = 178;   // fixed height: the bubble must not jump as the party arrives
       prompt.style.left = clamp(sx, 70, view.W - 70) + 'px';
       prompt.style.top = (gy - hgt * fs - 30) + 'px';
       prompt.classList.add('show'); actBtn.classList.add('show');
