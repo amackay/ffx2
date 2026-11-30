@@ -4,6 +4,8 @@ START:    Mon Nov 30 09:32:15 UTC 2026
 DEADLINE: Tue Dec  1 09:32:15 UTC 2026
 
 ## Log
+- 18:25 — Phone playtest (pt5) report in: no blockers. Dispatched fixes: UI/spine (choice mis-taps, route-lock card hold, SE text floor, touch targets, Carillon clipping, camp-4 staging, idle redraw perf, loading splash) and battle (portrait layout, dropped taps, touch preview, Fen-Warden balance + favour retry). Desktop playtest (pt4) still running.
+- 16:17 — Shipped Keepsakes build to main (2ef9419); deploy run green.
 - 15:55 Round 6 running: spine (meta-save, Keepsakes gallery/jukebox/endings, skip-read-text, ending pips), art (distinct eve CGs, vigil/bell_open polish, epi_<man> CGs — script editor must add {cg:"epi_X"} cues after).
 
 - 15:50 Shipped to main: CG illustrations (kiss/eve per man, vigil, bell_open, chair), sit/kneel staging, side content placed (8 heart scenes, 9 lost names + names_roll, 3 wayside NPCs), character themes scored into script. Second playtest wave running (full-route desktop pt4, phone regression pt5).
