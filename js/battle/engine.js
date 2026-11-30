@@ -295,7 +295,7 @@ export function createBattle(opts) {
       const n = Math.min(2, 3 - living.length);
       for (let i = 0; i < n; i++) {
         const nu = mkUnit(enemySpec(sk.summon), 'foe', true, units.filter(x => x.side === 'foe').length);
-        nu.xp = Math.round(nu.xp * 0.4); nu.coin = Math.round(nu.coin * 0.4); nu.drop = null;
+        nu.mhp = nu.hp = Math.round(nu.mhp * 0.6); nu.xp = Math.round(nu.xp * 0.4); nu.coin = Math.round(nu.coin * 0.4); nu.drop = null;
         setCtr(nu, delayOf(nu, 3)); ev.push({ t: 'spawn', uid: nu.uid });
       }
       if (n <= 0) ev.push({ t: 'text', text: 'No one else answers the Precentor\'s call.', kind: 'info' });
