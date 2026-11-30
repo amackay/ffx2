@@ -18,6 +18,7 @@ Every thirty years the Hush comes down the Bell Road: a grey quiet that eats sou
 - **Mouse / touch:** click or tap anywhere on the road to walk there; tap prompts, buttons and enemies. Hold the on-screen arrows to walk.
 - **Scenes:** tap to advance. *Fast* fast-forwards, *Skip scene* jumps to the next choice, *Log* shows what was said.
 - **Battles:** the strip at the top is the turn order, and it previews how each action changes it. Swap men in and out freely. Match the man to the foe: Hal breaks **armored**, Jas pins **swift**, Ilyas cracks **warded**, Lucan drops **airborne**, and only Orrin's tones bite **hollow** things. *Auto* and speed toggles are top right.
+- **Difficulty:** Gentle, Standard or Stern, asked once at the start and changeable any time in Settings. Lose the same fight twice and you are offered a retry with *the bells' favour*.
 - **The Carillon** (in the menu) is where you spend Chimes from level-ups. Spend them, or press *Let the bells choose*.
 - **Camps** are where you choose who to sit with. A choice marked with a heart builds a bond. The fourth camp decides the route, and says so.
 - The game autosaves; there are three manual slots in the menu. Saves live in your browser's localStorage.
@@ -25,11 +26,12 @@ Every thirty years the Hush comes down the Bell Road: a grey quiet that eats sou
 ## What is in the game
 - A complete story in a prologue and five chapters, title to credits: about two to three hours.
 - Five endings: a romance route for each of Hal, Jas, Ilyas and Lucan, and a Companions route that is its own full ending.
-- A conditional-turn battle system with a visible, previewable turn queue, free swaps, enemy tags, Resonance moves and route Duets; 22 enemy kinds, six bosses.
+- A conditional-turn battle system with a visible, previewable turn queue, free swaps, enemy tags, Resonance moves and route Duets; 22 enemy kinds, six bosses, three difficulty settings.
 - No random encounters: foes stand on the road where you can see them. Optional echoes if you want to train.
 - A short, skippable bell-ringing puzzle at each shrine.
-- Optional side content: two "quiet word" scenes with each man as your bond grows, nine *lost names* to find by the roadside (they come home in the ending), wayside characters, shops and gear.
-- Illustrated moments for each route's first kiss and last night, and for the finale.
+- Optional side content: three "quiet word" scenes with each man as your bond grows, nine *lost names* to find by the roadside (they come home in the ending), wayside characters, shops and gear.
+- Twenty-six illustrated moments: each route's first kiss, morning after, last night and epilogue, the finale, and a handful of gestures along the road.
+- **Keepsakes** on the title screen after your first ending: a gallery of illustrations you have seen, a jukebox, and the endings you have reached. New Game can then skip text you have already read.
 - All art drawn in code (Canvas 2D); all music and sound synthesised live (WebAudio): 21 tracks built on one seven-note bell motif, including a theme for each man.
 - No dependencies, no build step, no backend.
 
