@@ -71,6 +71,18 @@ async function go() {
 document.getElementById('go').onclick = go;
 if (!qs.has('idle')) go();
 // ?selftest=swap : swap a reserve in through the real menu and check he is drawn (and the bench man is not).
+// ?selftest=duet&route=hal&res=60 : the Resonance menu must offer a Duet naming Orrin and the route partner.
+if (qs.get('selftest') === 'duet') (async () => {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const b = () => window.__battle && window.__battle.battle;
+  for (let i = 0; i < 200; i++) { await sleep(100); const cur = b()?.current(); if (cur && cur.side === 'hero' && ['orrin', qs.get('route')].includes(cur.id) && document.querySelector('.bt-cbtn')) break; }
+  await sleep(300);
+  const btn = [...document.querySelectorAll('.bt-cbtn')].find(x => x.textContent.includes('Resonance')); btn.click(); await sleep(400);
+  const names = [...document.querySelectorAll('.bt-clist .bt-cbtn')].map(x => x.textContent);
+  const partner = { hal: 'Hal', jas: 'Jas', ilyas: 'Ilyas', lucan: 'Lucan' }[qs.get('route')];
+  window.__selftest = names.some(t => t.includes('Duet') && t.includes('Orrin') && t.includes(partner)) ? 'PASS' : 'FAIL ' + names.join(' | ');
+  console.log('[selftest duet]', window.__selftest);
+})();
 // ?selftest=swapdown : first knock a line man down, then swap him out for a reserve.
 if (/^swap/.test(qs.get('selftest') || '')) (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));

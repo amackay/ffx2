@@ -474,7 +474,7 @@ export async function runBattle(encId, ctx = {}) {
         case 'spawn': { const u = b.unit(e.uid); vis[u.uid].alpha = 1; sfx('bell'); refreshAll(); await wait(300); break; }
         case 'steal': { const u = b.unit(e.target); const p = center(u); const txt = e.item ? `Lifted: ${ITEMS[e.item].name}` : (e.empty ? 'Nothing to lift' : 'Missed the purse'); try { A.spawnFx('number', p.x, p.y - 40, { text: txt, color: e.item ? '#ffe07a' : '#c9d3e8', small: true }); } catch (er) { /* */ } sfx(e.item ? 'coin' : 'miss'); await wait(400); break; }
         case 'drop': break;
-        case 'phase': { shakeT = 0.8; flashT = 0.9; sfx('bigbell'); hint('finale', '<b>The bell has cracked.</b> Orrin\'s MP and Resonance are full, and <b>✦ Open Peal</b> is in his command list. Ring it.'); await wait(900); break; }
+        case 'phase': { shakeT = 0.8; flashT = 0.9; sfx('bigbell'); try { audio.music('final2', { fade: 1.5 }); } catch (er) { /* */ } hint('finale', '<b>The bell has cracked.</b> Orrin\'s MP and Resonance are full, and <b>✦ Open Peal</b> is in his command list. Ring it.'); await wait(900); break; }
         case 'weak': refreshPlates(); break;
         case 'expose': { const u = b.unit(e.uid); const p = center(u); try { A.spawnFx('sparkle', p.x, p.y, {}); A.spawnFx('number', p.x, p.y - 80, { text: { broken: 'ARMOR BROKEN!', wardcrack: 'WARD CRACKED!', grounded: 'GROUNDED!', stilled: 'STILLED!' }[e.status], color: '#ffd27a', big: true }); } catch (er) { /* */ } shakeT = 0.2; sfx('crit'); refreshAll(true); await wait(350); break; }
         case 'flee': banner('Away down the road!', 'info', 900); await wait(500); break;
@@ -600,8 +600,8 @@ export async function runBattle(encId, ctx = {}) {
         { label: 'Item', sub: '', disabled: !L.items.length, on: () => pushMenu('items'), desc: L.items.length ? 'Use something from the bag.' : 'The bag is empty.' },
         { label: 'Guard', sub: '', on: () => finish({ type: 'guard' }), hover: { type: 'guard' }, desc: 'Brace: half damage until his next turn. A quick action.' },
         { label: 'Swap', sub: '', disabled: !L.swaps.length, on: () => pushMenu('swap'), desc: L.swaps.length ? 'Free: send someone back and bring a reserve in. If he replaces whoever is acting, the new man acts at once.' : 'No one in reserve.' },
-        { label: L.duet && L.duet.usable ? 'Duet' : 'Resonance', cls: (L.res?.usable || L.duet?.usable) ? 'glow' : '', disabled: !(L.res?.usable || L.duet?.usable),
-          on: () => { if (L.duet?.usable && L.res?.usable) pushMenu('res'); else if (L.duet?.usable) finish({ type: 'duet', target: 'all' }); else chooseTarget(u, L.res.target, L.res.targets, { type: 'res' }); },
+        { label: L.duet?.usable ? 'Resonance ♥' : 'Resonance', cls: (L.res?.usable || L.duet?.usable) ? 'glow' : '', disabled: !(L.res?.usable || L.duet?.usable),
+          on: () => { if (L.duet?.usable) pushMenu('res'); else chooseTarget(u, L.res.target, L.res.targets, { type: 'res' }); },
           desc: resSk ? `<b>${esc(resSk.name)}</b>: ${esc(resSk.desc)} ${L.duet?.usable ? `<br><b>${esc(SKILLS[L.duet.id].name)}</b> is ready.` : ''}<br><i>${esc(CHARS[u.id].resRule)}</i> (${Math.round(u.resonance)}%)` : '' },
         ...(L.skills.find(x => x.id === 'peal_open' && x.usable) ? [{ label: '✦ Open Peal', cls: 'glow finale', on: () => finish({ type: 'skill', skill: 'peal_open', target: 'all' }), hover: { type: 'skill', skill: 'peal_open', target: 'all' }, desc: `<b class="bt-dname">The Open Peal</b> <span class="bt-dspd">· free, once</span><br>${esc(SKILLS.peal_open.desc)}` }] : []),
         { label: 'Flee', sub: '', disabled: !L.flee, on: () => finish({ type: 'flee' }), desc: L.flee ? 'Always works. No reward.' : 'There is no running from this.' },
@@ -625,8 +625,9 @@ export async function runBattle(encId, ctx = {}) {
       }
       items.push({ label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' });
     } else if (top.kind === 'res') {
-      items = [{ label: SKILLS[L.res.id].name, on: () => chooseTarget(u, L.res.target, L.res.targets, { type: 'res' }), desc: esc(SKILLS[L.res.id].desc) },
-        { label: SKILLS[L.duet.id].name.replace('Duet: ', 'Duet — '), cls: 'glow', on: () => finish({ type: 'duet', target: 'all' }), desc: esc(SKILLS[L.duet.id].desc) },
+      const partner = CHARS[b.route]?.name || b.route;
+      items = [{ label: SKILLS[L.res.id].name, sub: `${Math.round(u.resonance)}%`, disabled: !L.res.usable, on: () => chooseTarget(u, L.res.target, L.res.targets, { type: 'res' }), desc: esc(SKILLS[L.res.id].desc) + (L.res.usable ? '' : '<br><span class="bad">Needs a full gauge.</span>') },
+        { label: `Duet — Orrin & ${partner}`, sub: SKILLS[L.duet.id].name.replace('Duet: ', ''), cls: 'glow duet', on: () => finish({ type: 'duet', target: 'all' }), desc: `<b class="bt-dname">${esc(SKILLS[L.duet.id].name)}</b> <span class="bt-dspd">· uses both gauges (each ≥50%)</span><br>${esc(SKILLS[L.duet.id].desc)}` },
         { label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' }];
     } else if (top.kind === 'target') {
       const ts = targetSel;
