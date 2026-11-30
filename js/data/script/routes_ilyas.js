@@ -179,6 +179,7 @@ export default {
     { say: 'orrin', e: 'wry', t: "I've read the drafts. You keep them in the bread crock. Yes." },
     { nar: "He laughs, and takes off his spectacles to wipe his eyes, and puts them back on to look at you again. Then he frowns at your side of the table." },
     { say: 'ilyas', e: 'neutral', t: "You cooked for two and served one. You haven't eaten." },
+    { cg: 'epi_ilyas' },
     { nar: "He tears his bread in half and pushes the bigger piece into your hand." },
     { say: 'orrin', e: 'soft', t: "You're feeding me." },
     { say: 'ilyas', e: 'smile', t: "Somebody should." },

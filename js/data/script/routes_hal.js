@@ -178,6 +178,7 @@ export default {
     { say: 'hal', e: 'soft', t: 'I\'ve wanted to see you sitting in it for a long time.' },
     { say: 'hal', e: 'shy', t: 'I\'d like to see it now. If you would.' },
     { nar: 'You sit. It\'s an ordinary chair, a little wobbly in one leg. You will fix that. You already know you\'ll be here long enough to fix it.' },
+    { cg: 'epi_hal' },
     { say: 'npc', name: 'Maren Brandt', look: 'elder', t: 'There. Every chair full. I don\'t know why I\'m crying. Somebody pass the bread.' },
     { nar: 'Edric passes the bread. Hal sits down beside you, close enough that his knee rests against yours under the table, and leaves it there.' },
     { say: 'hal', e: 'soft', t: 'I\'ll be here.' },

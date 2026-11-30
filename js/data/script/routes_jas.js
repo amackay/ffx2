@@ -171,6 +171,7 @@ export default {
     { say: 'orrin', e: 'wry', t: 'Everyone else gets a line.' },
     { say: 'jas', e: 'grin', t: 'That is a line. A very short one. I\'m pacing myself. I\'ve got years of you to write down.' },
     { nar: 'He holds out the pencil. You take it and write underneath, in a hand mostly used to scratching sums in casting sand. *Jasko Marrow. Also stayed.*' },
+    { cg: 'epi_jas' },
     { nar: 'Jas reads it. Then he looks up at you, and away across the water, and back. It\'s all still there.' },
     { say: 'jas', e: 'shy', t: 'Don\'t make it a whole thing.' },
     { say: 'orrin', e: 'smile', t: 'Jas. It\'s a whole book.' },
