@@ -203,7 +203,7 @@ async function main() {
     let res;
     for (;;) {
       res = await page.evaluate(ms => window.__drv.run(ms), 2500);
-      for (const l of res.logs) log(l);
+      for (const l of res.logs) { if (/^DEFEAT/.test(l)) console.log(`[${route}] ${l}`); else log(l); }
       if (errors.length) { fail = errors.join('\n'); break; }
       if (res.status === 'ended') { ok = true; break; }
       if (res.status === 'fail') { fail = res.msg; break; }

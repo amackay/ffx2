@@ -68,6 +68,7 @@ async function worker() {
     const r = await run(process.execPath, ['tests/playthrough.mjs', route, '--quiet'], route);
     const summary = r.out.split('\n').find(l => l.startsWith('route=')) || `route=${route} FAIL (no summary)`;
     console.log('  ' + summary);
+    for (const l of r.out.split('\n').filter(l => /\] DEFEAT/.test(l))) console.log('    ' + l.slice(0, 400));
     if (r.code !== 0) {
       const tail = r.out.split('\n').filter(l => l && !l.startsWith('route=')).slice(-12).join('\n    ');
       if (tail) console.log('    ' + tail);
