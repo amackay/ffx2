@@ -13,7 +13,7 @@ import { openMenu, openSaveMenu } from '../ui/menu.js';
 import { openShop } from '../ui/shop.js';
 
 const SPEED = 250;          // logical px / s
-const SPACING = 62;         // between party members
+const SPACING = 78;         // between party members
 const NEAR = 78;            // interaction radius
 const PROMPT = { npc: 'Talk', echo: 'Fight the echo', chest: 'Open', camp: 'Rest', save: 'Ring the save-bell', shop: 'Browse', exit: 'Go' };
 
@@ -291,7 +291,7 @@ export function runRoad(areaId, startX) {
       if (o.type === 'camp') label = o.scene && !flag(o.scene + '_done') ? 'Make camp' : 'Rest';
       if (prompt.dataset.label !== label) { prompt.innerHTML = `<span>${label}</span>`; actBtn.innerHTML = `<span>${label}</span>`; prompt.dataset.label = label; }
       const sx = o.x - camX;
-      const hgt = o.type === 'npc' ? 175 : o.type === 'exit' ? 150 : 110;
+      const hgt = Math.abs(o.x - P.x) < 70 || o.type === 'npc' ? 178 : o.type === 'exit' ? 150 : 110;
       prompt.style.left = clamp(sx, 70, view.W - 70) + 'px';
       prompt.style.top = (gy - hgt * fs - 30) + 'px';
       prompt.classList.add('show'); actBtn.classList.add('show');

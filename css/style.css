@@ -111,7 +111,7 @@ h2, h3 { font-weight: normal; margin: 0; }
 .dlg-next.show { opacity: 1; }
 .dlg-next span { display: block; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 9px solid var(--gold); animation: bob 1s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(4px); } }
-.dlg-portrait { position: absolute; bottom: 0; width: 168px; height: 168px; pointer-events: none; }
+.dlg-portrait { position: absolute; bottom: 0; width: 168px; height: 168px; pointer-events: none; z-index: 2; }
 .dlg-portrait canvas { width: 168px; height: 168px; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 8px 26px rgba(0,0,0,.5); background: #1d2040; }
 .dlg-portrait.pop { animation: rise .25s ease; }
 .dlg-layer.left .dlg { padding-left: 214px; }

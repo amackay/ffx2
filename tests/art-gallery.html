@@ -71,7 +71,7 @@ if (show('portraits') || show('heroes')) {
   const sz = +(Q.get('ps') || 120);
   for (const who of ids) {
     const g = section('Portrait: ' + who);
-    for (const e of exprs) cell(g, e, 200, 200, sz, (ctx, t) => { ctx.fillStyle = '#2a2438'; ctx.fillRect(0, 0, 200, 200); drawPortrait(ctx, who, e, 0, 0, 200, { t: FIXED_T == null ? t : 1.0 }); });
+    for (const e of exprs) cell(g, e, 200, 200, sz, (ctx, t) => { ctx.fillStyle = '#2a2438'; ctx.fillRect(0, 0, 200, 200); drawPortrait(ctx, who, e, 0, 0, 200, { t: FIXED_T == null ? t : 0 }); });
   }
 }
 if (show('figures')) {

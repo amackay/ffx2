@@ -44,7 +44,11 @@ const EX = {
 const BASE = { fw: 36, jw: 31, cw: 11, cy: 146, ey: 94, es: 17.5, ew: 21, my: 127, ny: 114, nw: 16, sw: 70, tx: 4,
   brow: 3.2, lash: '#2a1a16', lip: '#9a5a50', age: 0, squareJaw: 0 };
 const C = {};
-function def(id, o) { C[id] = Object.assign({}, BASE, o); }
+function def(id, o) {
+  const ch = Object.assign({}, BASE, o);
+  ch.ey -= 4; ch.cy += 3; ch.my += 2; ch.ny += 1; ch.ew -= 1.5;
+  C[id] = ch;
+}
 
 def('orrin', { skin: '#f1c9a5', sk2: '#d69a7a', rim: '#9fe0d8', hair: '#c2602c', hair2: '#7e3418', hairHi: '#f2a466', eye: '#2c8c86', brow: 3, browCol: '#8a3e1c',
   fw: 35.5, jw: 30, cw: 11, cy: 146, freckles: 1, hairF: hairOrrin, hairB: hairOrrinBack, body: bodyOrrin, soot: 1 });
@@ -83,7 +87,9 @@ export function drawPortrait(ctx, who, expr = 'neutral', x = 0, y = 0, size = 20
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(size / 200, size / 200);
+  ctx.beginPath(); ctx.rect(0, 0, 200, 200); ctx.clip();
   if (opts.flip) { ctx.translate(200, 0); ctx.scale(-1, 1); }
+  ctx.translate(100, 200); ctx.scale(1.16, 1.16); ctx.translate(-100, -188);
   // idle breathing
   const br = Math.sin(t * 1.6 + hashStr(who) % 7) * 0.6;
   ctx.translate(0, br * 0.5);
@@ -189,20 +195,20 @@ function earDraw(c, ch, x, s) {
 function shadeFace(c, ch, cx) {
   const hx = 100;
   // far-side shadow plane (light from upper-left)
-  c.fillStyle = rgba(ch.sk2, 0.85);
-  c.beginPath(); c.moveTo(hx + ch.fw * 0.55, 40); c.bezierCurveTo(hx + ch.fw * 0.75, 80, hx + ch.fw * 0.6, 112, cx + ch.cw * 0.8, ch.cy + 4); c.lineTo(200, ch.cy + 10); c.lineTo(200, 30); c.fill();
-  // cheekbone plane
-  c.fillStyle = rgba(ch.sk2, 0.35);
-  c.beginPath(); c.moveTo(cx + ch.es + 10, ch.ey + 8); c.quadraticCurveTo(cx + ch.es - 2, ch.ey + 24, cx + ch.cw + 4, ch.cy - 10); c.lineTo(200, ch.cy); c.lineTo(200, ch.ey + 8); c.fill();
+  c.fillStyle = rgba(ch.sk2, 0.6);
+  c.beginPath(); c.moveTo(hx + ch.fw * 0.8, 40); c.bezierCurveTo(hx + ch.fw * 0.9, 80, hx + ch.fw * 0.8, 112, cx + ch.cw * 1.0, ch.cy + 4); c.lineTo(200, ch.cy + 10); c.lineTo(200, 30); c.fill();
+  // soft cheekbone shadow under the far eye
+  c.fillStyle = rgba(ch.sk2, 0.18); ellipse(c, cx + ch.es + 6, ch.ey + 20, 9, 12, -0.3); c.fill();
   // jaw underside
   c.fillStyle = rgba(ch.sk2, 0.5);
   c.beginPath(); c.moveTo(hx - ch.jw - 4, 128); c.quadraticCurveTo(cx, ch.cy - 2, hx + ch.jw + 4, 124); c.lineTo(200, 200); c.lineTo(0, 200); c.fill();
   // hairline shadow
   c.fillStyle = rgba(ch.sk2, 0.45); ellipse(c, hx, 52, ch.fw * 1.1, 16); c.fill();
   // warm highlight on near cheek & forehead
-  c.fillStyle = rgba(mix(ch.skin, '#fff4e8', 0.5), 0.45);
-  ellipse(c, cx - ch.es - 4, ch.ey + 16, 9, 6); c.fill();
-  ellipse(c, cx - 8, 66, 12, 7); c.fill();
+  c.fillStyle = rgba(mix(ch.skin, '#fff4e8', 0.5), 0.22);
+  ellipse(c, cx - ch.es - 4, ch.ey + 15, 8, 4.5); c.fill();
+  ellipse(c, cx - 8, 64, 11, 5); c.fill();
+  c.fillStyle = rgba(mix(ch.skin, '#fff4e8', 0.6), 0.5); ellipse(c, cx + 1, ch.ny - 6, 1.6, 5); c.fill();
   // rim light on the far edge
   c.strokeStyle = rgba(ch.rim, 0.75); c.lineWidth = 2.2;
   c.beginPath(); c.moveTo(hx + ch.fw * 0.98 - 1, 72); c.quadraticCurveTo(hx + ch.fw * 1.0, 104, hx + ch.jw * 0.86, 126); c.stroke();
@@ -226,10 +232,10 @@ function freckles(c, ch, cx) {
 function beard(c, ch, cx, E) {
   const hx = 100, b = ch.beard, my = ch.my;
   if (b === 'stubble') {
-    c.fillStyle = rgba(ch.hair, 0.2);
+    c.fillStyle = rgba(ch.hair, 0.13);
     c.beginPath(); c.moveTo(hx - ch.fw * 1.02, 100); c.quadraticCurveTo(hx - ch.jw, 130, cx - ch.cw, ch.cy); c.lineTo(cx + ch.cw, ch.cy); c.quadraticCurveTo(hx + ch.jw, 130, hx + ch.fw, 100);
     c.lineTo(hx + ch.fw * 0.7, 108); c.quadraticCurveTo(cx + 14, my - 10, cx, my - 7); c.quadraticCurveTo(cx - 14, my - 10, hx - ch.fw * 0.75, 108); c.fill();
-    c.fillStyle = rgba(ch.hair, 0.12); ellipse(c, cx, my - 6, 12, 4); c.fill();
+    c.fillStyle = rgba(ch.hair, 0.1); ellipse(c, cx, my - 6, 12, 4); c.fill();
     return;
   }
   if (b === 'moustache' || b === 'goatee') {
@@ -272,7 +278,7 @@ function browDraw(c, ch, ex, by, w, s, inner) {
   c.closePath(); c.fill();
 }
 function eyeDraw(c, ch, x, y, w, s, open, low, lx, ly, wide) {
-  const h = w * 0.36 * open, x0 = x - w / 2, x1 = x + w / 2;
+  const h = w * 0.33 * open, x0 = x - w / 2, x1 = x + w / 2;
   const tilt = -1; // outer corners slightly lifted
   const yl = y + (s < 0 ? tilt : 0), yr = y + (s > 0 ? tilt : 0);
   const lowY = y + w * 0.17 * (1 - low);
@@ -352,7 +358,7 @@ function mouthDraw(c, ch, cx, M) {
     return;
   }
   // closed mouth
-  c.strokeStyle = lineCol; c.lineWidth = M.firm ? 2.2 : 1.9; c.lineCap = 'round';
+  c.strokeStyle = lineCol; c.lineWidth = M.firm ? 2.0 : 1.6; c.lineCap = 'round';
   c.beginPath(); c.moveTo(xl, yl); c.bezierCurveTo(xl + w * 0.3, my + cu * 2.6, xr - w * 0.3, my + cu * 2.6 - as * 1.4, xr, yr); c.stroke();
   if (cu > 0.5) { c.lineWidth = 1.2; for (const [x, y, d] of [[xl, yl, -1], [xr, yr, 1]]) { c.beginPath(); c.moveTo(x + d * 0.5, y - 1.5); c.quadraticCurveTo(x + d * 2, y, x + d * 0.8, y + 1.8); c.stroke(); } }
   // lower lip
@@ -396,6 +402,7 @@ function hollowFx(c, ch, t) {
 }
 
 // ------------------------------------------------------------------ hair painters
+function lin2(c, y0, y1, a, b) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
 function hairPaint(c, ch, P, opts = {}) {
   shape(c, P);
   c.fillStyle = ch.hair; c.fill();
@@ -403,7 +410,8 @@ function hairPaint(c, ch, P, opts = {}) {
   // far-side & underside shadow
   c.fillStyle = rgba(ch.hair2, 0.8);
   c.beginPath(); c.moveTo(130, 10); c.bezierCurveTo(150, 40, 150, 70, 160, 200); c.lineTo(220, 200); c.lineTo(220, 0); c.fill();
-  c.fillStyle = rgba(ch.hair2, 0.55); c.fillRect(0, (opts.under || 60), 200, 200);
+  const uy = opts.under || 60;
+  c.fillStyle = lin2(c, uy - 26, uy + 30, rgba(ch.hair2, 0), rgba(ch.hair2, 0.6)); c.fillRect(0, uy - 26, 200, 200);
   // sheen
   c.strokeStyle = rgba(ch.hairHi, 0.7); c.lineWidth = opts.sheenW || 4; c.lineCap = 'round';
   c.beginPath(); c.arc(opts.sx || 96, opts.sy || 70, opts.sr || 34, Math.PI * 1.15, Math.PI * 1.55); c.stroke();
@@ -413,9 +421,13 @@ function hairPaint(c, ch, P, opts = {}) {
   c.restore();
 }
 function hairOrrin(c, ch) {
-  hairPaint(c, ch, [T(60, 100, 1), T(57, 76), T(60, 50), T(74, 33), T(94, 25), T(104, 15, 1), T(112, 25), T(128, 28), T(142, 42), T(147, 62), T(140, 94, 1),
-    T(138, 72), T(130, 64), T(126, 80, 1), T(120, 62), T(110, 60), T(103, 76, 1), T(98, 58), T(88, 57), T(79, 72, 1), T(76, 58), T(68, 66), T(63, 86, 1)],
-    { under: 64, sx: 92, sy: 72, sr: 38, strands: [[100, 30, 92, 50, 88, 64], [116, 30, 118, 48, 112, 62], [82, 38, 74, 50, 72, 64], [130, 36, 136, 54, 134, 70]] });
+  // copper, tousled, swept toward the near side in layered locks
+  hairPaint(c, ch, [T(60, 102, 1), T(55, 80), T(56, 58), T(66, 39), T(84, 27), T(100, 22), T(112, 17), T(124, 23), T(138, 31), T(148, 46), T(151, 64), T(148, 82), T(143, 98, 1),
+    T(140, 80), T(137, 66, 1), T(130, 60), T(122, 72, 1), T(116, 56), T(104, 57), T(92, 74, 1), T(88, 58), T(78, 60), T(68, 80, 1), T(66, 66), T(63, 84)],
+    { under: 64, sx: 96, sy: 70, sr: 40, sheenW: 4.5, strands: [[112, 24, 98, 38, 92, 70], [124, 26, 122, 44, 118, 66], [100, 26, 82, 40, 70, 76], [136, 34, 142, 54, 140, 76], [86, 30, 70, 44, 64, 80]] });
+  // a loose lock falling across the brow
+  c.fillStyle = ch.hair;
+  shape(c, [T(104, 56), T(96, 66), T(86, 84, 1), T(100, 66), T(112, 58)]); c.fill();
 }
 function hairOrrinBack(c, ch) {
   c.fillStyle = ch.hair2;
@@ -433,19 +445,19 @@ function hairJasBack(c, ch) {
   for (const [x, y, r] of [[60, 96, 12], [58, 76, 13], [64, 54, 14], [80, 36, 15], [102, 28, 16], [124, 34, 15], [140, 50, 14], [146, 72, 13], [144, 94, 11], [134, 108, 10], [66, 110, 10]]) { circle(c, x, y, r); c.fill(); }
 }
 function hairJas(c, ch) {
-  // base mass
-  hairPaint(c, ch, [T(62, 98, 1), T(58, 70), T(66, 44), T(88, 28), T(112, 26), T(134, 36), T(146, 58), T(142, 92, 1), T(134, 70), T(118, 62), T(104, 66), T(90, 62), T(76, 66), T(66, 82)], { under: 60, sheenW: 0.1 });
-  // curls
-  const curls = [[62, 86, 7], [60, 70, 8], [66, 54, 9], [76, 42, 9], [90, 34, 10], [106, 31, 10], [122, 35, 9], [135, 45, 9], [142, 60, 8], [142, 78, 7],
-    [84, 60, 8], [97, 64, 7.5], [110, 61, 7], [122, 64, 7], [74, 66, 7], [132, 68, 6.5], [92, 48, 8], [110, 46, 8], [126, 52, 7], [78, 54, 7]];
+  hairPaint(c, ch, [T(62, 100, 1), T(56, 72), T(62, 46), T(84, 28), T(110, 24), T(134, 32), T(148, 56), T(144, 94, 1), T(136, 74), T(122, 64), T(106, 68), T(92, 64), T(78, 70), T(66, 84)], { under: 60, sheenW: 0.1 });
+  const curls = [[61, 84, 8], [57, 66, 10], [66, 47, 11], [82, 34, 11], [101, 27, 12], [121, 30, 11], [138, 42, 10], [147, 60, 9], [144, 80, 8],
+    [80, 58, 9], [97, 52, 10], [116, 50, 9], [132, 58, 8], [88, 66, 7], [106, 66, 7.5], [124, 66, 7]];
   for (const [x, y, r] of curls) {
     c.fillStyle = ch.hair; circle(c, x, y, r); c.fill();
-    c.fillStyle = rgba(ch.hair2, 0.8); c.beginPath(); c.arc(x + 1, y + 1, r, 0.1, Math.PI * 0.9); c.arc(x, y, r * 0.55, Math.PI * 0.9, 0.1, true); c.fill();
-    c.strokeStyle = rgba(ch.hairHi, x > 128 ? 0.35 : 0.85); c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, r * 0.62, Math.PI * 1.1, Math.PI * 1.65); c.stroke();
+    c.strokeStyle = rgba(ch.hair2, 0.9); c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, r * 0.98, -0.2, Math.PI * 0.8); c.stroke();
+    c.strokeStyle = rgba('#8a5a50', x > 130 ? 0.35 : 0.8); c.lineWidth = 1.5; c.beginPath(); c.arc(x - r * 0.1, y - r * 0.05, r * 0.6, Math.PI * 0.95, Math.PI * 1.75); c.stroke();
+    c.strokeStyle = rgba('#8a5a50', 0.45); c.lineWidth = 1; c.beginPath(); c.arc(x + r * 0.15, y + r * 0.1, r * 0.3, Math.PI * 1.2, Math.PI * 2.2); c.stroke();
   }
-  // a stray forelock
-  c.strokeStyle = ch.hair; c.lineWidth = 3; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(100, 66); c.bezierCurveTo(96, 76, 104, 78, 98, 84); c.stroke();
+  // stray ringlets over the brow
+  c.strokeStyle = ch.hair; c.lineCap = 'round'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(98, 70); c.bezierCurveTo(92, 78, 102, 80, 96, 88); c.stroke();
+  c.lineWidth = 2.4; c.beginPath(); c.moveTo(118, 70); c.bezierCurveTo(114, 76, 122, 78, 118, 84); c.stroke();
 }
 function hairIlyasBack(c, ch, t) {
   // tied tail falling over the near shoulder
@@ -458,12 +470,12 @@ function hairIlyasBack(c, ch, t) {
   c.fillStyle = '#c8a050'; c.fillRect(66, 124, 18, 5);
 }
 function hairIlyas(c, ch) {
-  // swept back from an off-centre part, two loose strands framing the face
-  hairPaint(c, ch, [T(60, 104, 1), T(58, 72), T(64, 48), T(80, 32), T(102, 26), T(126, 30), T(142, 46), T(146, 70), T(143, 104, 1), T(138, 82), T(134, 58), T(122, 48), T(106, 46), T(110, 52), T(92, 48), T(78, 56), T(68, 72), T(64, 96)],
-    { under: 70, sx: 100, sy: 70, sr: 36, strands: [[108, 30, 90, 36, 72, 56], [108, 30, 126, 34, 138, 52], [100, 30, 84, 40, 68, 66]] });
-  c.strokeStyle = ch.hair; c.lineCap = 'round'; c.lineWidth = 2.6;
-  c.beginPath(); c.moveTo(108, 47); c.bezierCurveTo(124, 62, 134, 86, 132, 116); c.stroke();
-  c.lineWidth = 2; c.beginPath(); c.moveTo(104, 48); c.bezierCurveTo(90, 60, 70, 80, 68, 112); c.stroke();
+  // swept back from a side part; two fine locks frame the face at the temples
+  hairPaint(c, ch, [T(60, 104, 1), T(56, 76), T(61, 50), T(78, 31), T(100, 24), T(124, 28), T(141, 42), T(148, 64), T(146, 102, 1), T(140, 84), T(137, 62), T(126, 50), T(112, 45), T(98, 44, 1), T(88, 48), T(76, 54), T(67, 66), T(64, 86)],
+    { under: 80, sx: 100, sy: 74, sr: 40, sheenW: 4, strands: [[98, 30, 80, 38, 68, 60], [98, 30, 120, 34, 136, 54], [104, 30, 92, 36, 82, 50], [110, 30, 124, 38, 130, 48]] });
+  c.fillStyle = ch.hair;
+  shape(c, [T(70, 56), T(64, 80), T(63, 108, 1), T(68, 88), T(76, 62)]); c.fill();
+  shape(c, [T(132, 52), T(140, 78), T(140, 110, 1), T(136, 86), T(128, 60)]); c.fill();
 }
 function hairLucanBack(c, ch, t) {
   const sw = Math.sin(t * 1.1) * 1.2;
@@ -471,12 +483,11 @@ function hairLucanBack(c, ch, t) {
   shape(c, [T(54, 98), T(50, 64), T(66, 32), T(100, 20), T(136, 30), T(152, 60), T(152, 110), T(146 + sw, 144, 1), T(134, 128), T(124, 140, 1), T(112, 120), T(86, 120), T(76, 140, 1), T(66, 126), T(54 + sw, 140, 1)]); c.fill();
 }
 function hairLucan(c, ch) {
-  hairPaint(c, ch, [T(58, 130, 1), T(54, 96), T(56, 60), T(70, 36), T(96, 24), T(124, 26), T(144, 42), T(150, 70), T(148, 104), T(144, 132, 1), T(138, 112), T(138, 80), T(132, 64), T(128, 74, 1), T(120, 56), T(104, 52), T(86, 58), T(78, 72, 1), T(74, 60), T(66, 76), T(64, 100), T(66, 118)],
-    { under: 92, sx: 94, sy: 70, sr: 38, sheenW: 5, strands: [[118, 28, 96, 34, 80, 62], [118, 28, 136, 36, 144, 70], [104, 28, 84, 40, 66, 84], [128, 34, 146, 60, 144, 110], [80, 40, 62, 66, 62, 110]] });
-  // swept lock over the forehead
-  c.fillStyle = ch.hair;
-  shape(c, [T(122, 30), T(104, 42), T(88, 58), T(80, 76, 1), T(94, 62), T(110, 54), T(128, 50)]); c.fill();
-  c.strokeStyle = rgba(ch.hairHi, 0.8); c.lineWidth = 1.5; c.beginPath(); c.moveTo(118, 36); c.quadraticCurveTo(98, 48, 84, 70); c.stroke();
+  // fair, jaw-length and layered, side-parted with a sweeping fringe
+  hairPaint(c, ch, [T(57, 132, 1), T(53, 102), T(53, 68), T(64, 42), T(86, 27), T(110, 22), T(132, 27), T(147, 42), T(153, 66), T(152, 98), T(148, 130, 1), T(143, 116), T(141, 124, 1), T(138, 102), T(139, 80), T(135, 62), T(126, 50, 1),
+    T(110, 54), T(94, 63), T(80, 82, 1), T(80, 66), T(70, 82), T(67, 102), T(68, 120, 1), T(63, 110)],
+    { under: 96, sx: 96, sy: 70, sr: 40, sheenW: 5, strands: [[126, 30, 104, 40, 84, 74], [126, 30, 140, 40, 146, 70], [112, 28, 90, 36, 70, 70], [140, 50, 150, 80, 146, 120], [66, 54, 58, 80, 60, 120]] });
+  c.strokeStyle = rgba(ch.hairHi, 0.85); c.lineWidth = 1.4; c.beginPath(); c.moveTo(124, 36); c.quadraticCurveTo(104, 46, 88, 70); c.stroke();
 }
 function hairOssianBack(c, ch) {
   c.fillStyle = ch.hair2;

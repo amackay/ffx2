@@ -1,0 +1,51 @@
+// npm test: engine unit tests (if present) + all five route playthroughs.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROUTES = ['none', 'hal', 'jas', 'ilyas', 'lucan'];
+const PARALLEL = Math.max(1, +(process.env.SBN_PARALLEL || 3));
+
+function run(cmd, args, label) {
+  return new Promise(resolve => {
+    const t0 = Date.now();
+    const p = spawn(cmd, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '';
+    p.stdout.on('data', d => { out += d; });
+    p.stderr.on('data', d => { out += d; });
+    p.on('close', code => resolve({ label, code, out, secs: ((Date.now() - t0) / 1000).toFixed(1) }));
+  });
+}
+
+const results = [];
+const unitDir = path.join(ROOT, 'tests', 'unit');
+if (fs.existsSync(unitDir)) {
+  process.stdout.write('unit tests … ');
+  const r = await run(process.execPath, ['--test', 'tests/unit/'], 'unit');
+  const m = r.out.match(/# pass (\d+)[\s\S]*?# fail (\d+)/);
+  console.log(r.code === 0 ? `ok${m ? ` (${m[1]} passed)` : ''} in ${r.secs}s` : 'FAILED');
+  if (r.code !== 0) console.log(r.out.split('\n').filter(l => /not ok|fail|Error|expected|actual/i.test(l)).slice(0, 40).join('\n'));
+  results.push(r);
+} else console.log('unit tests: (no tests/unit directory)');
+
+console.log(`playthroughs (${PARALLEL} at a time) …`);
+const queue = ROUTES.slice();
+async function worker() {
+  while (queue.length) {
+    const route = queue.shift();
+    const r = await run(process.execPath, ['tests/playthrough.mjs', route, '--quiet'], route);
+    const summary = r.out.split('\n').find(l => l.startsWith('route=')) || `route=${route} FAIL (no summary)`;
+    console.log('  ' + summary);
+    if (r.code !== 0) {
+      const tail = r.out.split('\n').filter(l => l && !l.startsWith('route=')).slice(-12).join('\n    ');
+      if (tail) console.log('    ' + tail);
+    }
+    results.push(r);
+  }
+}
+await Promise.all(Array.from({ length: Math.min(PARALLEL, ROUTES.length) }, worker));
+const failed = results.filter(r => r.code !== 0);
+console.log(failed.length ? `\n${failed.length} FAILED: ${failed.map(f => f.label).join(', ')}` : `\nall ${results.length} passed`);
+process.exit(failed.length ? 1 : 0);
