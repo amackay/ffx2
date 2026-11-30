@@ -413,11 +413,14 @@ function liveAurora(cols, yTop, yBot) {
       for (let i = 0; i <= N; i++) { const x = env.w * i / N, y = y0 + Math.sin(i * 0.5 + t * 0.25 + b * 2) * 26 + Math.sin(i * 1.3 - t * 0.4 + b) * 10 - camX * 0; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       for (let i = N; i >= 0; i--) { const x = env.w * i / N + Math.sin(i + t * 0.3) * 6, y = y1 + Math.sin(i * 0.7 + t * 0.3 + b) * 20; ctx.lineTo(x, y); }
       ctx.closePath(); ctx.fill();
-      // vertical curtain striations
-      for (let i = 0; i < 40; i++) {
-        const x = (i * 0.618 * env.w * 1.7 + t * 4 * (b + 1)) % env.w;
-        ctx.fillStyle = rgba(cols[b], 0.03 + 0.03 * Math.sin(t * 0.8 + i));
-        ctx.fillRect(x, y0 + Math.sin(x * 0.012 + t * 0.25 + b * 2) * 26, 3, (y1 - y0) * 0.6);
+      // soft curtain folds: a few broad, feathered vertical glows (no hard streaks)
+      for (let i = 0; i < 5; i++) {
+        const x = ((i * 0.2 + b * 0.09 + t * 0.004 * (b + 1)) % 1) * env.w, fw = 70 + (i % 3) * 30;
+        const yt = y0 + Math.sin(x * 0.012 + t * 0.25 + b * 2) * 26;
+        const gx = ctx.createLinearGradient(x - fw, 0, x + fw, 0);
+        const a = 0.07 + 0.04 * Math.sin(t * 0.5 + i * 1.7 + b);
+        gx.addColorStop(0, rgba(cols[b], 0)); gx.addColorStop(0.5, rgba(cols[b], a)); gx.addColorStop(1, rgba(cols[b], 0));
+        ctx.fillStyle = gx; ctx.fillRect(x - fw, yt, fw * 2, (y1 - yt) * 0.55);
       }
     }
     ctx.globalCompositeOperation = pc;

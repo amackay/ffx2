@@ -4,6 +4,7 @@ START:    Mon Nov 30 09:32:15 UTC 2026
 DEADLINE: Tue Dec  1 09:32:15 UTC 2026
 
 ## Log
+- 12:35 Story playtest in (writing praised; continuity + pacing + repetition findings). Round 4 dispatched: script editor (continuity, repetition across routes, more Lucan, new backdrops), battle (final boss -40% HP, hollow packs, Ossian lines, "stilled"), art (7 story backdrops, edric_whole), spine (hushed readability, chimes reminder, personal credits, subtitle).
 - 12:20 Desktop playtest in. Round 3 dispatched: spine (scene staging with figures+campfire, back-travel, run, spacing, pause panel, carillon layout, puzzle labels, playtime), battle (invisible swap-in, negative-radius crash, swap HP, hint gating, boss pacing, armor-broken visibility), art (regional camp backdrops, radius clamps, hands, per-man height, adult proportions, NPC variants). Story playtest still running.
 - 12:16 Round-2 fixes (engine + battle) shipped to main, deploy green with cache-busting build (tools/build-site.sh). Suite: lint, 18 unit, ui tests, 5 routes (~2 min) + built-site route check in ship script. Waiting on desktop + story playtests. Art todo: road figure heads read a bit boyish (Orrin).
 - 11:12 Code review + phone playtest in; 3 blockers fixed and pushed (touch softlock in scripted battles, skippable route lock, Mouth shop). Spine + battle agents on round-2 fix lists. Desktop + story playtests still running. Script todo: hush_arrive needs a neutral/Hal option.
