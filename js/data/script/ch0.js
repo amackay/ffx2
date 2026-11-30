@@ -33,7 +33,7 @@ export default {
     ] },
     { label: 'spoke' },
     { nar: 'It comes out louder than you meant. A few heads turn. Ossian\'s smile does not move at all.' },
-    { say: 'ossian', e: 'smile', t: 'Everything comes from the bell, child. Some things are only in it very briefly.' },
+    { say: 'ossian', e: 'smile', t: 'Everything comes from the bell, my son. Some things are only in it very briefly.' },
     { say: 'tam', e: 'angry', t: 'Orrin.' },
     { say: 'orrin', e: 'closed', t: 'I know. I\'m going.' },
     { label: 'walk' },

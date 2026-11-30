@@ -99,7 +99,7 @@ export const PLACEHOLDERS = {
   mouth_arrive: [{ nar: 'The road ends where the world opens its mouth.' }],
   mouth_gate: bellScene('Sixth', 'lastbell', null, 'bell6', null),
   last_bell: [
-    { music: 'boss' }, { say: 'ossian', e: 'soft', t: 'Forgetting is a mercy, child. Let me show you.' },
+    { music: 'boss' }, { say: 'ossian', e: 'soft', t: 'Forgetting is a mercy, my son. Let me show you.' },
     { battle: 'boss_ossian' }, { battle: 'boss_firstringer' },
     { sfx: 'bigbell' }, { shake: 600 },
     { nar: 'Orrin rings the Last Bell open, and holds the note, and is held.' },

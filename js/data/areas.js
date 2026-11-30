@@ -79,6 +79,7 @@ export const AREAS = {
     name: 'The Stair of Saints', sub: 'Chapter Three', backdrop: 'stair', music: 'stair', length: 4400, chapter: 3,
     objects: [
       { x: 400, type: 'trigger', scene: 'stair_arrive', once: true },
+      { x: 860, type: 'heart', man: 'lucan', scene: 'side_lucan_range', if: G => G.party.includes('lucan') },
       { x: 660, type: 'npc', look: 'monk', name: 'Brother Fenn', scene: 'stair_npc1' },
       { x: 1000, type: 'foe', enc: 'stair_1', look: 'snowkite' },
       { x: 1200, type: 'trace', scene: 'name_5' },
@@ -90,6 +91,7 @@ export const AREAS = {
       { x: 2400, type: 'npc', look: 'elder', sprite: 'elder2', name: 'The goatherd', scene: 'side_stair_goatherd' },
       { x: 2600, type: 'foe', enc: 'stair_2', look: 'cairnback' },
       { x: 2750, type: 'trace', scene: 'name_6' },
+      { x: 2880, type: 'npc', look: 'guard', sprite: 'guard2', name: 'Verger Pask', scene: 'side_ossian_letter' },
       { x: 3000, type: 'chest', id: 'stair_c2', coin: 90 },
       { x: 3170, type: 'npc', look: 'monk', sprite: 'monk2', name: 'Brother Osk', scene: 'stair_npc3' },
       { x: 3360, type: 'camp', scene: 'camp3' },

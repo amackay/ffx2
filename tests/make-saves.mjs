@@ -8,13 +8,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { installDriver } from './playthrough.mjs';
 
 const ROOT = process.env.SBN_ROOT ? path.resolve(process.env.SBN_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const OUT = path.resolve(args[0] || 'saves');
 const ROUTES = args.slice(1).length ? args.slice(1) : ['none', 'hal', 'jas', 'ilyas', 'lucan'];
 fs.mkdirSync(OUT, { recursive: true });
+// playthrough.mjs validates argv[2] as a route when imported: present it a valid one while importing
+const savedArgv = process.argv.slice();
+process.argv.splice(2, process.argv.length, 'none');
+const { installDriver } = await import('./playthrough.mjs');
+process.argv.splice(0, process.argv.length, ...savedArgv);
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 function serve() {
