@@ -96,10 +96,11 @@ export const SKILLS = {
   e_smoke: { name: 'Holy Smoke', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.5, elem: 'flame', status: [{ id: 'rust', turns: 2, chance: 0.4 }], fx: 'flame', sfx: 'flame' },
 
   // ---- Boss skills ----
-  b_hammer: { name: 'Bell-Hammer', mp: 0, rank: 3, target: 'foe', kind: 'phys', power: 1.45, fx: 'hit', sfx: 'hit' },
-  b_windup: { name: 'Draws Back…', mp: 0, rank: 3, target: 'self', kind: 'util', windup: true, fx: 'sparkle', sfx: 'debuff' },
+  b_hammer: { name: 'Bell-Hammer', mp: 0, rank: 3, target: 'foe', kind: 'phys', power: 1.3, fx: 'hit', sfx: 'hit' },
+  b_windup: { name: 'Draws Back…', mp: 0, rank: 5.5, target: 'self', kind: 'util', windup: true, fx: 'sparkle', sfx: 'debuff' },
   b_greattoll: { name: 'Great Toll', mp: 0, rank: 3, target: 'foes', kind: 'phys', power: 2.0, fx: 'peal', sfx: 'bigbell', telegraphed: true },
   b_catalogue: { name: 'Catalogue', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 0.6, status: [{ id: 'hushed', turns: 2 }], fx: 'hush', sfx: 'page' },
+  b_paperstorm: { name: 'Card Storm', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.75, fx: 'slash', sfx: 'page' },
   b_reshelve: { name: 'Re-shelve', mp: 0, rank: 2, target: 'self', kind: 'util', reshelve: true, fx: 'sparkle', sfx: 'page' },
   b_dive: { name: 'Dive', mp: 0, rank: 3, target: 'foe', kind: 'phys', power: 1.75, fx: 'slash', sfx: 'crit' },
   b_gust: { name: 'Banner Gust', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.55, elem: 'storm', delay: 22, fx: 'storm', sfx: 'storm' },

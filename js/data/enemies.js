@@ -41,7 +41,7 @@ export const ENEMIES = {
   boglamp: E('Bog-Lamp', 'boglamp', 2, { hp: 0.55, def: 0.7, spd: 1.35 }, { tags: ['swift'], weak: ['frost'], resist: ['flame'], moves: [['e_flicker', 2], ['e_bogfire', 1]], steal: 'draught', desc: 'A light that leads travellers into deep water.' }),
   mirecrab: E('Mirecrab', 'mirecrab', 3, { hp: 1.05, def: 1.3, spd: 0.8 }, { tags: ['armored'], weak: ['storm'], moves: [['e_claw', 2], ['e_heavy', 1]], drop: { item: 'tonic', chance: 0.4 }, steal: 'balm', desc: 'A shell like a capsized boat.' }),
   wisp: E('Wisp', 'wisp', 2, { hp: 0.6, xp: 1.4 }, { moves: [['e_flicker', 1]], desc: 'An echo of something that once glowed.' }),
-  fenwarden: E('The Fen-Warden', 'fenwarden', 5, { hp: 4.4, str: 1.1, def: 1.25, xp: 4, coin: 4, boss: 1 }, {
+  fenwarden: E('The Fen-Warden', 'fenwarden', 5, { hp: 4.4, str: 1.05, def: 1.25, xp: 4, coin: 4, boss: 1 }, {
     tags: ['armored'], weak: ['storm'], boss: true, ai: 'fenwarden', moves: [['b_hammer', 1]], steal: 'bellsalt',
     desc: 'A drowned bell-knight. It still keeps the shrine. It keeps it from everyone.' }),
   // ---- Ch2 Lanthorn ----

@@ -113,7 +113,7 @@ export function runRoad(areaId, startX) {
     async function guard(f) {
       if (busy || ended) return;
       busy = true; target = null; padDir = 0; held.left = held.right = false;
-      hud.classList.add('dim');
+      hud.classList.add('dim'); prompt.classList.remove('show'); actBtn.classList.remove('show');
       try { const r = await f(); if (r && r.kind && r.kind !== 'end') { leave(r); return; } }
       catch (e) { if (!ended) { ended = true; cleanup(); reject(e); } return; }
       finally {

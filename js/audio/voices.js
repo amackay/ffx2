@@ -145,7 +145,7 @@ export function bass(ctx, dests, t, m, dur, vel, o = {}) {
   a.connect(lp); b.connect(bG); bG.connect(lp); lp.connect(out);
   let end;
   if (o.pluck) { pluckEnv(out, t, vel * 0.26, 0.008, o.pluck); end = t + o.pluck + 0.05; }
-  else end = susEnv(out, t, dur * 0.95, vel * 0.22, 0.015, 0.12);
+  else end = susEnv(out, t, dur * 0.95, vel * 0.17, 0.015, 0.12);
   connectAll(out, dests);
   a.start(t); b.start(t); a.stop(end); b.stop(end);
   track(a, [out, lp, a, b, bG]);
@@ -173,7 +173,7 @@ export function flute(ctx, dests, t, m, dur, vel, o = {}) {
   n.connect(bp); bp.connect(nG); nG.connect(out);
   const sum = gain(ctx, 1);
   a.connect(sum); b.connect(bG); bG.connect(sum); sum.connect(out);
-  const end = susEnv(out, t, dur * (o.legato ?? 0.96), vel * 0.2, o.att ?? 0.06, o.rel ?? 0.18);
+  const end = susEnv(out, t, dur * (o.legato ?? 0.96), vel * 0.16, o.att ?? 0.06, o.rel ?? 0.18);
   connectAll(out, dests);
   for (const s of [a, b, lfo]) { s.start(t); s.stop(end); }
   startNoise(n, t, end);
@@ -272,10 +272,10 @@ function noiseHit(ctx, dests, t, vel, type, freq, q, att, ring, peak) {
   return end;
 }
 export function hat(ctx, dests, t, m, dur, vel, o = {}) {
-  return noiseHit(ctx, dests, t, vel, 'highpass', 7500, 0.7, 0.001, o.open ? 0.35 : 0.06, 0.45);
+  return noiseHit(ctx, dests, t, vel, 'highpass', 7500, 0.7, 0.001, o.open ? 0.35 : 0.06, 0.55);
 }
 export function shaker(ctx, dests, t, m, dur, vel) {
-  return noiseHit(ctx, dests, t, vel, 'bandpass', 5500, 0.9, 0.025, 0.09, 0.6);
+  return noiseHit(ctx, dests, t, vel, 'bandpass', 5500, 0.9, 0.025, 0.09, 0.8);
 }
 // wind: band-passed noise sweeping between two centre frequencies across the note
 export function wind(ctx, dests, t, m, dur, vel, o = {}) {

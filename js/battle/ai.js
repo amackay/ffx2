@@ -45,7 +45,7 @@ export function chooseEnemyAction(b, u) {
         const t = last && b.inPlay(last) ? last.uid : heroTarget(b, u);
         return { type: 'skill', skill: 'b_catalogue', target: t, say: last ? `The Index catalogues ${last.name}: filed, and silenced.` : null };
       }
-      return act(b, u, k === 0 ? 'e_papercut' : 'e_ink');
+      return act(b, u, k === 0 ? 'b_paperstorm' : 'e_ink');
     }
     case 'choirkite': {
       if (b.has(u, 'grounded')) return act(b, u, 'e_claw');

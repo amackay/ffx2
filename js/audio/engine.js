@@ -33,7 +33,7 @@ function clipCurve() {
   return c;
 }
 
-export const MUSIC_BASE = 0.5, SFX_BASE = 0.85;
+export const MUSIC_BASE = 0.42, SFX_BASE = 0.85;
 
 export function createMixer(ctx) {
   const g = (v = 1) => { const n = ctx.createGain(); n.gain.value = v; return n; };
@@ -105,7 +105,8 @@ export class Player {
       if (fade > 0) f.gain.linearRampToValueAtTime(1, ts + fade);
     }
     this.nodes = this.c.parts.map((p) => {
-      const dry = g(p.vol ?? 0.8), rev = g((p.vol ?? 0.8) * (p.rev ?? 0.3)), dly = g((p.vol ?? 0.8) * (p.dly ?? 0));
+      const vol = (p.vol ?? 0.8) * (def.gain ?? 1);
+      const dry = g(vol), rev = g(vol * (p.rev ?? 0.3)), dly = g(vol * (p.dly ?? 0));
       let head = dry;
       if (p.pan && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = p.pan; dry.connect(pn); head = pn; }
       head.connect(this.fader[0]); rev.connect(this.fader[1]); dly.connect(this.fader[2]);

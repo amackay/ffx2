@@ -78,6 +78,10 @@ export function motif(tonic, scale, durs, o = {}) {
     if (!(o.skip && o.skip.includes(i))) {
       const n = [degree(tonic, scale, degs[i]) + 12 * (o.oct || 0)];
       if (o.dbl) n.push(n[0] + o.dbl);
+      if (o.organum) { // perfect fifth below if it is in the mode, else a perfect fourth below
+        const s = SCALE[scale] || scale, pc = (x) => (((x - tonic) % 12) + 12) % 12;
+        n.push(s.includes(pc(n[0] - 7)) ? n[0] - 7 : n[0] - 5);
+      }
       ev.push({ t, n, d: o.hold ? d * o.hold : d, v });
     }
     t += d;

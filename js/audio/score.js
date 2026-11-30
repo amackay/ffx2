@@ -8,11 +8,11 @@ const P = (v, line, vol, o = {}) => ({ v, line, vol, ...o });
 
 // ============================================================== TITLE — D major, 4/4, 66 bpm, 20 bars
 // Bars 1–8: an open D–A drone, the seven bells rung plainly, a lonely answer on the flute.
-// Bars 9–16: warm — the motif sung over D A/C# Bm G | D/F# G Em7 A, harp and bass enter.
+// Bars 9–16: warm — the motif sung over D Bm A G | D/F# G Em7 A, harp and bass enter.
 // Bars 17–20: the bells again, harmonised; the phrase ends on G (IV) and the loop falls home to D.
 function title() {
   const pA = prog('D5:16 D5add9:16');
-  const pB = prog('D:4 A/C#:4 Bm:4 G:4 D/F#:4 G:4 Em7:4 Asus4:2 A:2 D:4 Bm:4 A:4 G:4');
+  const pB = prog('D:4 Bm:4 A:4 G:4 D/F#:4 G:4 Em7:4 Asus4:2 A:2 D:4 Bm:4 A:4 G:4');
   const bells = cat(
     motif(D4, 'major', [2, 2, 2, 2, 2, 2, 4]),
     N('r:8 A5:2@0.5 E6:6@0.45'),
@@ -26,7 +26,7 @@ function title() {
     rest(16),
   );
   return {
-    bpm: 66, delay: 1.5,
+    gain: 0.95, bpm: 66, delay: 1.5,
     parts: [
       P('bell', bells, 0.9, { rev: 0.55, dly: 0.2, lead: 1 }),
       P('flute', flute, 0.85, { rev: 0.45, dly: 0.12, lead: 1 }),
@@ -137,7 +137,7 @@ function caldmere() {
   const bAns = N('r:12 E5:1 D5:1 C5:1 | B4:1 D5:1 G5:1 | E5:2 C5:1 | D5:2 r:1');
   const bells = cat(rest(48), motif(55, 'major', [1, 2, 1, 2, 1, 2, 3], { oct: 1 }), rest(12), N('B5:3 D6:3 E6:3 F#6:3 G6:3 E6:3 F#6:3 G6:3', 0.4));
   return {
-    bpm: 108, delay: 1.5,
+    gain: 0.95, bpm: 108, delay: 1.5,
     parts: [
       P('flute', cat(a, a2, bAns, a2), 0.85, { rev: 0.35, dly: 0.1, lead: 1, o: { vib: 0.005 } }),
       P('bell', bells, 0.8, { rev: 0.5, dly: 0.2, lead: 1, o: { decay: 3 } }),
@@ -180,9 +180,9 @@ function lanthorn() {
 // and the motif in A mixolydian (E B A C# G F# D) chanted in parallel fifths like an old organum.
 function stair() {
   const p = prog('A5:8 G5:8 A5:16 G5:8 D5:8 F5:8 G5:4 Esus4:4');
-  const chant = cat(rest(16), motif(57, 'mixolydian', [4, 4, 2, 6, 4, 4, 8], { dbl: -7 }), rest(16));
+  const chant = cat(rest(16), motif(57, 'mixolydian', [4, 4, 2, 6, 4, 4, 8], { organum: 1 }), rest(16));
   return {
-    bpm: 60, delay: 1.5,
+    gain: 1.0, bpm: 60, delay: 1.5,
     parts: [
       P('voice', chant, 0.9, { rev: 0.7, lead: 1, o: { cut: 1000, att: 0.4, rel: 1 } }),
       P('flute', cat(N('r:4 E6:3 D6:1 | B5:4 A5:4', 0.6), rest(32), N('C6:3 A5:1 F5:4 | G5:2 B5:2 A5:2 B5:2', 0.6)), 0.6, { rev: 0.7, dly: 0.3, lead: 1, o: { breath: 2.5 } }),
@@ -203,7 +203,7 @@ function hushed() {
   const m1 = motif(D4, 'major', [4, 4, 4, 4, 4, 4, 8], { skip: [2, 4], v: 0.55 });
   const m2 = motif(D4, 'major', [4, 4, 4, 4, 4, 4, 8], { skip: [1, 3, 5, 6], oct: -1, v: 0.5 });
   return {
-    bpm: 48, delay: 2,
+    gain: 1.0, bpm: 48, delay: 2,
     parts: [
       P('bell', cat(m1, m2), 0.8, { rev: 0.8, dly: 0.35, lead: 1, o: { bright: 0.35, hum: 0.6 } }),
       P('pad', padLine(p, { lo: 38, hi: 52 }), 0.8, { rev: 0.6, o: { cut: 320, att: 4, rel: 4 } }),
@@ -225,7 +225,7 @@ function mouth() {
   const brass2 = N('A4:3 D5:1 | C5:2 A4:2 | F5:3 D5:1 | E5:2 C5:2 | D5:3 Bb4:1 | F5:2 D5:2 | E5:4 C#5:4');
   const fin = cat(motif(D4, 'minor', [2, 2, 4, 4, 4, 4, 4]), N('D5:2 E5:2 F#5:4'));
   return {
-    bpm: 72, delay: 1,
+    gain: 1.05, bpm: 72, delay: 1,
     parts: [
       P('bell', cat(motif(D4, 'minor', [4, 4, 4, 4, 4, 4, 8], { oct: -1, v: 0.8 }), rest(32), vel(fin, 0.8)), 0.9, { rev: 0.6, dly: 0.15, lead: 1, o: { bright: 0.8 } }),
       P('brass', cat(rest(32), brass2, fin), 0.7, { rev: 0.45, lead: 1 }),
@@ -254,7 +254,7 @@ function love() {
   const tune = N(LOVE_TUNE);
   const hum = N('D5:2 C5:2 | C5:3 A4:1 | Bb4:2 D5:2 | C5:4 | D5:2 F5:2 | E5:3 C5:1 | D5:2 Bb4:2 | C5:4', 0.9);
   return {
-    bpm: 70, delay: 1.5,
+    gain: 0.8, bpm: 70, delay: 1.5,
     parts: [
       P('flute', cat(tune, rest(32)), 0.9, { rev: 0.45, dly: 0.15, lead: 1, o: { vib: 0.007 } }),
       P('voice', cat(rest(64), tr(hum, -12)), 1.0, { rev: 0.55, lead: 1 }),
@@ -314,7 +314,7 @@ function final() {
   const soar = N('F#5:2 B5:2 | A5:1.5 G5:.5 D5:2 | F#5:2 A5:2 | E5:4 | F#5:2 D6:2 | B5:1.5 A5:.5 G5:2 | A5:2 B5:1 G5:1 | A5:4');
   const half = (s) => rep(hits(s, 0.25), 24);
   return {
-    bpm: 132, delay: 1.5,
+    gain: 0.95, bpm: 132, delay: 1.5,
     parts: [
       P('brass', cat(mm, cA, tr(mm, 12), rest(96)), 0.75, { rev: 0.35, lead: 1 }),
       P('bell', cat(mm, rest(32), tr(mm, 12), mM, rest(32), tr(mM, 12)), 0.85, { rev: 0.5, dly: 0.15, lead: 1, o: { bright: 1.2 } }),
@@ -389,7 +389,7 @@ function sorrow() {
     N('B4:1 D5:1 G5:2 | F#5:2 A5:2 | G5:1.5 F#5:.5 E5:2 | D5:2 B4:2 | E5:2 G5:2 | G5:1 F#5:1 E5:1 D5:1 | B4:4 | A#4:4'),
   );
   return {
-    bpm: 60, delay: 1,
+    gain: 0.75, bpm: 60, delay: 1,
     parts: [
       P('flute', tune, 0.85, { rev: 0.5, dly: 0.15, lead: 1, o: { vib: 0.007 } }),
       P('harp', arpLine(p, '0 2 3 4 3 2 3 2', 0.5, { lo: 47, v: 0.7 }), 0.5, { rev: 0.45, pan: -0.25 }),

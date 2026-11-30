@@ -194,7 +194,7 @@ body.portrait .title-menu { width: 380px; }
 /* ---------- road HUD ---------- */
 .road-hud { pointer-events: none !important; transition: opacity .25s; }
 .road-hud > * { pointer-events: auto; }
-.road-hud.dim .hud-pad, .road-hud.dim .hud-act, .road-hud.dim .road-prompt, .road-hud.dim .hud-top { opacity: 0; pointer-events: none; }
+.road-hud.dim .hud-pad, .road-hud.dim .hud-act, .road-hud.dim .road-prompt, .road-hud.dim .hud-top { opacity: 0 !important; pointer-events: none !important; }
 .hud-top { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none !important; transition: opacity .2s; }
 .hud-top > * { pointer-events: auto; }
 .hud-place { background: rgba(12, 14, 32, .62); border: 1px solid var(--line-soft); border-radius: 12px; padding: 6px 14px; pointer-events: none !important; }
