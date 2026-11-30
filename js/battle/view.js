@@ -288,7 +288,7 @@ export async function runBattle(encId, ctx = {}) {
   const EXP_LABEL = { armored: 'ARMOR BROKEN', warded: 'WARD CRACKED', airborne: 'GROUNDED', hollow: 'STILLED' };
   function tagChips(u, compact) {
     return u.tags.map(tg => { const st = b.EXPOSE[tg]; const n = st && u.st[st] > 0 ? u.st[st] : 0;
-      return n ? `<span class="bt-tag tag-${tg} exposed">✸<span>${compact ? EXP_LABEL[tg].split(' ')[1] : EXP_LABEL[tg]} ${n}</span></span>`
+      return n ? `<span class="bt-tag tag-${tg} exposed">✸<span>${compact ? EXP_LABEL[tg].split(' ').pop() : EXP_LABEL[tg]} ${n}</span></span>`
         : `<span class="bt-tag tag-${tg}">${TAG_INFO[tg].icon}<span>${TAG_INFO[tg].name}</span></span>`; }).join('')
       + (u.weak.length ? `<span class="bt-weakgrp">${u.weak.map(e => `<span style="color:${ELEM_INFO[e].color}">${ELEM_INFO[e].icon}</span>`).join('')}</span>` : '');
   }

@@ -73,6 +73,20 @@ export function installDriver(route) {
         if (!T.G.flags.names_all) return { status: 'fail', msg: 'credits reached without names_all (found ' + [1,2,3,4,5,6,7,8,9].filter(n => T.G.flags['name_' + n]).join(',') + ')' };
         return { status: 'ended' };
       }
+      // cheap periodic DOM-text guard over the whole UI layer: no leaked undefined/NaN/null/[object …]
+      if (now - (D.textAt || 0) > 1000) {
+        D.textAt = now;
+        const re = /undefined|NaN|\bnull\b|\[object/; const ui = document.getElementById('ui');
+        if (ui) {
+          const walker = document.createTreeWalker(ui, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            let bad = null;
+            if (n.nodeType === 3) { if (re.test(n.textContent)) bad = n.textContent.trim(); }
+            else for (const a of ['title', 'aria-label', 'alt']) { const v = n.getAttribute(a); if (v && re.test(v)) { bad = `[${a}] ${v}`; break; } }
+            if (bad) return { status: 'fail', msg: `UI text contains a leaked value in mode ${s.mode}: "${bad.slice(0, 160)}"` };
+          }
+        }
+      }
       if (s.battleError) return { status: 'fail', msg: `battle module threw in ${T.battle().enc}: ${window.__lastBattleError || '(no detail)'}` };
       if (s.gameover) {
         // a defeat is logged, then retried through the real menu (taking the bells' favour when offered);
