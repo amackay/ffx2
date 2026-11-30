@@ -3,7 +3,8 @@
 import { TAU, rng, hashStr, mix, shade, rgba, makeCanvas, glow, glowSprite, ellipse, circle, poly, lin, rad, clamp, arcS, ellS, fin, guarded } from './util.js';
 
 export const BACKDROP_IDS = ['title', 'caldmere', 'caldmere_square', 'foundry', 'fens', 'fens_shrine', 'lanthorn', 'archive',
-  'stair', 'highchoir', 'hushed', 'hushed_shrine', 'mouth', 'lastbell', 'camp', 'night_sky', 'epilogue_dawn'];
+  'stair', 'highchoir', 'hushed', 'hushed_shrine', 'mouth', 'lastbell', 'camp', 'night_sky', 'epilogue_dawn',
+  'camp_fens', 'camp_lanthorn', 'camp_stair', 'camp_hushed', 'camp_mouth'];
 export const GROUND_Y = h => h * 0.78;
 
 const TW = 1600;          // tile width of every parallax layer (logical px)
@@ -306,11 +307,11 @@ const ITEM = {
 };
 
 // ---------------------------------------------------------------- live layer factories
-function liveStars(seed, n, yFrac, col = '#ffffff') {
+function liveStars(seed, n, yFrac, col = '#ffffff', big = 1) {
   let pts = null, key = '';
   return (ctx, camX, env, t) => {
     const k = env.w + 'x' + env.h;
-    if (key !== k) { key = k; const R = rng(seed); pts = []; for (let i = 0; i < n; i++) pts.push([R() * env.w, Math.pow(R(), 1.3) * env.gy * yFrac, R() * 10, 0.8 + R() * 1.4, 0.5 + R() * 2]); }
+    if (key !== k) { key = k; const R = rng(seed); pts = []; for (let i = 0; i < n; i++) pts.push([R() * env.w, Math.pow(R(), 1.3) * env.gy * yFrac, R() * 10, (0.8 + R() * 1.4) * big, 0.5 + R() * 2]); }
     const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
     for (const p of pts) {
       const a = 0.35 + 0.65 * Math.max(0, Math.sin(t * p[4] + p[2]));
@@ -1339,3 +1340,245 @@ export function drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
   if (!fin(t)) t = 0;
   guarded(ctx, () => _drawBackdrop(ctx, id, camX, w, h, t));
 }
+
+// ---------------------------------------------------------------- regional camps
+// Each keeps a clear flat patch at the ground line in the middle of the screen for the fire and the
+// party, and warms the surroundings near the centre with firelight.
+function campGlow(col = '#ff9a48', strength = 1) {
+  return (ctx, camX, env, t) => {
+    const f = 0.9 + 0.06 * Math.sin(t * 7.1) + 0.04 * Math.sin(t * 13.7);
+    const cx = env.w / 2, cy = env.gy + 6, R = Math.min(env.w * 0.55, 420) * f;
+    const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = rad(ctx, cx, cy, 0, R, [[0, rgba(col, 0.34 * strength)], [0.35, rgba(col, 0.14 * strength)], [1, rgba(col, 0)]]);
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.globalCompositeOperation = pc;
+    // warm pool of light on the ground
+    ctx.fillStyle = rad(ctx, cx, cy + 10, 0, 220 * f, [[0, rgba('#ffcf8a', 0.16 * strength)], [1, rgba('#ffcf8a', 0)]]);
+    ctx.save(); ctx.translate(cx, cy + 10); ctx.scale(1, 0.28); ctx.translate(-cx, -cy - 10); ctx.fillRect(cx - 240, cy - 230, 480, 480); ctx.restore();
+  };
+}
+function campGround(o) { return groundLayer(Object.assign({ top: 26 }, o)); }
+
+SCENES.camp_fens = {
+  sky(c, env, R) {
+    skyGrad(c, env, [[0, '#04080e'], [0.55, '#0c1a22'], [0.86, '#1c3034'], [1, '#2e4038']]);
+    stars(c, env, R, Math.round(env.w * env.gy / 1600), env.gy * 0.6, '#d8e8e0', 0.6);
+    disc(c, env.w * 0.24, env.gy * 0.3, 16, '#e8ecd8', '#c8d8c8', 130, 0.22);
+  },
+  layers: env => [
+    { live: liveStars(61, 24, 0.55, '#e0f0e8') },
+    { p: 0.05, top: 120, draw(c, env, R) {
+      paper(c, 10, 0.25);
+      const f = periodic(R, [[3, 12], [7, 6], [19, 3]]);
+      ridge(c, x => f(x) + 34 + Math.max(0, Math.sin(x * TAU * 9 / TW)) * 18, env.gy - 52, env.gy - 20, '#122228', '#6a8a8040');
+      fogBand(c, env.gy - 52, 24, '#4a6a68', 0.6);
+    } },
+    { p: 0.15, top: 130, draw(c, env, R) {
+      c.fillStyle = vgrad(c, env.gy - 56, env.gy + 40, '#1c2e32', '#05090c'); c.fillRect(-PAD, env.gy - 56, TW + PAD * 3, env.h);
+      paper(c, 12, 0.3);
+      for (let i = 0; i < 7; i++) { const x = R() * TW, hh = 40 + R() * 40; place(x, 60, X => {
+        c.fillStyle = '#0e1a1c'; c.beginPath(); c.moveTo(X - 36, env.gy - 54); c.quadraticCurveTo(X - 46, env.gy - 54 - hh, X, env.gy - 56 - hh * 1.1); c.quadraticCurveTo(X + 46, env.gy - 54 - hh, X + 36, env.gy - 54); c.fill(); }); }
+    } },
+    { live: liveFog(0.2, -50, '#3a5a5a', 0.4, 6, 5, 1.2) },
+    { p: 0.4, top: 160, draw(c, env, R, items) {
+      const wy = env.gy - 34;
+      // a moored barge off to one side
+      for (const x of [760, 1560]) place(x, 130, X => {
+        c.fillStyle = '#0c1416';
+        c.beginPath(); c.moveTo(X - 110, wy - 18); c.lineTo(X + 110, wy - 18); c.lineTo(X + 92, wy); c.lineTo(X - 98, wy); c.fill();
+        c.fillStyle = '#141e20'; c.fillRect(X - 54, wy - 48, 76, 30);
+        c.beginPath(); c.moveTo(X - 60, wy - 48); c.quadraticCurveTo(X - 16, wy - 70, X + 28, wy - 48); c.fill();
+        c.fillStyle = '#ffc878'; c.fillRect(X - 40, wy - 40, 8, 8);
+        c.strokeStyle = '#0c1416'; c.lineWidth = 2; c.beginPath(); c.moveTo(X - 110, wy - 14); c.lineTo(X - 150, env.gy - 8); c.stroke();
+        items.push({ type: 'lamp', x: X - 36, y: wy - 36, r: 26, col: '#ffc070', ph: X, soft: 1 });
+        items.push({ type: 'refl', x: X - 36, y: wy + 4, len: 34, w: 14, col: '#ffc070', ph: X });
+      });
+      // reed-lamps on poles at either side
+      for (const x of [110, 300, 1250, 1420]) {
+        const hh = 84 + R() * 30;
+        place(x, 30, X => { c.strokeStyle = '#0e1616'; c.lineWidth = 3; c.beginPath(); c.moveTo(X, wy + 6); c.lineTo(X + 2, wy - hh); c.lineTo(X + 12, wy - hh + 4); c.stroke(); c.fillStyle = '#0e1616'; c.fillRect(X + 8, wy - hh + 4, 8, 10); c.fillStyle = '#ffe2a0'; c.fillRect(X + 9, wy - hh + 6, 6, 6); });
+        items.push({ type: 'lamp', x: x + 12, y: wy - hh + 9, r: 30, col: '#ffbe6a', ph: x });
+        items.push({ type: 'refl', x: x + 12, y: wy + 8, len: 40, w: 8, col: '#ffbe6a', ph: x });
+      }
+    } },
+    { live: liveShimmer(0.45, -46, 0, '#a8c8b8', 20) },
+    { live: liveReeds(0.7, '#0e1a16', '#22342c', 0.7, -8, 54) },
+    campGround({ ground: ['#18201c', '#060a08'], road: '#2c2c24', roadHi: '#3a382e', edge: '#121410', kind: 'dirt', verge: '#141c18', tufts: '#1e2a22' }),
+    { live: campGlow('#ff9a48', 1) },
+    { live: (ctx, camX, e, t) => liveReeds(1.25, '#060a08', '#121a14', 1.0, e.h - e.gy + 4, 70)(ctx, camX, e, t) },
+    { live: liveFog(1.05, 26, '#4a6a64', 0.18, 4, 8, 1.4) },
+  ]
+};
+
+SCENES.camp_lanthorn = {
+  sky(c, env, R) {
+    skyGrad(c, env, [[0, '#050818'], [0.55, '#121a3e'], [0.86, '#33284a'], [1, '#6a3e3a']]);
+    stars(c, env, R, Math.round(env.w * env.gy / 1500), env.gy * 0.6, '#e0e6ff', 0.7);
+    c.fillStyle = rad(c, env.w / 2, env.gy, 0, env.w * 0.9, [[0, 'rgba(255,170,90,.3)'], [1, 'rgba(255,150,80,0)']]); c.fillRect(0, 0, env.w, env.h);
+  },
+  layers: env => [
+    { live: liveStars(67, 26, 0.5, '#eef0ff') },
+    { p: 0.06, top: 220, draw(c, env, R, items) {
+      // the lamp city's rooftops beyond the garden, lit windows, a haze of lamplight above
+      const col = '#1c1c3a';
+      for (let x = 0; x < TW; x += 22 + R() * 26) { const w = 22 + R() * 26, hh = 50 + R() * 90; place(x, w, X => house(c, X, env.gy - 50, w, hh, { wall: col, roof: col, trim: col, win: '#ffc06a', lit: 0.55, gable: R() < 0.7, flat: R() < 0.3 }, R)); }
+      for (const tx of [200, 980]) tower(c, tx, env.gy - 50 - 100, 24, 90, { wall: col, roof: col, dark: '#ffc880', spire: 40 });
+      fogBand(c, env.gy - 70, 50, '#ff9a5a', 0.16);
+    } },
+    { p: 0.2, top: 330, draw(c, env, R, items) {
+      // the chapel the garden sits behind
+      paper(c, 14, 0.4);
+      place(820, 200, X => {
+        const b = env.gy - 30, wall = '#2a2648';
+        c.fillStyle = wall; c.fillRect(X - 150, b - 150, 300, 150);
+        c.beginPath(); c.moveTo(X - 166, b - 150); c.lineTo(X, b - 236); c.lineTo(X + 166, b - 150); c.fill();
+        tower(c, X + 180, b, 46, 210, { wall, roof: '#1e1c38', dark: '#14122a', spire: 70, bell: '#c8964a', lampCol: '#ffcf80' }, items);
+        c.fillStyle = '#ffcf7a'; circle(c, X, b - 170, 24); c.fill();
+        c.strokeStyle = wall; c.lineWidth = 3; for (let i = 0; i < 8; i++) { const a = i * TAU / 8; c.beginPath(); c.moveTo(X, b - 170); c.lineTo(X + Math.cos(a) * 24, b - 170 + Math.sin(a) * 24); c.stroke(); }
+        for (const dx of [-100, -50, 50, 100]) { c.fillStyle = '#e8b060'; c.beginPath(); c.moveTo(dx + X - 9, b - 30); c.lineTo(dx + X - 9, b - 96); c.arc(dx + X, b - 96, 9, Math.PI, 0); c.lineTo(dx + X + 9, b - 30); c.fill(); }
+        items.push({ type: 'pulse', x: X, y: b - 170, r: 70, col: '#ffb860', sp: 0.9, ph: 0, a: 0.5, m: 300 });
+      });
+    } },
+    { p: 0.45, top: 200, draw(c, env, R, items) {
+      // garden wall with an arched gate, cypresses and lamps above the coping
+      paper(c, 14, 0.45);
+      for (let i = 0; i < 14; i++) { const x = R() * TW; if (x > 560 && x < 1040) continue; const hh = 90 + R() * 60; place(x, 20, X => { c.fillStyle = '#0e1622'; c.beginPath(); c.moveTo(X, env.gy - 70 - hh); c.quadraticCurveTo(X + 16, env.gy - 70 - hh * 0.5, X + 8, env.gy - 70); c.lineTo(X - 8, env.gy - 70); c.quadraticCurveTo(X - 16, env.gy - 70 - hh * 0.5, X, env.gy - 70 - hh); c.fill(); }); }
+      c.fillStyle = vgrad(c, env.gy - 74, env.gy, '#3a3450', '#24203a'); c.fillRect(-PAD, env.gy - 72, TW + PAD * 3, 74);
+      c.fillStyle = '#4a4466'; c.fillRect(-PAD, env.gy - 78, TW + PAD * 3, 8);
+      c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1;
+      for (let y = env.gy - 66; y < env.gy; y += 12) for (let x = ((y / 12) % 2) * 14; x < TW; x += 28) { c.strokeRect(x, y, 28, 12); }
+      // ivy
+      c.fillStyle = '#1e3a2e'; for (let i = 0; i < 90; i++) { const x = R() * TW; if (x > 600 && x < 1000) continue; ellipse(c, x, env.gy - 76 + R() * 30, 4 + R() * 5, 3 + R() * 3); c.fill(); }
+      for (const x of [300, 1400]) place(x, 60, X => {
+        c.fillStyle = '#14122a'; c.beginPath(); c.moveTo(X - 30, env.gy); c.lineTo(X - 30, env.gy - 50); c.arc(X, env.gy - 50, 30, Math.PI, 0); c.lineTo(X + 30, env.gy); c.fill();
+        c.fillStyle = '#4a4466'; c.fillRect(X - 38, env.gy - 86, 76, 6);
+      });
+      for (const x of [240, 360, 1340, 1460]) { place(x, 10, X => { c.fillStyle = '#14122a'; c.fillRect(X - 2, env.gy - 110, 4, 32); c.fillStyle = '#ffd890'; c.fillRect(X - 5, env.gy - 120, 10, 10); }); items.push({ type: 'lamp', x, y: env.gy - 115, r: 40, col: '#ffbe6a', ph: x }); }
+    } },
+    campGround({ ground: ['#1a2420', '#070a0a'], road: '#34343c', roadHi: '#44444e', edge: '#141418', kind: 'stone', verge: '#1c2a20', tufts: '#24362a' }),
+    { live: campGlow('#ff9a48', 1) },
+    foreLayer('#05080a', 'grass'),
+    { live: liveParticles({ n: 12, vx: 4, vy: -5, col: '#ffd890', r: 1.2, p: 0.6, sway: 14, a: 0.6, glow: 1, fade: 1, yMin: 0.35, yMax: 0.78 }) },
+  ]
+};
+
+SCENES.camp_stair = {
+  sky(c, env, R) {
+    skyGrad(c, env, [[0, '#010210'], [0.55, '#08102c'], [0.9, '#1a2448'], [1, '#2a3458']]);
+    c.save(); c.translate(env.w * 0.55, env.gy * 0.35); c.rotate(-0.5);
+    c.fillStyle = lin(c, 0, -90, 0, 90, [[0, 'rgba(160,170,255,0)'], [0.5, 'rgba(190,190,255,.18)'], [1, 'rgba(160,170,255,0)']]); c.fillRect(-env.w, -90, env.w * 2, 180);
+    for (let i = 0; i < 600; i++) { c.fillStyle = `rgba(235,235,255,${0.2 + R() * 0.6})`; c.fillRect((R() - 0.5) * env.w * 2, (R() + R() + R() - 1.5) * 60, 1.2, 1.2); }
+    c.restore();
+    stars(c, env, R, Math.round(env.w * env.gy / 380), env.gy * 0.95, '#f0f4ff');
+  },
+  layers: env => [
+    { live: liveStars(71, 46, 0.85, '#ffffff', 2.2) },
+    { p: 0.03, top: 300, draw(c, env, R) {
+      const f = peaks(R, [[2, 130], [5, 60], [13, 20]]);
+      paper(c, 12, 0.3);
+      ridge(c, x => f(x) + 40, env.gy - 40, env.gy, vgrad(c, env.gy - 260, env.gy, '#5a6a98', '#2a3460'), '#dfe8ff');
+      fogBand(c, env.gy - 40, 30, '#3a4a78', 0.6);
+    } },
+    { p: 0.12, top: 220, draw(c, env, R) {
+      paper(c, 12, 0.35);
+      const f = peaks(R, [[3, 80], [7, 34], [17, 10]]);
+      ridge(c, x => f(x) + 24, env.gy - 8, env.gy + 10, vgrad(c, env.gy - 160, env.gy, '#2a3458', '#141a36'), '#c8d4ff80');
+      noPaper(c);
+      c.fillStyle = '#c8d4ee';
+      c.beginPath();
+      for (let x = -PAD; x <= TW + PAD * 2; x += 4) { const y = env.gy - 8 - f(x) - 24; x === -PAD ? c.moveTo(x, y) : c.lineTo(x, y); }
+      for (let x = TW + PAD * 2; x >= -PAD; x -= 4) { const y = env.gy - 8 - f(x) - 24; c.lineTo(x, y + Math.max(0, f(x) - 40) * 0.4 + 2); }
+      c.fill();
+    } },
+    { p: 0.45, top: 260, draw(c, env, R, items) {
+      // the ledge: rock shoulders at either side leave the middle open
+      paper(c, 16, 0.5);
+      for (const [x, w, hh] of [[60, 260, 150], [1280, 300, 170], [1560, 200, 120]]) place(x, w, X => {
+        c.fillStyle = vgrad(c, env.gy - hh, env.gy, '#2a2e48', '#14162a');
+        c.beginPath(); c.moveTo(X - w / 2, env.gy + 4); c.lineTo(X - w * 0.4, env.gy - hh * 0.6); c.lineTo(X - w * 0.15, env.gy - hh); c.lineTo(X + w * 0.1, env.gy - hh * 0.85); c.lineTo(X + w * 0.35, env.gy - hh * 0.5); c.lineTo(X + w / 2, env.gy + 4); c.fill();
+        c.fillStyle = '#dfe6f6'; c.beginPath(); c.moveTo(X - w * 0.4, env.gy - hh * 0.6); c.lineTo(X - w * 0.15, env.gy - hh); c.lineTo(X + w * 0.1, env.gy - hh * 0.85); c.lineTo(X + w * 0.05, env.gy - hh * 0.8); c.lineTo(X - w * 0.15, env.gy - hh * 0.92); c.lineTo(X - w * 0.36, env.gy - hh * 0.56); c.fill();
+      });
+      // banner poles at the ledge's edges, strings crossing above the camp
+      for (const [x, dx] of [[150, 640], [1300, 380]]) {
+        place(x, 10, X => { c.fillStyle = '#1a1626'; c.fillRect(X - 2, env.gy - 210, 4, 214); });
+        place(x + dx, 10, X => { c.fillStyle = '#1a1626'; c.fillRect(X - 2, env.gy - 190, 4, 194); });
+        items.push({ type: 'banner', x, y: env.gy - 206, dx, dy: 18, sag: 60, n: Math.round(dx / 22), cols: ['#c8423a', '#e8c25a', '#3a7aa8', '#f2ecdc', '#4a9a6a'], ph: x, wind: 3, blow: 2, m: dx + 40 });
+      }
+    } },
+    campGround({ ground: ['#b8c2da', '#4a5478'], road: '#9ea6c0', roadHi: '#bcc4da', edge: '#3e4664', kind: 'snow', verge: '#dfe6f6' }),
+    { live: campGlow('#ff9a48', 1.05) },
+    foreLayer('#dce4f4', 'snow', 1.3),
+    { live: liveParticles({ n: 50, vx: -30, vy: 26, col: '#ffffff', r: 1.3, p: 1.1, sway: 10, a: 0.7 }) },
+  ]
+};
+
+SCENES.camp_hushed = {
+  sky(c, env) {
+    skyGrad(c, env, [[0, '#1c1c1e'], [0.6, '#2e2e30'], [1, '#4a4a4a']]);
+    c.fillStyle = rad(c, env.w * 0.62, env.gy * 0.3, 0, 200, [[0, 'rgba(200,200,200,.08)'], [1, 'rgba(200,200,200,0)']]); c.fillRect(0, 0, env.w, env.h);
+  },
+  layers: env => [
+    { p: 0.05, top: 140, draw(c, env, R) {
+      paper(c, 10, 0.2);
+      const f = periodic(R, [[2, 24], [5, 12], [11, 5]]);
+      ridge(c, x => f(x) + 50, env.gy - 26, env.gy, '#3a3a3c', null);
+      fogBand(c, env.gy - 26, 30, '#58585a', 0.7);
+    } },
+    { p: 0.22, top: 300, draw(c, env, R) {
+      // ruined chapel walls and broken arches, grey
+      paper(c, 14, 0.35);
+      for (const [x, w, hh] of [[160, 220, 170], [840, 260, 200]]) place(x, w, X => {
+        const b = env.gy + 2, col = '#4a4a4c';
+        c.fillStyle = col;
+        c.beginPath(); c.moveTo(X - w / 2, b); c.lineTo(X - w / 2, b - hh * 0.7); c.lineTo(X - w * 0.3, b - hh); c.lineTo(X - w * 0.18, b - hh * 0.8); c.lineTo(X - w * 0.05, b - hh * 0.9); c.lineTo(X + w * 0.12, b - hh * 0.55); c.lineTo(X + w * 0.3, b - hh * 0.62); c.lineTo(X + w / 2, b - hh * 0.3); c.lineTo(X + w / 2, b); c.fill();
+        c.fillStyle = '#2c2c2e';
+        for (const dx of [-0.3, 0.05, 0.3]) { const ax = X + dx * w, aw = w * 0.09; c.beginPath(); c.moveTo(ax - aw, b); c.lineTo(ax - aw, b - hh * 0.35); c.arc(ax, b - hh * 0.35, aw, Math.PI, 0); c.lineTo(ax + aw, b); c.fill(); }
+      });
+      for (let i = 0; i < 10; i++) { const x = R() * TW; if (x > 560 && x < 1040) continue; const hh = 80 + R() * 60; place(x, 40, X => bareTree(c, X, env.gy, hh, '#3e3e40', R)); }
+    } },
+    { live: liveFog(0.3, -16, '#6a6a6c', 0.35, 5, 1.5, 1.4) },
+    { p: 0.55, top: 260, draw(c, env, R) {
+      paper(c, 14, 0.4);
+      // a broken column and a dead tree, at the sides
+      place(120, 40, X => { c.fillStyle = '#5a5a5c'; c.fillRect(X - 16, env.gy - 150, 32, 152); c.beginPath(); c.moveTo(X - 18, env.gy - 150); c.lineTo(X - 4, env.gy - 170); c.lineTo(X + 6, env.gy - 156); c.lineTo(X + 18, env.gy - 162); c.lineTo(X + 18, env.gy - 150); c.fill(); c.fillStyle = 'rgba(0,0,0,.2)'; for (let k = 0; k < 4; k++) c.fillRect(X - 16 + k * 9, env.gy - 148, 2, 148); });
+      place(900, 80, X => bareTree(c, X, env.gy + 2, 230, '#2a2a2c', R, 8));
+      c.fillStyle = '#4e4e50'; for (let i = 0; i < 8; i++) { const x = R() * TW; if (x > 520 && x < 1080) continue; place(x, 20, X => { c.fillRect(X, env.gy - 12 - R() * 6, 18 + R() * 14, 12); }); }
+    } },
+    campGround({ ground: ['#4a4a4c', '#1a1a1c'], road: '#5a5a5a', roadHi: '#6a6a6a', edge: '#2a2a2c', kind: 'dirt', verge: '#3e3e40', tufts: '#363638' }),
+    { live: campGlow('#ff9a48', 0.95) },
+    foreLayer('#121214', 'rocks'),
+    { live: liveParticles({ n: 50, vx: 2, vy: 7, col: '#c8c6c2', r: 1.2, p: 0.8, sway: 8, swayF: 0.4, a: 0.5 }) },
+  ]
+};
+
+SCENES.camp_mouth = {
+  sky(c, env, R) {
+    skyGrad(c, env, [[0, '#02040a'], [0.55, '#08101e'], [0.85, '#141c2c'], [1, '#1e2436']]);
+    stars(c, env, R, Math.round(env.w * env.gy / 650), env.gy * 0.9, '#d8f0ff');
+  },
+  layers: env => [
+    { live: liveAurora(['#7affc8', '#9ad8ff'], 0.04, 0.42) },
+    { live: liveStars(73, 40, 0.75, '#e8f8ff', 1.3) },
+    { p: 0.04, top: 220, draw(c, env, R) {
+      // the far wall of the gorge
+      paper(c, 16, 0.4);
+      const f = peaks(R, [[3, 70], [8, 30], [19, 10]]);
+      ridge(c, x => f(x) + 60, env.gy - 40, env.gy, vgrad(c, env.gy - 220, env.gy, '#101626', '#070a12'), '#9ad8ff50');
+    } },
+    { p: 0.12, top: 60, draw(c, env) {
+      // the drop into the gorge between the far wall and our ledge
+      c.fillStyle = vgrad(c, env.gy - 42, env.gy, '#0a1020', '#000000'); c.fillRect(-PAD, env.gy - 42, TW + PAD * 3, 60);
+      fogBand(c, env.gy - 30, 16, '#4a6a8a', 0.35);
+    } },
+    { live: liveFog(0.15, -30, '#6a8aa8', 0.22, 5, 4, 1.5) },
+    { p: 0.5, top: 220, draw(c, env, R) {
+      // standing stones on the lip, left and right
+      paper(c, 14, 0.5);
+      for (const [x, hh] of [[90, 140], [190, 90], [1290, 160], [1400, 100], [1520, 120]]) place(x, 30, X => { c.fillStyle = '#0c0f1a'; c.beginPath(); c.moveTo(X - 18, env.gy + 2); c.lineTo(X - 14, env.gy - hh); c.lineTo(X + 4, env.gy - hh - 12); c.lineTo(X + 18, env.gy + 2); c.fill(); c.strokeStyle = 'rgba(154,216,255,.25)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X + 4, env.gy - hh - 12); c.lineTo(X + 18, env.gy + 2); c.stroke(); });
+    } },
+    campGround({ ground: ['#1a1e2a', '#05060a'], road: '#2a2e3c', roadHi: '#363c4e', edge: '#0c0e16', kind: 'stone', verge: '#0e1018' }),
+    { live: campGlow('#ff9a48', 1) },
+    foreLayer('#04050a', 'rocks'),
+    { live: liveParticles({ n: 24, vx: 2, vy: -5, col: '#b8e8ff', r: 1, p: 0.8, sway: 10, a: 0.5, glow: 1, fade: 1, yMin: 0.25, yMax: 0.8 }) },
+  ]
+};
