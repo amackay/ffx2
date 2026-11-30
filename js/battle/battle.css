@@ -265,3 +265,7 @@
 .bt-root.portrait .bt-cmd { min-height: 0; }
 .bt-root.mini .bt-reserve { display: none; }
 .bt-root.mini .bt-plate::after { content: ''; position: absolute; left: 0; right: 0; top: -8px; bottom: -8px; }
+
+.bt-root.results .bt-bottom, .bt-root.results .bt-banner, .bt-root.results .bt-plates, .bt-root.results .bt-foebar, .bt-root.results .bt-hintbar { visibility: hidden; }
+.bt-rpanel { background: #0e0e1e; }
+.bt-hintbar { background: #2a1f08; }

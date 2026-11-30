@@ -47,6 +47,7 @@ export function layout() {
   document.documentElement.style.setProperty('--tap', Math.max(44, Math.ceil(44 / scale)) + 'px');
   document.body.classList.toggle('portrait', view.portrait);
   document.body.classList.toggle('compact', scale < 0.98);
+  document.body.classList.toggle('short', H < 500);
   // text floors for small phones: secondary text >= ~12 CSS px, body text >= ~15 CSS px whatever the scale
   document.documentElement.style.setProperty('--fmin2', Math.max(15, Math.ceil(12 / scale)) + 'px');
   document.documentElement.style.setProperty('--fmin1', Math.max(17, Math.ceil(15 / scale)) + 'px');

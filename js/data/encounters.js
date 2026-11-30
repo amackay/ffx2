@@ -11,7 +11,7 @@ export const ENCOUNTERS = {
     intro: 'A Mirecrab: Armored. Hal\'s Sunder goes straight through.', teach: 'armored' },
   fens_3: { chapter: 1, enemies: ['boglamp', 'mirecrab', 'boglamp'], backdrop: 'fens', music: 'battle', teach: 'mixed' },
   fens_echo: { chapter: 1, enemies: ['wisp', 'wisp'], backdrop: 'fens', music: 'battle', echo: true },
-  boss_fenwarden: { chapter: 1, enemies: ['fenwarden'], backdrop: 'fens_shrine', music: 'boss', boss: true, bonusChimes: 2,
+  boss_fenwarden: { chapter: 1, lead: 'hal', enemies: ['fenwarden'], backdrop: 'fens_shrine', music: 'boss', boss: true, bonusChimes: 2,
     intro: 'The Fen-Warden bars the Second Bell. Watch it wind up — Guard, or let Hal stand before you.',
     outro: 'The drowned knight kneels, and is still. The Second Bell is free.' },
 
@@ -20,7 +20,7 @@ export const ENCOUNTERS = {
   lan_2: { chapter: 2, enemies: ['lampwraith', 'inkmoth', 'lampwraith'], backdrop: 'lanthorn', music: 'battle', teach: 'swift' },
   lan_3: { chapter: 2, enemies: ['pageghast', 'inkmoth', 'lampwraith'], backdrop: 'archive', music: 'battle', teach: 'mixed' },
   lan_echo: { chapter: 2, enemies: ['wisp', 'inkmoth'], backdrop: 'lanthorn', music: 'battle', echo: true },
-  boss_index: { chapter: 2, enemies: ['index'], backdrop: 'archive', music: 'boss', boss: true, bonusChimes: 2,
+  boss_index: { chapter: 2, lead: 'ilyas', enemies: ['index'], backdrop: 'archive', music: 'boss', boss: true, bonusChimes: 2,
     intro: 'The Index catalogues whoever acts last — and re-shelves its weakness. Read the tag before you cast.',
     outro: 'Ten thousand cards drift down like snow. Somewhere beneath them, the Third Bell hums.' },
 
@@ -29,7 +29,7 @@ export const ENCOUNTERS = {
   stair_2: { chapter: 3, enemies: ['cairnback', 'choirshade'], backdrop: 'stair', music: 'battle', teach: 'mixed' },
   stair_3: { chapter: 3, enemies: ['snowkite', 'cairnback', 'choirshade'], backdrop: 'highchoir', music: 'battle', teach: 'mixed' },
   stair_echo: { chapter: 3, enemies: ['wisp', 'snowkite'], backdrop: 'stair', music: 'battle', echo: true },
-  boss_choirkite: { chapter: 3, enemies: ['choirkite'], backdrop: 'highchoir', music: 'boss', boss: true, bonusChimes: 2,
+  boss_choirkite: { chapter: 3, lead: 'lucan', enemies: ['choirkite'], backdrop: 'highchoir', music: 'boss', boss: true, bonusChimes: 2,
     intro: 'The Choir-Kite rides the wind. Arrows can pin it to the ground — then hit it with everything.',
     outro: 'The banners fold. The wind drops. Lucan lowers his bow, and doesn\'t look at anyone.' },
 

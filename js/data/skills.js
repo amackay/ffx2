@@ -99,7 +99,12 @@ export const SKILLS = {
   // ---- Boss skills ----
   b_hammer: { name: 'Bell-Hammer', mp: 0, rank: 3, target: 'foe', kind: 'phys', power: 1.15, fx: 'hit', sfx: 'hit' },
   b_windup: { name: 'Draws Back…', mp: 0, rank: 5.5, target: 'self', kind: 'util', windup: true, fx: 'sparkle', sfx: 'debuff' },
-  b_greattoll: { name: 'Great Toll', mp: 0, rank: 3, target: 'foes', kind: 'phys', power: 1.8, fx: 'peal', sfx: 'bigbell', telegraphed: true },
+  b_greattoll: { name: 'Great Toll', mp: 0, rank: 3, target: 'foes', kind: 'phys', power: 2.7, fx: 'peal', sfx: 'bigbell', telegraphed: true },
+  b_climb: { name: 'Climbs the Wind…', mp: 0, rank: 5, target: 'self', kind: 'util', windup: true, say: 'The Choir-Kite climbs high, banners snapping — a Stoop is coming! Guard, or pin it down with an arrow.', fx: 'sparkle', sfx: 'debuff' },
+  b_stoop: { name: 'Stoop', mp: 0, rank: 3, target: 'foes', kind: 'phys', power: 2.2, fx: 'slash', sfx: 'crit', telegraphed: true },
+  b_gather: { name: 'Gathers the Silence…', mp: 0, rank: 5, target: 'self', kind: 'util', windup: true, say: 'The Ringer draws every silence in the world into its bell — Unmake is coming! Guard, or have Hal Stand Before the line.', fx: 'hush', sfx: 'hush' },
+  b_lift: { name: 'Lifts His Hands…', mp: 0, rank: 5, target: 'self', kind: 'util', windup: true, say: 'Ossian lifts his hands for the Mercy — a great forgetting is coming! Guard, or have Hal Stand Before the line.', fx: 'sparkle', sfx: 'bell' },
+  b_mercy: { name: 'The Mercy', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 1.7, fx: 'tone', sfx: 'bigbell', telegraphed: true },
   b_catalogue: { name: 'Catalogue', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 0.6, status: [{ id: 'hushed', turns: 2 }], fx: 'hush', sfx: 'page' },
   b_paperstorm: { name: 'Card Storm', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.75, fx: 'slash', sfx: 'page' },
   b_reshelve: { name: 'Re-shelve', mp: 0, rank: 2, target: 'self', kind: 'util', reshelve: true, fx: 'sparkle', sfx: 'page' },
@@ -117,7 +122,7 @@ export const SKILLS = {
   b_ringout: { name: 'Toll the Unnamed', mp: 0, rank: 3, target: 'none', kind: 'util', ringout: true, fx: 'hush', sfx: 'bigbell' },
   b_silence: { name: 'Silence', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.95, fx: 'hush', sfx: 'hush' },
   b_greytoll: { name: 'Grey Toll', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 1.5, fx: 'hush', sfx: 'bigbell' },
-  b_unmake: { name: 'Unmake', mp: 0, rank: 4, target: 'foes', kind: 'mag', power: 1.35, fx: 'hush', sfx: 'bigbell' },
+  b_unmake: { name: 'Unmake', mp: 0, rank: 4, target: 'foes', kind: 'mag', power: 1.9, telegraphed: true, fx: 'hush', sfx: 'bigbell' },
 };
 
 export const STATUS_INFO = {

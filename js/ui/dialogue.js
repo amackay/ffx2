@@ -166,7 +166,9 @@ export function showLine(line, opts = {}) {
 }
 
 // ---------- choices ----------
-export function showChoices(options) {
+const MAN = { hal: ['Hal', '#8ea3c0'], jas: ['Jas', '#d0493b'], ilyas: ['Ilyas', '#6a6fd0'], lucan: ['Lucan', '#e8d48a'] };
+// locked: options shown but not selectable (route lock: men Orrin hasn't grown close enough to)
+export function showChoices(options, locked = []) {
   return new Promise(resolve => {
     const lay = layer('choice-layer', 30);
     const list = el('div', 'choices');
@@ -174,14 +176,28 @@ export function showChoices(options) {
       cleanup(); audio.sfx('confirm'); resolve(i);
     };
     let sel = 0;
-    const btns = options.map((o, i) => {
-      const heart = o.route && o.route !== 'none';
-      const b = button(`<span class="ct">${markup(o.t)}</span>${heart ? HEART : ''}`, 'choice' + (heart ? ' route' : ''), () => pick(i));
-      b.style.animationDelay = (i * 60) + 'ms';
-      b.addEventListener('pointerenter', () => setSel(i));
-      list.append(b); return b;
+    const heartFor = r => {
+      const m = MAN[r]; if (!m) return '';
+      return HEART.replace('<svg class="heart"', `<svg class="heart" style="fill:${m[1]};filter:drop-shadow(0 0 4px ${m[1]}aa)"`).replace('aria-label="route"', `aria-label="${m[0]}'s heart" role="img"`).replace('</svg>', `<title>${m[0]}</title></svg>`);
+    };
+    const all = [...options.map((o, i) => ({ o, i })), ...locked.map(o => ({ o, i: -1 }))]
+      .sort((x, y) => (x.o.__order ?? 0) - (y.o.__order ?? 0));
+    const btns = [];
+    all.forEach(({ o, i }, k) => {
+      const heart = o.route && o.route !== 'none' && MAN[o.route];
+      if (i < 0) {
+        const b = button(`<span class="ct">${markup(o.t)}<small class="lock-note">You haven't grown close enough.</small></span>${heart ? heartFor(o.route) : ''}`, 'choice locked' + (heart ? ' route' : ''));
+        b.disabled = true; b.style.animationDelay = (k * 60) + 'ms';
+        list.append(b); return;
+      }
+      const b = button(`<span class="ct">${markup(o.t)}</span>${heart ? heartFor(o.route) : ''}`, 'choice' + (heart ? ' route' : ''), () => pick(i));
+      if (heart) b.style.setProperty('--man', MAN[o.route][1]);
+      b.style.animationDelay = (k * 60) + 'ms';
+      const idx = btns.length;
+      b.addEventListener('pointerenter', () => setSel(idx));
+      list.append(b); btns.push({ b, i });
     });
-    const setSel = i => { sel = (i + btns.length) % btns.length; btns.forEach((b, j) => b.classList.toggle('sel', j === sel)); };
+    const setSel = j => { sel = (j + btns.length) % btns.length; btns.forEach((x, n) => x.b.classList.toggle('sel', n === sel)); };
     setSel(0);
     lay.append(list);
     // steady tapping through dialogue must not land on a choice: 650 ms guard, fresh tap-down required
@@ -189,8 +205,8 @@ export function showChoices(options) {
     const pop = pushHandler(a => {
       if (a === 'up' || a === 'left') { setSel(sel - 1); audio.sfx('cursor'); return true; }
       if (a === 'down' || a === 'right') { setSel(sel + 1); audio.sfx('cursor'); return true; }
-      if (a === 'confirm') { if (ready()) pick(sel); return true; }
-      if (/^n[1-7]$/.test(a) && +a[1] <= options.length) { if (ready()) pick(+a[1] - 1); return true; }
+      if (a === 'confirm') { if (ready()) pick(btns[sel].i); return true; }
+      if (/^n[1-7]$/.test(a) && +a[1] <= btns.length) { if (ready()) pick(btns[+a[1] - 1].i); return true; }
       return 'block';
     });
     S.choices = options.map((o, i) => ({ i, t: o.t, aff: o.aff || null, route: o.route || null, go: o.go || null }));

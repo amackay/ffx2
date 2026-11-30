@@ -68,7 +68,8 @@ async function playScenesUntil(page, stopMode, ms = 90000) {
 async function pressTitle(page, name, touch = false) {
   for (let i = 0; i < 20; i++) {
     if (await page.evaluate(() => __t.state().mode) !== 'title') return;
-    const b = page.getByRole('button', { name }).first();
+    const box = page.locator('.newgame-box .btn.primary');
+    const b = (await box.count()) ? box.first() : page.getByRole('button', { name }).first();
     try { if (touch) await b.tap({ timeout: 1000 }); else await b.click({ timeout: 1000 }); } catch (e) { /* layer leaving */ }
     await page.waitForTimeout(400);
   }

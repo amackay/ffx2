@@ -98,7 +98,7 @@ export async function runBattle(encId, opts = {}) {
       }
       bl.remove();
       // make sure nothing of the battle survives (stray roots, focus, transforms)
-      ui.querySelectorAll('.bt-root, .bt-results').forEach(n => n.remove());
+      ui.querySelectorAll('.bt-root, .bt-results, .bt-banner, .bt-cutin, .toast').forEach(n => n.remove());
       resetTransform();
     } else {
       result = await placeholderBattle(encId);

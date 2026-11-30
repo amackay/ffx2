@@ -7,6 +7,33 @@ import { pushHandler } from '../core/input.js';
 
 const FALLBACK = { fens: ['tonic'], lanthorn: ['tonic'], stair: ['tonic'], hushed: ['tonic'], mouth: ['tonic'] };
 
+const statTxt = it => it && it.stats ? Object.entries(it.stats).map(([k, v]) => `${k.replace('Pct', '%').toUpperCase()} ${v > 0 ? '+' : ''}${v}`).join(' · ') : (it && it.desc) || '';
+const nameOf = id => (D.CHARS && D.CHARS[id] && D.CHARS[id].name) || id;
+// After buying gear: "Equip on <name> now?" with what it replaces (default yes)
+function offerEquip(id, it) {
+  const who = G.party.filter(p => G.chars[p] && (!it.for || (Array.isArray(it.for) ? it.for.includes(p) : it.for === p)));
+  if (!who.length) return;
+  const slot = it.type;
+  const lay = layer('sub-modal modal equip-offer', 85);
+  const box = el('div', 'panel pick-box confirm');
+  box.append(html('div', 'pick-title sc', escapeHtml(it.name)), html('p', 'eq-new', escapeHtml(statTxt(it))));
+  const list = el('div', 'pick-list');
+  for (const p of who) {
+    const cur = G.chars[p][slot] ? (D.ITEMS[G.chars[p][slot]] || null) : null;
+    const b = button(`<span class="pi-t"><b>Equip on ${escapeHtml(nameOf(p))} now</b><small>${cur ? 'replaces ' + escapeHtml(cur.name) + (cur.stats ? ' (' + escapeHtml(statTxt(cur)) + ')' : '') : 'nothing equipped there yet'}</small></span>`, 'pick-item' + (p === who[0] ? ' primary' : ''), () => {
+      try { if (D.equip(G, p, id)) { audio.sfx('confirm'); toast(`${nameOf(p)} equips *${it.name}*`); } } catch (e) { console.warn(e); }
+      close();
+    });
+    list.append(b);
+  }
+  box.append(list, button('Keep it in the pack', 'ghost', () => close()));
+  lay.append(box);
+  const ready = guardLayer(lay), nav = navHandler(box, ready);
+  const pop = pushHandler(a => { if (a === 'cancel' || a === 'menu') { close(); return true; } return nav(a) || 'block'; });
+  setTimeout(() => list.querySelector('button')?.focus({ preventScroll: true }), 40);   // after the shop re-renders
+  function close() { pop(); lay.remove(); }
+}
+
 export function openShop(shopId, title = 'Stall') {
   return new Promise(async resolve => {
     await loadData();
@@ -43,6 +70,7 @@ export function openShop(shopId, title = 'Stall') {
           if (mode === 'buy') {
             if ((G.coin || 0) < price) { audio.sfx('cancel'); toast('Not enough coin.'); return; }
             G.coin -= price; G.inv[id] = (G.inv[id] || 0) + 1; audio.sfx('coin');
+            if ((it.type === 'weapon' || it.type === 'charm') && D.equip) offerEquip(id, it);
           } else {
             G.inv[id]--; if (G.inv[id] <= 0) delete G.inv[id]; G.coin = (G.coin || 0) + price; audio.sfx('coin');
           }

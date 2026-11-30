@@ -38,7 +38,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-const NOTE_TEXT = { sure: 'Sure hit!', weak: 'Weak spot ×1.5!', resist: 'Resisted ×0.5', armored: 'Armor ×0.35', pierce: 'Armor pierced!', warded: 'Ward ×0.4', cracked: 'Ward cracked ×1.3!', airborne: 'Airborne ×0.5', downed: 'Brought down ×1.5!', tone: 'Tone bites ×1.6!', hollow: 'Hollow ×0.6', rust: 'Rust', exposed: 'Exposed +25%!' };
+const NOTE_TEXT = { sure: 'Sure hit!', weak: 'Weak spot ×1.5!', resist: 'Resisted ×0.5', armored: 'Armor ×0.35', pierce: 'Armor pierced!', warded: 'Ward ×0.4', cracked: 'Ward cracked ×1.3!', airborne: 'Airborne ×0.5', downed: 'Brought down ×1.5!', tone: 'Tone bites ×1.6!', hollow: 'Hollow ×0.6', rust: 'Rust', exposed: 'Exposed!', blunted: 'Blunted ×0.55' };
 const ELEM_FX = { flame: 'flame', frost: 'frost', storm: 'storm', tone: 'tone' };
 
 export async function runBattle(encId, ctx = {}) {
@@ -55,7 +55,7 @@ export async function runBattle(encId, ctx = {}) {
 
   G.battleN = (G.battleN || 0) + 1;
   const rng = typeof ctx.rng === 'function' ? ctx.rng : makeRng(((G.seedN || 1) ^ hashStr(encId) ^ (G.battleN * 7919)) >>> 0);
-  const b = battleFromGame(encId, G, rng, { favour: !!ctx.favour });
+  const b = battleFromGame(encId, G, rng, { favour: !!ctx.favour, difficulty: settings.difficulty || 'standard' });
   const music = enc.music || (enc.boss ? 'boss' : 'battle');
   try { audio.music(music); } catch (e) { /* */ }
   const sfx = id => { try { if (id) audio.sfx(id); } catch (e) { /* */ } };
@@ -613,8 +613,10 @@ export async function runBattle(encId, ctx = {}) {
       else if (n.includes('sure')) good.push(`Never misses swift ${f.name}`);
       if (n.includes('weak')) good.push(`${f.name} is weak to ${el} (×1.5)`);
       if (n.includes('armored')) bad.push(`${what} glance${/s$/.test(what) ? '' : 's'} off ${f.name}'s armor (×0.35)`);
-      if (n.includes('warded')) bad.push(`${what} glance${/s$/.test(what) ? '' : 's'} off ${f.name}'s ward (×0.4)`);
-      if (n.includes('airborne')) bad.push(`${f.name} is airborne: blows often miss (×0.5)`);
+      if (n.includes('warded') && sk.kind === 'phys') bad.push(`${what} glance${/s$/.test(what) ? '' : 's'} off ${f.name}'s ward (×0.4)`);
+      if (n.includes('airborne')) bad.push(sk.sure ? `${f.name} is airborne: melee lands, but ×0.5` : `${f.name} is airborne: melee often misses (×0.5)`);
+      if (n.includes('blunted')) bad.push(`${f.name}'s defence blunts hits that don't answer it (×0.55)`);
+      if (n.includes('warded') && !(sk.kind === 'phys')) bad.push(`Only ${f.name}'s weakness (${(f.weak || []).map(e => ELEM_INFO[e]?.name).join('/')}) cracks its ward`);
       if (n.includes('hollow')) bad.push(`${f.name} is Hollow: only Tones bite (×0.6)`);
       if (n.includes('resist')) bad.push(`${f.name} resists ${el} (×0.5)`);
       if (sk.target === 'foe' && r.hit < 1 && !n.includes('airborne')) bad.push(`${f.name} is swift: may dodge (60%)`);
@@ -814,6 +816,7 @@ export async function runBattle(encId, ctx = {}) {
     return new Promise(resolve => {
       const ups = {}; for (const x of out.ups) ups[x.id] = x.lv;
       hintQ.length = 0; hintOn = null; clearTimeout(hintTimer); hintsEl.hidden = true; tipEl.hidden = true;
+      clearTimeout(bannerTimer); bannerEl.classList.remove('on'); bannerEl.innerHTML = ''; root.classList.add('results');
       const box = el('div', 'bt-results');
       const items = Object.entries(out.items).map(([k, n]) => `<li>${esc(ITEMS[k]?.name || k)} ×${n}</li>`).join('');
       box.innerHTML = `<div class="bt-rpanel"><h2>Victory</h2>

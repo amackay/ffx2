@@ -44,6 +44,7 @@ export function openMenu(startTab = 'party') {
       tab = id;
       for (const k in tabBtns) tabBtns[k].classList.toggle('on', k === id);
       tabBtns.carillon.classList.toggle('badge', anyBuyable());
+      tabBtns.party.classList.toggle('badge', anyUpgrade()); tabBtns.party.dataset.badge = '▲';
       body.innerHTML = ''; body.scrollTop = 0;
       const ctx = { rerender: () => show(tab), jump: j => { finish(); reject(new Jump(j)); } };
       try { RENDER[id](body, ctx); } catch (e) { console.error('[menu]', id, e); body.append(el('p', 'muted', 'This page could not be drawn.')); }
@@ -90,7 +91,8 @@ const RENDER = {
         const row = el('div', 'eq-row');
         row.innerHTML = `<span class="eq-k sc">${slot}</span><span class="eq-v">${cur ? escapeHtml(itemInfo(cur).name) : '<i class="muted">none</i>'}</span>`;
         const opts = Object.keys(G.inv).filter(k => G.inv[k] > 0 && itemInfo(k).type === slot && fitsChar(itemInfo(k), id));
-        if (opts.length && D.equip) row.append(button('Change', 'mini', () => pickList(`${nm(id)} — ${slot}`, opts.map(k => ({ id: k, label: itemInfo(k).name, sub: statLine(itemInfo(k)) })), k => {
+        if (!(opts.length && D.equip)) { const nb = button('Change', 'mini', null); nb.disabled = true; nb.title = 'Nothing else to equip'; nb.setAttribute('aria-label', 'Nothing else to equip'); row.append(nb); }
+        else row.append(button(upgradeFor(id, slot) ? 'Change ▲' : 'Change', 'mini' + (upgradeFor(id, slot) ? ' primary' : ''), () => pickList(`${nm(id)} — ${slot}`, opts.map(k => ({ id: k, label: itemInfo(k).name, sub: statLine(itemInfo(k)) })), k => {
           try { D.equip(G, id, k); audio.sfx('confirm'); } catch (e) { console.warn(e); }
           ctx.rerender();
         })));
@@ -204,7 +206,7 @@ const RENDER = {
       card.append(portraitCanvas(m, lv >= 2 ? 'soft' : lv === 1 ? 'smile' : 'neutral', 84));
       card.append(html('div', 'bond-info', `
         <div class="bond-name">${escapeHtml(nm(m))}${G.route === m ? ' ' + HEART : ''}</div>
-        <div class="bond-lv sc">${BOND_LV[lv]}${a > 9 ? ' <span class="gold">+' + (a - 9) + '</span>' : ''}</div>
+        <div class="bond-lv sc">${BOND_LV[lv]}${lv === 3 ? ' <span class="gold">♥</span>' : ''}</div>
         <div class="pips">${pips.join('')}</div>
         <div class="bond-line">${markup(BOND_TEXT[m][lv])}</div>`));
       grid.append(card);
@@ -237,10 +239,25 @@ const RENDER = {
     requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
   },
 };
+// ---- gear upgrades the player owns but hasn't put on ----
+const gearScore = it => !it ? -1 : Object.values(it.stats || {}).reduce((a, b) => a + b, 0) + (it.effect ? 4 : 0);
+export function upgradeFor(id, slot) {
+  const c = G.chars[id]; if (!c) return null;
+  const cur = c[slot] ? itemInfo(c[slot]) : null;
+  let best = null;
+  for (const k of Object.keys(G.inv)) {
+    if (!(G.inv[k] > 0)) continue;
+    const it = itemInfo(k);
+    if (it.type !== slot || !fitsChar(it, id)) continue;
+    if (gearScore(it) > gearScore(cur) && (!best || gearScore(it) > gearScore(itemInfo(best)))) best = k;
+  }
+  return best;
+}
+export function anyUpgrade() { return G.party.some(id => upgradeFor(id, 'weapon') || upgradeFor(id, 'charm')); }
 export function anyBuyable() { return G.party.some(id => hasBuyable(id)); }
 export function autoSpendAll() { try { return D.autoSpend ? D.autoSpend(G) : 0; } catch (e) { console.warn(e); return 0; } }
 
-const BOND_LV = ['Acquaintance', 'Companion', 'Close', 'Known'];
+const BOND_LV = ['Acquaintance', 'Companion', 'Close', 'Known by heart'];
 const BOND_TEXT = {
   hal: ['A wall of a man who walks half a step ahead of you.', 'He saves you the dry side of the fire and pretends he didn\'t.', 'He has stopped pretending not to watch you.', 'He would carry you the whole road, if you let him. You might.'],
   jas: ['He flirts with the ferryman, too.', 'The jokes have started landing softer.', 'He forgot to be clever, once. You both noticed.', 'He wrote your name in his ledger. *In ink.*'],
@@ -339,14 +356,18 @@ export function openSaveMenu(mode = 'save', opts = {}) {
 }
 
 // ---------------------------------------------------------------------------------------------
+export const DIFFS = [['gentle', 'Gentle', 'Gentle: for the story'], ['standard', 'Standard', 'Standard: the road as intended'], ['stern', 'Stern', 'Stern: bosses demand the right man']];
 export function settingsPanel() {
   const wrap = el('div', 'settings');
-  const seg = (label, key, opts) => {
+  const seg = (label, key, opts, descs) => {
     const row = el('div', 'set-row');
-    row.append(el('div', 'set-k', label));
+    const k = el('div', 'set-k', label);
+    row.append(k);
     const g = el('div', 'seg');
+    const d = descs ? el('small', 'set-desc', descs[settings[key]] || '') : null;
+    if (d) k.append(d);
     opts.forEach(([v, t]) => {
-      const b = button(t, 'seg-b' + (settings[key] === v ? ' on' : ''), () => { settings[key] = v; saveSettings(); g.querySelectorAll('.seg-b').forEach(x => x.classList.remove('on')); b.classList.add('on'); audio.sfx('cursor'); });
+      const b = button(t, 'seg-b' + (settings[key] === v ? ' on' : ''), () => { settings[key] = v; saveSettings(); g.querySelectorAll('.seg-b').forEach(x => x.classList.remove('on')); b.classList.add('on'); if (d) d.textContent = descs[v] || ''; audio.sfx('cursor'); });
       g.append(b);
     });
     row.append(g); return row;
@@ -370,6 +391,7 @@ export function settingsPanel() {
   wrap.append(
     seg('Text speed', 'textSpeed', [[0, 'Slow'], [1, 'Normal'], [2, 'Fast'], [3, 'Instant']]),
     seg('Battle speed', 'battleSpeed', [[1, '1×'], [2, '2×'], [3, '3×']]),
+    seg('Difficulty', 'difficulty', DIFFS.map(x => [x[0], x[1]]), Object.fromEntries(DIFFS.map(x => [x[0], x[2]]))),
     slider('Music', 'music'),
     slider('Sound', 'sfx'),
     tog('Auto-battle', 'auto', 'Your party fights sensibly on its own.'),

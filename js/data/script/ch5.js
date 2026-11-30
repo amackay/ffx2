@@ -41,7 +41,7 @@ export default {
     { say: 'ossian', e: 'sad', t: 'Haldane.' },
     { say: 'hal', e: 'determined', t: 'Edric.' },
     { nar: 'The old man flinches, very slightly, the way you flinch at the weight of something you\'ve been carrying a long time. Then the smile comes back, tired now.' },
-    { say: 'ossian', e: 'closed', t: 'I\'ll be at the Last Bell. Come when you\'re ready. There\'s no hurry. There never was. That was always the cruellest part.' },
+    { say: 'ossian', e: 'closed', t: 'I\'ll be at the Last Bell. Come when you\'re ready. There\'s no hurry. There never was.' },
     { nar: 'He goes up the road alone, and through the gate, and the Vergers close ranks behind him.' },
     { nar: 'For a while nobody moves. Then Ilyas digs in his satchel and puts a heel of bread in your hand without looking at you.' },
     { say: 'ilyas', e: 'neutral', t: 'Eat.' },

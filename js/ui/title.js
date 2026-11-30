@@ -4,23 +4,32 @@ import { A, audio } from '../core/deps.js';
 import { hasSave, latestSlot, readSlot, fmtTime } from '../core/state.js';
 import { el, html, button, layer, fadeInstant, fade, bellIcon, escapeHtml, guardLayer, navHandler } from './dom.js';
 import { pushHandler, onFirstGesture } from '../core/input.js';
-import { openSaveMenu, settingsPanel, CHAPTERS, confirmBox } from './menu.js';
+import { openSaveMenu, settingsPanel, CHAPTERS, confirmBox, DIFFS } from './menu.js';
 import { FAST, TOUCH } from '../core/view.js';
 import { meta, hasAnything } from '../core/meta.js';
 import { settings, saveSettings } from '../core/state.js';
 import { openKeepsakes, ENDINGS } from './keepsakes.js';
 
 // New Game confirmation: warns about the autosave, and after a first ending offers to skip read text.
-function newGameBox(hasSave, offerSkip, onGo) {
+function newGameBox(hasSave, offerSkip, onGo, askDiff = false) {
   const lay = layer('sub-modal modal', 85);
   const box = el('div', 'panel pick-box confirm newgame-box');
-  const parts = [html('p', '', hasSave ? 'Begin a new pilgrimage? Your saves are kept, but the autosave will be overwritten as you play.' : 'Walk the road again?')];
+  const parts = [html('p', '', hasSave ? 'Begin a new pilgrimage? Your saves are kept, but the autosave will be overwritten as you play.' : askDiff && !offerSkip ? 'How hard should the road be? You can change this any time in Settings.' : 'Walk the road again?')];
+  if (askDiff) {
+    // first New Game only: a compact difficulty pick (Standard preselected)
+    const g = el('div', 'seg diff-seg');
+    const d = el('small', 'set-desc diff-desc');
+    const paint = () => { g.querySelectorAll('.seg-b').forEach(b => b.classList.toggle('on', b.dataset.v === settings.difficulty)); d.textContent = (DIFFS.find(x => x[0] === settings.difficulty) || [])[2] || ''; };
+    for (const [v, t] of DIFFS) { const b = button(t, 'seg-b', () => { settings.difficulty = v; saveSettings(); paint(); }); b.dataset.v = v; g.append(b); }
+    paint();
+    parts.push(el('div', 'diff-pick', [g, d]));
+  }
   if (offerSkip) {
     const t = button('', 'toggle-row' + (settings.skipRead ? ' on' : ''), () => { settings.skipRead = !settings.skipRead; saveSettings(); t.classList.toggle('on', settings.skipRead); });
     t.innerHTML = '<span class="tick"></span><span>Skip what I\'ve already read<small>new lines and every choice still stop</small></span>';
     parts.push(t);
   }
-  parts.push(el('div', 'go-row', [button('Begin anew', 'primary', () => { close(); onGo(); }), button('Cancel', 'ghost', () => close())]));
+  parts.push(el('div', 'go-row', [button(askDiff && !hasSave && !offerSkip ? 'Begin' : 'Begin anew', 'primary', () => { try { localStorage.setItem('sbn.diffAsked', '1'); } catch (e) { /* */ } close(); onGo(); }), button('Cancel', 'ghost', () => close())]));
   box.append(...parts);
   lay.append(box);
   const ready = guardLayer(lay), nav = navHandler(box, ready);
@@ -53,8 +62,9 @@ export function runTitle() {
     const items = [];
     const go = v => { audio.sfx('confirm'); cleanup(); resolve(v); };
     const newGame = button('New Game', 'tbtn' + (latest ? '' : ' primary'), () => {
-      if (!latest && !meta.routes.length) return go({ newGame: true });
-      newGameBox(!!latest, meta.routes.length > 0, () => go({ newGame: true }));
+      let asked = false; try { asked = !!localStorage.getItem('sbn.diffAsked'); } catch (e) { /* */ }
+      if (!latest && !meta.routes.length && asked) return go({ newGame: true });
+      newGameBox(!!latest, meta.routes.length > 0, () => go({ newGame: true }), !asked);
     });
     if (latest) {
       const m = readSlot(latest).meta;
@@ -66,6 +76,7 @@ export function runTitle() {
     items.push(button('Settings', 'tbtn', () => openSettings()));
     items.forEach((b, i) => { b.style.animationDelay = (300 + i * 90) + 'ms'; menu.append(b); });
     const foot = html('div', 'title-foot', TOUCH ? 'Tap to begin · the bell button opens the menu on the road' : 'Click or press Enter · Esc opens the menu on the road');
+    lay.classList.toggle('many', items.length >= 4);
     lay.append(logo, menu, foot);
     const ready = guardLayer(lay);
     let sel = 0;

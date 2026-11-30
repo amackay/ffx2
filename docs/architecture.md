@@ -83,6 +83,10 @@ Commands are plain objects:
 ```
 Expressions (all portraits must support): `neutral, smile, soft, grin, sad, angry, surprised, wry, hurt, shy, determined, closed` (closed = eyes closed).
 Speaker ids: `orrin, hal, jas, ilyas, lucan, ossian, tam, edric` + generic looks `monk, bargeman, elder, guard, scholar, innkeep, child`→ no: adults only, so `youth` is not used.
+Route locks: in a choice where every option carries a `route` tag, options hidden by `if` for men in the party are
+shown greyed out and unselectable ("you haven't grown close enough") so the player sees who they could not pick.
+Staging cuts: every `{bg}` (even the same id again) clears the stage; party members who speak before the next `{bg}`
+stand on stage from the start. `{pose:{who:'idle'}}` also brings a silent figure on stage (e.g. `edric`).
 Staging defaults: Orrin stands left, the current speaker and up to two recent others right; camp two-handers
 (called `campN_<man>`, `night_*`, `eve_*`) default to both men sitting close by the fire.
 Text markup: `*emphasis*` renders italic. `{pause}` is not supported — keep lines short instead (≤ 220 chars per box).

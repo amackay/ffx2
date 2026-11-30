@@ -8,6 +8,12 @@ import { ENCOUNTERS } from '../data/encounters.js';
 import { CHARS, computeStats } from '../data/chars.js';
 
 export const ELEMS = ['flame', 'frost', 'storm', 'tone'];
+// settings.difficulty: foe damage / HP multipliers; stern bosses also act a little faster.
+export const DIFFICULTY = {
+  gentle: { dmg: 0.75, hp: 0.85, bossDmg: 0.75, bossHp: 0.85, bossSpd: 1 },
+  standard: { dmg: 1, hp: 1, bossDmg: 1.3, bossHp: 1.15, bossSpd: 1 },
+  stern: { dmg: 1.25, hp: 1.2, bossDmg: 1.5, bossHp: 1.3, bossSpd: 1.1 },
+};
 const TICK_K = 360, TICK_C = 6;
 const BUFFS = ['haste', 'ward', 'regen', 'taunt', 'cover', 'guard'];
 const BAD = ['hushed', 'slow', 'rust', 'unnamed'];
@@ -35,12 +41,14 @@ export function enemySpec(eid) {
 export function battleFromGame(encId, G, rng, extra = {}) {
   const enc = ENCOUNTERS[encId]; if (!enc) throw new Error('unknown encounter ' + encId);
   const ids = (G.party || []).filter(id => CHARS[id] && G.chars[id]);
+  // An encounter may name a man who claims the fight (enc.lead): he starts on the line, taking the last slot.
+  if (enc.lead && ids.includes(enc.lead) && ids.indexOf(enc.lead) > 2) { const i = ids.indexOf(enc.lead); [ids[2], ids[i]] = [ids[i], ids[2]]; }
   const party = ids.slice(0, 3).map(id => heroSpec(id, G)), reserve = ids.slice(3).map(id => heroSpec(id, G));
   // Bell-shrine grace: every man enters a boss fight whole.
   if (enc.boss) for (const h of [...party, ...reserve]) { h.hp = h.mhp; h.mp = h.mmp; }
   // "The bells' favour" (offered after repeated defeats): +20% max HP, 15% less damage taken, for this fight only.
   if (extra.favour) for (const h of [...party, ...reserve]) { const f = h.hp / h.mhp; h.mhp = Math.round(h.mhp * 1.2); h.hp = Math.max(1, Math.round(h.mhp * f)); }
-  return createBattle({ party, reserve, enemies: enc.enemies.map(enemySpec), rng, boss: !!enc.boss, enc: encId, route: G.route, inv: G.inv, favour: !!extra.favour });
+  return createBattle({ party, reserve, enemies: enc.enemies.map(enemySpec), rng, boss: !!enc.boss, enc: encId, route: G.route, inv: G.inv, favour: !!extra.favour, difficulty: extra.difficulty });
 }
 
 // ---------- battle ----------
@@ -51,7 +59,7 @@ export function createBattle(opts) {
   const units = [];
   const b = {
     units, rng, boss: !!opts.boss, enc: opts.enc || null, route: opts.route || null, turn: 0, over: null, finale: false,
-    favour: !!opts.favour, inv: { ...(opts.inv || {}) }, loot: {}, usedItems: {}, lastHeroActor: null, log: [], swapsDone: 0,
+    favour: !!opts.favour, diff: DIFFICULTY[opts.difficulty] || DIFFICULTY.standard, inv: { ...(opts.inv || {}) }, loot: {}, usedItems: {}, lastHeroActor: null, log: [], swapsDone: 0,
   };
 
   function mkUnit(spec, side, active, slot) {
@@ -62,6 +70,7 @@ export function createBattle(opts) {
   (opts.party || []).forEach((s, i) => mkUnit(s, 'hero', true, i));
   (opts.reserve || []).forEach((s, i) => mkUnit(s, 'hero', false, 3 + i));
   (opts.enemies || []).forEach((s, i) => mkUnit(s, 'foe', true, i));
+  for (const u of units) if (u.side === 'foe') { u.mhp = u.hp = Math.round(u.mhp * (u.boss ? b.diff.bossHp : b.diff.hp)); if (u.boss) u.spd = Math.round(u.spd * b.diff.bossSpd); }
   // Distinguish identical foes: "Grey Stray A", "Grey Stray B" (summons continue the lettering).
   function labelFoes() {
     const groups = {};
@@ -194,16 +203,23 @@ export function createBattle(opts) {
     if (em > 1) notes.push('weak'); else if (em < 1) notes.push('resist');
     if (tags.includes('armored') && phys && !sk.pierce) { m *= 0.35; notes.push('armored'); }
     if (tags.includes('armored') && phys && sk.pierce) notes.push('pierce');
-    if (tags.includes('warded')) { if (phys) { m *= 0.4; notes.push('warded'); } else { m *= 1.3; notes.push('cracked'); } }
+    if (tags.includes('warded')) {
+      if (phys) { m *= 0.4; notes.push('warded'); }
+      else if (t.boss && t.weak.length && elem !== 'tone' && !t.weak.includes(elem)) notes.push('warded'); // a boss's ward only cracks to its weakness
+      else { m *= 1.3; notes.push('cracked'); }
+    }
     if (tags.includes('airborne')) { if (phys && !sk.ranged) { m *= 0.5; notes.push('airborne'); } else if (phys && sk.ranged) { m *= 1.5; notes.push('downed'); } }
     if (tags.includes('hollow')) { if (elem === 'tone') { m *= 1.6; notes.push('tone'); } else { m *= t.deepHollow ? 0.45 : 0.6; notes.push('hollow'); } }
+    // Boss bulwark: a boss still wearing its defence shrugs off hits that don't answer it.
+    if (t.boss && tags.some(x => ['armored', 'warded', 'airborne', 'hollow'].includes(x)) && !notes.some(n => ['pierce', 'cracked', 'downed', 'tone', 'weak'].includes(n))) { m *= 0.55; notes.push('blunted'); }
     if (!phys) m *= 1 + (att.magPct || 0) / 100;
+    if (att.side === 'foe') m *= att.boss ? b.diff.bossDmg : b.diff.dmg;
     if (elem === 'tone' && att.effects?.includes('toneUp')) m *= 1.25;
     if (has(t, 'guard')) m *= 0.5;
     if (t.side === 'hero' && b.favour) m *= 0.85;
     if (has(t, 'ward')) m *= 0.6;
     if (has(t, 'rust') && t.side === 'foe') m *= 1.1;
-    if (b.exposed(t)) { m *= 1.25; notes.push('exposed'); }
+    if (b.exposed(t)) { m *= t.boss ? 1.4 : 1.25; notes.push('exposed'); }
     let critP = phys ? 0.05 + (att.crit || 0) / 100 + (att.id === 'jas' ? 0.08 : 0) + (att.id === 'lucan' ? 0.04 : 0) : 0;
     if (att.side === 'foe') critP = phys ? 0.03 : 0;
     if (expect) return { dmg: base * m * hit * (1 + critP * 0.5), hit, notes, elem };
@@ -296,7 +312,7 @@ export function createBattle(opts) {
     if (sk.windup) {
       u.st.windup = 2; fresh.add(u.uid + ':windup');
       ev.push({ t: 'status', uid: u.uid, id: 'windup', on: true });
-      ev.push({ t: 'text', text: `${u.name} draws back for a Great Toll! Guard, or have Hal Stand Before the line.`, kind: 'telegraph' });
+      ev.push({ t: 'text', text: sk.say || `${u.name} draws back for a Great Toll! Guard, or have Hal Stand Before the line.`, kind: 'telegraph' });
       return;
     }
     if (sk.reshelve) {
@@ -312,7 +328,7 @@ export function createBattle(opts) {
       const n = Math.min(sk.count || 1, 3 - living.length);
       for (let i = 0; i < n; i++) {
         const nu = mkUnit(enemySpec(sk.summon), 'foe', true, units.filter(x => x.side === 'foe').length);
-        nu.mhp = nu.hp = Math.round(nu.mhp * 0.6); nu.str = Math.round(nu.str * 0.75); nu.mag = Math.round(nu.mag * 0.75); nu.mem.summoned = u.uid; nu.xp = Math.round(nu.xp * 0.4); nu.coin = Math.round(nu.coin * 0.4); nu.drop = null;
+        nu.mhp = nu.hp = Math.round(nu.mhp * 0.6 * b.diff.hp); nu.str = Math.round(nu.str * 0.75); nu.mag = Math.round(nu.mag * 0.75); nu.mem.summoned = u.uid; nu.xp = Math.round(nu.xp * 0.4); nu.coin = Math.round(nu.coin * 0.4); nu.drop = null;
         setCtr(nu, delayOf(nu, 3)); labelFoes(); ev.push({ t: 'spawn', uid: nu.uid });
       }
       if (n > 0) ev.push({ t: 'text', text: 'Censers rise around the Precentor, swinging. Their incense heals and wards him — bring them down.', kind: 'telegraph' });
@@ -378,7 +394,7 @@ export function createBattle(opts) {
         }
         if (alive(t) && t.side === 'foe' && u.id === 'lucan' && sk.ranged && t.tags.includes('airborne') && !has(t, 'grounded') && (sk.ground || R() < 0.35)) {
           applyStatus(u, t, 'grounded', sk.ground || 1, ev, fresh);
-          ev.push({ t: 'expose', uid: t.uid, tag: 'airborne', status: 'grounded' }); ev.push({ t: 'text', text: `${t.name} is GROUNDED — melee hits it now, and harder!`, kind: 'info' });
+          ev.push({ t: 'expose', uid: t.uid, tag: 'airborne', status: 'grounded' }); if (t.st.windup) { delete t.st.windup; ev.push({ t: 'status', uid: t.uid, id: 'windup', on: false }); ev.push({ t: 'text', text: `${t.name} is torn out of its climb!`, kind: 'telegraph' }); } ev.push({ t: 'text', text: `${t.name} is GROUNDED — melee hits it now, and harder!`, kind: 'info' });
           pushBack(t, 20, ev);
         }
       }

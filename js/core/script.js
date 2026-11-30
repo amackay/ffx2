@@ -10,7 +10,7 @@ import { openDialogue, closeDialogue, showLine, showChoices, showCard, hideBox }
 import { fade, sleep, toast, getFader } from '../ui/dom.js';
 import { runBattle } from '../scene/battle.js';
 import { runPuzzle } from '../scene/puzzle.js';
-import { drawStage, resolveBg, onBg, onSay, onNar, resetCast, setPoses, setClose, setCg, clearCg, drawCg, enterIntimate, leaveIntimate } from '../scene/stage.js';
+import { drawStage, resolveBg, onBg, onSay, onNar, resetCast, preStage, setPoses, setClose, setCg, clearCg, drawCg, enterIntimate, leaveIntimate } from '../scene/stage.js';
 
 let skipping = false;
 let depth = 0;
@@ -131,7 +131,14 @@ async function execInner(id) {
     if (S.pendingJump) { const j = S.pendingJump; S.pendingJump = null; throw new Jump(j); }
     const c = cmds[pc++];
     if (!c || typeof c !== 'object') continue;
-    if (c.bg !== undefined) { if (c.bg !== S.bg) onBg(); S.bg = c.bg; clearCg(); }
+    if (c.bg !== undefined) {
+      // every {bg} is a cut: the stage clears (even for the same backdrop), then the party members who speak
+      // before the next cut are placed on stage at once, so nobody talks from off-stage
+      onBg(); S.bg = c.bg; clearCg();
+      const ids = [];
+      for (let j = pc; j < cmds.length && !(cmds[j] && cmds[j].bg !== undefined); j++) { const w = cmds[j] && cmds[j].say; if (w && w !== 'npc' && w !== 'orrin' && G.party.includes(w) && !ids.includes(w)) ids.push(w); }
+      preStage(ids);
+    }
     if (c.cg !== undefined) await setCg(c.cg);
     if (c.pose) setPoses(c.pose);
     if (c.close !== undefined) setClose(c.close);
@@ -141,10 +148,15 @@ async function execInner(id) {
 
     if (c.choice) {
       skipping = false; S.skipping = false;
-      const opts = c.choice.filter(o => { try { return !o.if || o.if(G); } catch (e) { return false; } });
+      const ok = o => { try { return !o.if || o.if(G); } catch (e) { return false; } };
+      const opts = c.choice.filter(ok);
       if (!opts.length) continue;
+      // a route lock (every option carries a route tag) shows the men you can't choose too, greyed out
+      const isLock = c.choice.length > 1 && c.choice.every(o => o.route);
+      const locked = isLock ? c.choice.filter(o => !ok(o) && o.route !== 'none' && G.party.includes(o.route)) : [];
+      c.choice.forEach((o, n) => { o.__order = n; });
       hideBox(false);
-      const i = await showChoices(opts);
+      const i = await showChoices(opts, locked);
       const o = opts[i];
       G.log.push({ n: 'Orrin', w: 'orrin', t: '» ' + o.t });
       if (o.aff) for (const [k, n] of Object.entries(o.aff)) addAff(k, n);

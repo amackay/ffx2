@@ -36,11 +36,16 @@ function build(id, w, h, sc) {
   if (sky) { const c = sky.getContext('2d'); c.scale(sc, sc); def.sky(c, env, rng(seed)); }
   const parts = [];
   let n = 0;
-  for (const L of def.layers(env)) {
+  const layers = def.layers(env);
+  // with an opaque ground layer in the scene, far layers never show below the ground line: trim them there
+  const hasGround = layers.some(L => L && L.ground);
+  let onlyFixedSoFar = true;
+  for (const L of layers) {
     n++;
-    if (L.live) { parts.push({ live: L.live, p: L.p || 0 }); continue; }
+    if (!L) continue;
+    if (L.live) { parts.push({ live: L.live, p: L.p || 0 }); onlyFixedSoFar = false; continue; }
     const top = clamp(Math.floor(gy - L.top), 0, h);
-    const bot = L.bottom != null ? clamp(Math.ceil(gy + L.bottom), top + 1, h) : h;
+    const bot = L.bottom != null ? clamp(Math.ceil(gy + L.bottom), top + 1, h) : (hasGround && !L.ground && !L.fixed && L.p < 1) ? clamp(gy + 2, top + 1, h) : h;
     const cw = L.fixed ? w : TW + PAD;
     const cv = makeCanvas(cw * sc, (bot - top) * sc);
     const items = [];
@@ -50,6 +55,14 @@ function build(id, w, h, sc) {
       const R = rng(seed + n * 7919);
       L.draw(c, env, R, items);
     }
+    // a screen-fixed layer is composited straight into the cached sky (one full-screen blit fewer per frame);
+    // its live items (lamps, glows) still draw at this point in the stack
+    if (L.fixed && onlyFixedSoFar && sky && cv && def.mergeFixed !== false) {
+      const c = sky.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, top * sc); c.restore();
+      parts.push({ img: null, p: L.p, top, hgt: bot - top, items, fixed: true, cw });
+      continue;
+    }
+    onlyFixedSoFar = false;
     parts.push({ img: cv, p: L.p, top, hgt: bot - top, items, fixed: !!L.fixed, cw });
   }
   return { sky, parts, env, def, sc };
@@ -61,8 +74,13 @@ function _drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
   const env = S.env;
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
-  if (S.sky) ctx.drawImage(S.sky, 0, 0, w, h);
+  if (S.sky && !S.def.noSky) ctx.drawImage(S.sky, 0, 0, w, h);
+  const prof = _prof;
+  let pi = 0;
+  if (prof) prof('sky', ctx);
   for (const P of S.parts) {
+    if (prof && pi) prof(pi - 1, ctx, S.parts[pi - 1]);
+    pi++;
     if (P.live) { P.live(ctx, camX, env, t); continue; }
     if (P.fixed) {
       if (P.img) ctx.drawImage(P.img, 0, P.top, P.cw, P.hgt);
@@ -80,8 +98,12 @@ function _drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
       }
     }
   }
+  if (prof) prof(pi - 1, ctx, S.parts[pi - 1]);
   ctx.restore();
 }
+// profiling hook (dev only): setBackdropProfiler(fn(partIndex, ctx, part)) is called after each layer
+let _prof = null;
+export function setBackdropProfiler(fn) { _prof = typeof fn === 'function' ? fn : null; }
 
 // ---------------------------------------------------------------- shape helpers (cache-time)
 // place(): draw something at x, and also at x±TW if it crosses a tile edge (seamless wrap)
@@ -402,7 +424,27 @@ function liveShimmer(p, y0f, y1off, col, n = 40) {
   };
 }
 function liveAurora(cols, yTop, yBot) {
+  // the curtains are soft and slow, so they are painted into a quarter-resolution buffer at ~15 fps
+  // and blitted (smoothly scaled) each frame; this is ~10x cheaper than filling them full-size
+  const Q = 4;
+  let buf = null, bw = 0, bh = 0, lastT = -1, lastKey = '';
+  const paint = auroraPaint(cols, yTop, yBot);
   return (ctx, camX, env, t) => {
+    const key = env.w + 'x' + env.h, w = Math.ceil(env.w / Q), h = Math.ceil(Math.max(1, env.gy * yBot + 40) / Q);
+    if (!buf || key !== lastKey) { buf = makeCanvas(w, h); bw = w; bh = h; lastKey = key; lastT = -1; }
+    if (!buf) { paint(ctx, env, t); return; }
+    if (lastT < 0 || Math.abs(t - lastT) > 1 / 15) {
+      const g = buf.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bw, bh); g.setTransform(1 / Q, 0, 0, 1 / Q, 0, 0);
+      paint(g, env, t); lastT = t;
+    }
+    const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(buf, 0, 0, bw * Q, bh * Q);
+    ctx.globalCompositeOperation = pc;
+  };
+}
+function auroraPaint(cols, yTop, yBot) {
+  return (ctx, env, t) => {
+    const camX = 0;
     const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
     for (let b = 0; b < cols.length; b++) {
       const y0 = env.gy * yTop + b * 30, y1 = env.gy * yBot;
@@ -439,10 +481,21 @@ function liveBirds(n, col, yFrac) {
   };
 }
 function liveVignette(col, a) {
+  // static: painted once per size at device resolution; only the darkened border bands are blitted
+  let buf = null, key = '', sc = 1;
   return (ctx, camX, env) => {
-    const g = ctx.createRadialGradient(env.w / 2, env.h * 0.5, Math.min(env.w, env.h) * 0.35, env.w / 2, env.h * 0.5, Math.max(env.w, env.h) * 0.75);
-    g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, a));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, env.w, env.h);
+    const s2 = renderScale(ctx), k = env.w + 'x' + env.h + '|' + s2;
+    if (key !== k) {
+      key = k; sc = s2; buf = makeCanvas(env.w * sc, env.h * sc);
+      if (buf) { const g = buf.getContext('2d'); g.scale(sc, sc);
+        const gr = g.createRadialGradient(env.w / 2, env.h * 0.5, Math.min(env.w, env.h) * 0.35, env.w / 2, env.h * 0.5, Math.max(env.w, env.h) * 0.75);
+        gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(1, rgba(col, a)); g.fillStyle = gr; g.fillRect(0, 0, env.w, env.h); }
+    }
+    if (!buf) return;
+    const r0 = Math.min(env.w, env.h) * 0.35 * 0.7, cx = env.w / 2, cy = env.h / 2;
+    const x0 = Math.max(0, Math.floor(cx - r0)), x1 = Math.min(env.w, Math.ceil(cx + r0)), y0 = Math.max(0, Math.floor(cy - r0)), y1 = Math.min(env.h, Math.ceil(cy + r0));
+    const bl = (x, y, w, h) => { if (w > 0 && h > 0) ctx.drawImage(buf, x * sc, y * sc, w * sc, h * sc, x, y, w, h); };
+    bl(0, 0, env.w, y0); bl(0, y1, env.w, env.h - y1); bl(0, y0, x0, y1 - y0); bl(x1, y0, env.w - x1, y1 - y0);
   };
 }
 
@@ -450,7 +503,7 @@ function liveVignette(col, a) {
 function groundLayer(o) {
   // o: {top, ground:[a,b], road, roadHi, edge, kind, verge, tufts}
   return {
-    p: 1, top: o.top ?? 26, draw(c, env, R, items) {
+    ground: true, p: 1, top: o.top ?? 26, draw(c, env, R, items) {
       const gy = env.gy, h = env.h;
       c.fillStyle = vgrad(c, gy - 10, h, o.ground[0], o.ground[1]);
       c.fillRect(-PAD, gy - 14, TW + PAD * 3, h - gy + 14);
@@ -1349,16 +1402,29 @@ export function drawBackdrop(ctx, id, camX = 0, w = 960, h = 540, t = 0) {
 // Each keeps a clear flat patch at the ground line in the middle of the screen for the fire and the
 // party, and warms the surroundings near the centre with firelight.
 function campGlow(col = '#ff9a48', strength = 1) {
+  // painted once per size at device resolution (radial firelight + a squashed pool on the ground),
+  // then blitted 1:1 additively each frame with a flickering alpha
+  let buf = null, key = '', sc = 1, bx = 0, by = 0, bw = 0, bh = 0;
   return (ctx, camX, env, t) => {
     const f = 0.9 + 0.06 * Math.sin(t * 7.1) + 0.04 * Math.sin(t * 13.7);
-    const cx = env.w / 2, cy = env.gy + 6, R = Math.min(env.w * 0.55, 420) * f;
-    const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = rad(ctx, cx, cy, 0, R, [[0, rgba(col, 0.34 * strength)], [0.35, rgba(col, 0.14 * strength)], [1, rgba(col, 0)]]);
-    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-    ctx.globalCompositeOperation = pc;
-    // warm pool of light on the ground
-    ctx.fillStyle = rad(ctx, cx, cy + 10, 0, 220 * f, [[0, rgba('#ffcf8a', 0.16 * strength)], [1, rgba('#ffcf8a', 0)]]);
-    ctx.save(); ctx.translate(cx, cy + 10); ctx.scale(1, 0.28); ctx.translate(-cx, -cy - 10); ctx.fillRect(cx - 240, cy - 230, 480, 480); ctx.restore();
+    const s2 = renderScale(ctx), k = env.w + 'x' + env.h + '|' + s2;
+    const cx = env.w / 2, cy = env.gy + 6, R = Math.min(env.w * 0.55, 420);
+    if (key !== k) {
+      key = k; sc = s2; bx = Math.floor(Math.max(0, cx - R)); by = Math.floor(Math.max(0, cy - R)); bw = Math.ceil(Math.min(env.w, cx + R) - bx); bh = Math.ceil(Math.min(env.h, cy + R) - by);
+      buf = makeCanvas(bw * sc, bh * sc);
+      if (buf) {
+        const g = buf.getContext('2d'); g.scale(sc, sc); g.translate(-bx, -by);
+        g.fillStyle = rad(g, cx, cy, 0, R, [[0, rgba(col, 0.34 * strength)], [0.35, rgba(col, 0.14 * strength)], [1, rgba(col, 0)]]);
+        g.fillRect(cx - R, cy - R, R * 2, R * 2);
+        g.save(); g.translate(cx, cy + 10); g.scale(1, 0.28); g.translate(-cx, -cy - 10);
+        g.fillStyle = rad(g, cx, cy + 10, 0, 220, [[0, rgba('#ffcf8a', 0.16 * strength)], [1, rgba('#ffcf8a', 0)]]); g.fillRect(cx - 240, cy - 230, 480, 480); g.restore();
+      }
+    }
+    if (!buf) return;
+    const pc = ctx.globalCompositeOperation, ga = ctx.globalAlpha;
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ga * Math.min(1, f);
+    ctx.drawImage(buf, 0, 0, bw * sc, bh * sc, bx, by, bw, bh);
+    ctx.globalCompositeOperation = pc; ctx.globalAlpha = ga;
   };
 }
 function campGround(o) { return groundLayer(Object.assign({ top: 26 }, o)); }

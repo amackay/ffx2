@@ -168,7 +168,7 @@ async function main() {
   await page.waitForFunction(() => window.__t && __t.state().mode === 'title', null, { timeout: 30000 });
   await page.waitForTimeout(2200);
   await shot('title');
-  for (let i = 0; i < 20 && await page.evaluate(() => __t.state().mode) === 'title'; i++) { await page.getByRole('button', { name: 'New Game' }).click().catch(() => {}); await page.waitForTimeout(400); }
+  for (let i = 0; i < 20 && await page.evaluate(() => __t.state().mode) === 'title'; i++) { const box = page.locator('.newgame-box .btn.primary'); if (await box.count()) await box.click().catch(() => {}); else await page.getByRole('button', { name: 'New Game' }).click().catch(() => {}); await page.waitForTimeout(400); }
   await page.evaluate(installDriver, route);
   await page.evaluate(installMoments, route);
   await page.evaluate(() => { __t.setTravel(4); __t.setSpeed(3); });

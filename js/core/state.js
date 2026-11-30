@@ -17,7 +17,7 @@ function freshState() {
 export const G = freshState();
 
 const SETTINGS_KEY = 'sbn.settings.v1';
-export const settings = { textSpeed: 1, battleSpeed: 1, music: 0.7, sfx: 0.8, auto: false, skipRead: false };
+export const settings = { textSpeed: 1, battleSpeed: 1, music: 0.7, sfx: 0.8, auto: false, skipRead: false, difficulty: 'standard' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) { /* ignore */ }
 export function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* ignore */ } }
 

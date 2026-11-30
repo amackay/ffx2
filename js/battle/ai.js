@@ -50,8 +50,9 @@ export function chooseEnemyAction(b, u) {
     }
     case 'choirkite': {
       if (b.has(u, 'grounded')) return act(b, u, 'e_claw');
-      const k = n % 3;
-      return act(b, u, k === 1 ? 'b_gust' : 'b_dive');
+      if (b.has(u, 'windup')) return act(b, u, 'b_stoop');
+      const k = n % 4;
+      return act(b, u, k === 1 ? 'b_climb' : k === 3 ? 'b_gust' : 'b_dive');
     }
     case 'nameless': {
       const k = n % 4;
@@ -64,6 +65,8 @@ export function chooseEnemyAction(b, u) {
       if ((n === 1 || n % 9 === 1) && censers === 0) return act(b, u, 'b_summon', { say });
       if (u.hp < u.mhp * 0.6 && !u.mem.healedRecently && n % 3 === 0) { u.mem.healedRecently = 3; return act(b, u, 'b_benediction', { say }); }
       if (u.mem.healedRecently) u.mem.healedRecently--;
+      if (b.has(u, 'windup')) return act(b, u, 'b_mercy', { say });
+      if (n % 5 === 3) return act(b, u, 'b_lift', { say });
       const k = n % 3;
       return act(b, u, k === 0 ? 'b_sermon' : k === 1 ? 'b_censure' : 'b_litany', { say });
     }
@@ -78,7 +81,8 @@ export function chooseEnemyAction(b, u) {
         u.mem.markAt = n;
         return { type: 'skill', skill: 'b_unname', target: t, say: h ? `The Ringer turns its bell toward ${h.name}. It is forgetting him. Cleanse the mark, or have Hal Stand Before him — before it tolls again.` : null };
       }
-      if (p2) return act(b, u, k === 0 ? 'b_unmake' : k === 2 ? 'b_greytoll' : 'b_silence');
+      if (b.has(u, 'windup')) return act(b, u, 'b_unmake');
+      if (p2) return act(b, u, k === 0 ? 'b_gather' : k === 2 ? 'b_greytoll' : 'b_silence');
       return act(b, u, k === 0 ? 'b_silence' : k === 3 ? 'b_greytoll' : 'b_silence');
     }
   }
@@ -293,4 +297,38 @@ export function chooseManualAction(b, u) {
   if (L.res && L.res.usable) return { type: 'res', target: (foes[0] || {}).uid || 'all' };
   if (b.rng() < 0.25) return { type: 'attack', target: foes[Math.floor(b.rng() * foes.length)]?.uid };
   return bestOffense(b, u).action;
+}
+
+// A naive player: plain Attack on the first foe, a Tonic when someone is very low, nothing else.
+export function chooseNaiveAction(b, u) {
+  u = u || b.current();
+  const H = b.activeHeroes().filter(h => b.unitAlive(h));
+  const low = H.slice().sort((a, c) => a.hp / a.mhp - c.hp / c.mhp)[0];
+  if (low && low.hp < low.mhp * 0.3 && (b.inv.tonic || 0) > 0) return { type: 'item', item: 'tonic', target: low.uid };
+  const D = b.activeHeroes().filter(h => !b.unitAlive(h)); const r = b.reserves().find(x => b.unitAlive(x));
+  if (D.length && r) return { type: 'swap', out: D[0].uid, in: r.uid };
+  const f = b.livingFoes()[0];
+  return { type: 'attack', target: f?.uid };
+}
+
+// A casual player: uses his men's skills at random (no matchup reasoning), heals when someone is low,
+// never guards a telegraph, never swaps for a matchup.
+export function chooseCasualAction(b, u) {
+  u = u || b.current();
+  const L = b.legalActions(u);
+  const H = b.activeHeroes().filter(h => b.unitAlive(h)), D = b.activeHeroes().filter(h => !b.unitAlive(h));
+  const low = H.slice().sort((a, c) => a.hp / a.mhp - c.hp / c.mhp)[0];
+  const r = b.reserves().find(x => b.unitAlive(x));
+  if (D.length && r) return { type: 'swap', out: D[0].uid, in: r.uid };
+  if (D.length && L.skills.find(s => s.id === 'raise' && s.usable)) return { type: 'skill', skill: 'raise', target: D[0].uid };
+  if (low && low.hp < low.mhp * 0.35) {
+    for (const h of ['hymn', 'psalm', 'mend']) if (L.skills.find(s => s.id === h && s.usable)) return { type: 'skill', skill: h, target: SKILLS[h].target === 'allies' ? 'all' : low.uid };
+    if ((b.inv.tonic || 0) > 0) return { type: 'item', item: 'tonic', target: low.uid };
+  }
+  if (L.res && L.res.usable) return { type: 'res', target: (b.livingFoes()[0] || {}).uid };
+  const foes = b.livingFoes(); const f = foes[Math.floor(b.rng() * foes.length)];
+  const dmg = L.skills.filter(s => s.usable && ['phys', 'mag'].includes(SKILLS[s.id].kind) && !SKILLS[s.id].finale);
+  if (dmg.length && b.rng() < 0.5) { const s = dmg[Math.floor(b.rng() * dmg.length)]; return { type: 'skill', skill: s.id, target: SKILLS[s.id].target === 'foes' ? 'all' : f?.uid }; }
+  const open = L.skills.find(s => s.id === 'peal_open' && s.usable); if (open && b.rng() < 0.5) return { type: 'skill', skill: 'peal_open', target: 'all' };
+  return { type: 'attack', target: f?.uid };
 }

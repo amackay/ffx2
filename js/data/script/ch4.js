@@ -92,6 +92,7 @@ export default {
     { nar: 'Halfway across the grey country there is a farmhouse with no roof. Somebody has laid the table.' },
     { nar: 'Four bowls. Four spoons, set straight. A loaf of something grey that was bread once. Three chairs pushed in tidy. The fourth pulled out, waiting.' },
     { nar: 'A tall man stands behind the empty chair with his hands on its back.' },
+    { pose: { edric: 'idle' } },
     { nar: 'He wears what\'s left of Toll vestments: the white gone grey, the bell-cord at his waist rotted to a thread. His face is there and not there, like a coin worn smooth.' },
     { nar: 'Lucan\'s bow is up before anyone else has moved. Hal plants himself in front of you. Nobody hears any of it.' },
     { nar: 'The Hollow doesn\'t look at you. It picks up a spoon from the table and turns it over in its long fingers, slowly, round and round, as though rolling dough.' },
@@ -122,6 +123,7 @@ export default {
     { nar: 'The Hollow sets the spoon down beside the empty chair, square to the bowl, exactly so. Then it turns and walks north, unhurried, toward the shrine.' },
     { nar: 'It doesn\'t sit. It doesn\'t know the chair is its own.' },
     { nar: 'You think: that\'s what nobody looks like.' },
+    { bg: 'farmhouse' },
     { nar: 'Hal watches it go. Then he sits down, all at once, on the grey ground, like a house deciding.' },
     { choice: [
       { t: 'Go to him, and hold on.', aff: { hal: 2 }, route: 'hal', go: 'hold' },

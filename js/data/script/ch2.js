@@ -224,6 +224,7 @@ export default {
     { set: { dace_forgot: true } },
     { nar: 'Out on the black river, a barge-lamp slows, and drifts, and waits a long time in the dark before it finds the landing.' },
     { nar: 'The others walk on. Hal waits on the canal side of you, between you and the water.' },
+    { bg: 'lanthorn' },
     { say: 'hal', e: 'neutral', t: 'Are you afraid?' },
     { choice: [
       { t: '“Yes.”', aff: { hal: 1 }, route: 'hal', go: 'yes' },

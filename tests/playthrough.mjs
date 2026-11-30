@@ -170,7 +170,10 @@ async function main() {
     await page.waitForFunction(() => window.__t && window.__t.state().mode === 'title', null, { timeout: 30000 });
     await page.evaluate(() => { window.__t.setAuto(true); window.__t.setSpeed(3); });
     for (let i = 0; i < 20; i++) { // the title ignores input for ~350 ms after appearing
-      await page.waitForTimeout(450); await page.click('text=New Game').catch(() => {});
+      await page.waitForTimeout(450);
+      // the first New Game asks for a difficulty (Standard preselected): press Begin
+      if (await page.locator('.newgame-box .btn.primary').count()) await page.click('.newgame-box .btn.primary').catch(() => {});
+      else await page.click('text=New Game').catch(() => {});
       if (await page.evaluate(() => window.__t.state().mode !== 'title')) break;
     }
     await page.evaluate(installDriver, route);

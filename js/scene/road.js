@@ -9,7 +9,7 @@ import { held, pushHandler } from '../core/input.js';
 import { el, html, layer, button, fade, toast, bellIcon, sleep, guardLayer, navHandler } from '../ui/dom.js';
 import { runScene, giveItems } from '../core/script.js';
 import { runBattle } from './battle.js';
-import { openMenu, openSaveMenu, anyBuyable, autoSpendAll } from '../ui/menu.js';
+import { openMenu, openSaveMenu, anyBuyable, anyUpgrade, autoSpendAll } from '../ui/menu.js';
 import { openShop } from '../ui/shop.js';
 
 const SPEED = 290;          // logical px / s (walking); running is RUN x this
@@ -61,7 +61,7 @@ export function runRoad(areaId, startX) {
     syncFollowers();
     let camX = clamp(P.x - view.W * 0.42, 0, Math.max(0, len - view.W));
     let target = null;      // {x, obj}
-    let busy = false, ended = false, near = null, padDir = 0;
+    let busy = false, ended = false, near = null, padDir = 0, edgeFired = false;
     S.mode = 'road'; S.bg = null;
 
     audio.music(area.music || null);
@@ -95,8 +95,9 @@ export function runRoad(areaId, startX) {
     const coinEl = place.querySelector('.hud-coin');
     const refreshHud = () => {
       coinEl.innerHTML = `<span class="coin-dot"></span>${G.coin || 0}`;
-      const b = anyBuyable(); menuBtn.classList.toggle('badge', b);
-      menuBtn.title = b ? 'Menu — chimes to spend in the Carillon' : 'Menu';
+      const b = anyBuyable(), u = anyUpgrade(); menuBtn.classList.toggle('badge', b || u);
+      menuBtn.dataset.badge = b ? '♪' : '▲';
+      menuBtn.title = b ? 'Menu — chimes to spend in the Carillon' : u ? 'Menu — better gear to put on (Party)' : 'Menu';
     };
     refreshHud();
 
@@ -148,7 +149,9 @@ export function runRoad(areaId, startX) {
       let best = null, bd = NEAR;
       for (const o of objs) {
         if (!isInteractive(o)) continue;
-        const d = Math.abs(o.x - P.x);
+        let d = Math.abs(o.x - P.x);
+        // no dead zone between an end-of-road exit and the edge of the world
+        if (o.type === 'exit' && (o.back ? P.x <= o.x : P.x >= o.x)) d = 0;
         if (d < bd) { bd = d; best = o; }
       }
       return best;
@@ -279,6 +282,13 @@ export function runRoad(areaId, startX) {
         P.t += dt;
         if (Math.floor(P.t * 3.2) !== Math.floor((P.t - dt) * 3.2)) audio.sfx('step');
       } else P.walking = false;
+      // walking into either end of the road takes its exit (once per push)
+      const atEdge = (dir > 0 && P.x >= len - 41) || (dir < 0 && P.x <= 41);
+      if (atEdge && !edgeFired && (held.left || held.right || padDir)) {
+        const ex = objs.filter(o => o.type === 'exit' && !hidden(o) && (dir > 0 ? !o.back && o.x >= P.x - 200 : o.back)).sort((a, b) => dir > 0 ? b.x - a.x : a.x - b.x)[0];
+        if (ex) { edgeFired = true; interact(ex); return; }
+      }
+      if (!dir) edgeFired = false;
       // triggers
       for (const o of objs) if (o.type === 'trigger' && !(o.once !== false && flag(trigKey(o))) && px < o.x && P.x >= o.x) {
         if (o.once !== false) setFlag(trigKey(o), true);

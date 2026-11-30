@@ -24,7 +24,18 @@ let closeMode = null;     // {close:true|false}; null = default (intimate scenes
 let intimate = 0;         // >0 while inside a two-hander (campN_<man>, night_*, eve_*)
 export function resetCast() { cast = []; speakerKey = null; orrinOn = true; }
 export function onBg() { resetCast(); poses = {}; closeMode = null; }
-export function setPoses(obj) { for (const [k, v] of Object.entries(obj || {})) { if (v == null) delete poses[k]; else poses[k] = String(v); } }
+// {pose:{who:'sit'}}: sets a pose (and brings that figure on stage if he isn't there yet); null resets to idle
+export function setPoses(obj) {
+  for (const [k, v] of Object.entries(obj || {})) {
+    if (v == null) { delete poses[k]; continue; }
+    poses[k] = String(v);
+    if (k !== 'orrin' && !cast.some(m => m.key === k || m.look === k)) { cast.push({ key: k, look: k, born: performance.now() }); if (cast.length > 4) cast.shift(); }
+  }
+}
+// party members who speak in the coming shot stand on stage from its first line
+export function preStage(ids) {
+  for (const id of ids) if (id !== 'orrin' && !cast.some(m => m.key === id) && cast.length < 4) cast.push({ key: id, look: id, born: performance.now() });
+}
 export function setClose(v) { closeMode = v == null ? null : !!v; }
 export function enterIntimate() { intimate++; }
 export function leaveIntimate() { intimate = Math.max(0, intimate - 1); }

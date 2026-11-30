@@ -5,7 +5,7 @@
 // a full rest at each chapter's camp (before its third fight), bosses start whole (engine rule),
 // inventory = start tonics + the chests in js/data/areas.js (tonics only).
 import { battleFromGame, makeRng, settleBattle } from '../js/battle/engine.js';
-import { chooseEnemyAction, chooseAutoAction, chooseManualAction } from '../js/battle/ai.js';
+import { chooseEnemyAction, chooseAutoAction, chooseManualAction, chooseNaiveAction, chooseCasualAction } from '../js/battle/ai.js';
 import { initChar, joinLevel, grantXp, grantChimes, computeStats, learnSkill, fullHeal } from '../js/data/chars.js';
 import { autoSpend } from '../js/data/carillon.js';
 import { ENCOUNTERS, BATTLE_ORDER } from '../js/data/encounters.js';
@@ -13,7 +13,11 @@ import { ENCOUNTERS, BATTLE_ORDER } from '../js/data/encounters.js';
 const SEEDS = +(process.argv.find(a => /^\d+$/.test(a)) || 50);
 const VERBOSE = process.argv.includes('--verbose');
 const NOSPEND = process.argv.includes('--nospend');
-const POLICY = process.argv.includes('--manual') ? chooseManualAction : chooseAutoAction; // --manual: competent human // models a player who never opens the Carillon
+const arg = k => (process.argv.find(a => a.startsWith(`--${k}=`)) || '').split('=')[1];
+const POLICIES = { auto: chooseAutoAction, manual: chooseManualAction, casual: chooseCasualAction, naive: chooseNaiveAction };
+// --policy=auto|manual|naive (--manual is shorthand), --difficulty=gentle|standard|stern, --table for the full matrix
+let POLICY = POLICIES[arg('policy') || (process.argv.includes('--manual') ? 'manual' : 'auto')];
+let DIFF = arg('difficulty') || 'standard'; // models a player who never opens the Carillon
 const JOINS = { 1: 'jas', 2: 'ilyas', 3: 'lucan' };
 const PEALS = { boss_fenwarden: 'peal_ember', boss_index: 'peal_rime', boss_choirkite: 'peal_gale', boss_nameless: 'peal_true', boss_ossian: 'peal_open' };
 const CHESTS = { 1: { tonic: 3 }, 2: { tonic: 3 }, 3: { tonic: 2 }, 4: { tonic: 2 }, 5: { tonic: 3 } };
@@ -54,7 +58,7 @@ export function runCampaign(seed, { route = null, log = null } = {}) {
     let tries = 0, f;
     const snap = JSON.stringify(G);
     for (;;) {
-      f = simFight(G, encId, (seed * 1009 + tries * 7919 + encId.length * 31) >>> 0, POLICY);
+      f = simFight(G, encId, (seed * 1009 + tries * 7919 + encId.length * 31) >>> 0, POLICY, { difficulty: DIFF });
       tries++;
       if (f.result === 'win' || tries >= 5) break;
       Object.assign(G, JSON.parse(snap));
@@ -68,7 +72,16 @@ export function runCampaign(seed, { route = null, log = null } = {}) {
   return { rows, G };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--table')) {
+  const bosses = BATTLE_ORDER.filter(id => ENCOUNTERS[id].boss);
+  console.log(`First-try boss win % (${SEEDS} seeds, bells auto-bought${NOSPEND ? ' — NO bells' : ''})`);
+  console.log('policy  difficulty  ' + bosses.map(b => b.replace('boss_', '').slice(0, 9).padStart(10)).join(''));
+  for (const pol of ['naive', 'casual', 'manual', 'auto']) for (const d of ['gentle', 'standard', 'stern']) {
+    POLICY = POLICIES[pol]; DIFF = d; const w = {};
+    for (let sd = 1; sd <= SEEDS; sd++) for (const r of runCampaign(sd, { route: ROUTES[sd % ROUTES.length] }).rows) if (r.boss) w[r.encId] = (w[r.encId] || 0) + (r.firstWin ? 1 : 0);
+    console.log(`${pol.padEnd(8)}${d.padEnd(12)}` + bosses.map(b => (Math.round(100 * w[b] / SEEDS) + '%').padStart(10)).join(''));
+  }
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   const agg = {};
   for (let s = 1; s <= SEEDS; s++) {
     const route = ROUTES[s % ROUTES.length];

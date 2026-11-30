@@ -574,3 +574,33 @@ body.compact .node-detail { position: sticky !important; top: -18px; z-index: 4;
 body.portrait .choice-layer { align-items: flex-end; }
 body.portrait .choices { margin-bottom: 22px; }
 .title-foot { left: 16px; right: 16px; text-align: center; line-height: 1.4; }
+
+/* choices: each man's heart in his own colour; locked route options greyed with a note */
+.btn.choice.route { border-color: color-mix(in srgb, var(--man, var(--rose)) 60%, transparent); }
+.btn.choice.route.sel, .btn.choice.route:hover { border-color: var(--man, var(--rose)); box-shadow: 0 0 18px color-mix(in srgb, var(--man, var(--rose)) 30%, transparent); }
+.btn.choice.locked { opacity: .5; cursor: not-allowed; border-style: dashed; }
+.btn.choice.locked .heart { opacity: .5; filter: grayscale(.6) !important; }
+.lock-note { display: block; font-size: 14px; font-style: italic; color: var(--muted); margin-top: 2px; }
+body.compact .lock-note { font-size: var(--fmin2); }
+
+.btn.badge[data-badge]::after { content: attr(data-badge); }
+
+/* title: room for five buttons above the footer at every size */
+.title-layer { padding: 16px 0 50px; box-sizing: border-box; }
+.title-layer.many { gap: 16px; }
+.title-layer.many .logo-t { font-size: 60px; }
+.title-layer.many .logo-bells { font-size: 18px; margin-bottom: 4px; }
+.title-layer.many .logo-sub { margin-top: 8px; }
+.title-layer.many .end-pips { margin-top: 10px; }
+.title-layer.many .btn.tbtn { min-height: max(var(--tap), 46px); padding: 6px 18px; font-size: 19px; }
+.title-layer.many .title-menu { gap: 8px; }
+body.portrait .title-layer.many .logo-t { font-size: 56px; }
+body.short .title-layer.many { gap: 10px; padding-bottom: 40px; }
+body.short .title-layer.many .logo-t { font-size: 46px; }
+body.short .title-layer.many .logo-bells { display: none; }
+body.short .title-layer.many .title-menu { display: grid; grid-template-columns: 1fr 1fr; width: min(660px, 92%); }
+
+.set-desc { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+body.compact .set-desc { font-size: var(--fmin2); }
+.diff-pick { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 2px 0 12px; }
+.diff-desc { font-style: italic; }
