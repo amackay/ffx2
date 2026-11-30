@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = process.env.SBN_ROOT ? path.resolve(process.env.SBN_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const route = process.argv[2] || 'none';
 const HEADED = process.argv.includes('--headed');
 const QUIET = process.argv.includes('--quiet');
@@ -164,7 +164,10 @@ async function main() {
     await page.goto(`http://127.0.0.1:${port}/?fast=1`);
     await page.waitForFunction(() => window.__t && window.__t.state().mode === 'title', null, { timeout: 30000 });
     await page.evaluate(() => { window.__t.setAuto(true); window.__t.setSpeed(3); });
-    await page.click('text=New Game');
+    for (let i = 0; i < 20; i++) { // the title ignores input for ~350 ms after appearing
+      await page.waitForTimeout(450); await page.click('text=New Game').catch(() => {});
+      if (await page.evaluate(() => window.__t.state().mode !== 'title')) break;
+    }
     await page.evaluate(installDriver, route);
     let res;
     for (;;) {

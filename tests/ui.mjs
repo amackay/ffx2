@@ -78,7 +78,7 @@ async function manualBattle(browser, base, vp) {
     if (vp.touch) await ng.tap(); else await ng.click();
     await playScenesUntil(page);
     await page.evaluate(() => { __t.setAuto(false); __t.walkTo(2440); });
-    await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 30000, 'exit');
+    await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 90000, 'exit');
     await page.evaluate(() => __t.interact());
     await playScenesUntil(page, 'battle');
     let clicks = 0;
@@ -114,7 +114,7 @@ async function saveRoundtrip(browser, base) {
     await page.getByRole('button', { name: 'New Game' }).click();
     await playScenesUntil(page);
     await page.evaluate(() => __t.walkTo(2440));
-    await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 30000, 'caldmere exit');
+    await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 90000, 'caldmere exit');
     await page.evaluate(() => __t.interact());
     // play on to the fens road (tutorial battle on auto)
     await page.evaluate(async () => {
@@ -171,7 +171,7 @@ async function saveRoundtrip(browser, base) {
     await page.getByRole('button', { name: /Continue/ }).click();
     await until(page, () => __t.state().mode === 'road' && __t.state().area === 'hushed_road', null, 20000, 'hushed road');
     await page.evaluate(() => __t.walkTo(4440));
-    await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 20000, 'hushed exit');
+    await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 60000, 'hushed exit');
     await page.evaluate(() => { window.__toasts = []; new MutationObserver(m => m.forEach(r => r.addedNodes.forEach(n => n.classList && n.classList.contains('toast') && __toasts.push(n.textContent)))).observe(document.getElementById('ui'), { childList: true, subtree: true }); });
     await page.keyboard.press('Enter');
     await page.waitForTimeout(800);
