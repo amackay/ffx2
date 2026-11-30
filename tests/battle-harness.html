@@ -56,6 +56,7 @@ function fakeG(encId) {
   const G = { party: (qs.get('party') || ch.party.join(',')).split(','), chars: {}, inv: { tonic: 4, draught: 2, balm: 2, bellsalt: 1, smokepot: 1 }, coin: 0, seen: {}, route: qs.get('route') || null, seedN: +(qs.get('seed') || 7) };
   for (const id of G.party) { const lv = +(qs.get('lv') || (typeof ch.lv === 'object' ? ch.lv[id] : ch.lv) || 1); G.chars[id] = initChar(id, lv); }
   autoSpend(G);
+  if (qs.get('res')) for (const id of G.party) G.chars[id].res = +qs.get('res');
   if (ENCOUNTERS[encId].chapter >= 5 && encId === 'boss_firstringer') G.chars.orrin.learned = ['peal_ember', 'peal_rime', 'peal_gale', 'peal_true', 'peal_open'];
   return G;
 }

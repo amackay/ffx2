@@ -342,7 +342,14 @@ export async function runBattle(encId, ctx = {}) {
           if (phys) v.dx = u.side === 'hero' ? 34 : -34;
           if (e.kind !== 'guard') banner(e.name, e.res || e.duet ? 'res' : u.side === 'foe' ? 'foe' : 'act', 1000);
           logLine(`<b class="${u.side}">${esc(u.name)}</b> ${e.kind === 'guard' ? 'guards' : '— ' + esc(e.name)}${e.targets.length === 1 && e.targets[0] !== u.uid ? ' → ' + esc(b.unit(e.targets[0])?.name || '') : ''}`);
-          if (e.res || e.duet) { flashT = 0.35; sfx('resonance'); await wait(450); }
+          if (e.res || e.duet) {
+            flashT = 0.35; sfx('resonance');
+            const who = e.duet ? ['orrin', b.route] : [u.id];
+            const ci = el('div', 'bt-cutin' + (e.duet ? ' duet' : ''), `<div class="bt-ciband">${who.map(id => `<img src="${portrait(id, 128)}" alt="">`).join('')}<div class="bt-cit"><small>${e.duet ? 'Duet' : 'Resonance'}</small>${esc(e.name.replace(/^Duet: /, ''))}</div></div>`);
+            ci.style.animationDuration = Math.max(0.3, 1.5 / speedK()) + 's';
+            root.append(ci); setTimeout(() => ci.remove(), Math.max(300, 1500 / speedK()));
+            await wait(e.duet ? 1300 : 1000);
+          }
           sfx(e.kind === 'guard' ? 'buff' : e.sfx);
           if (e.kind !== 'guard' && e.kind !== 'phys') {
             for (const tid of e.targets) { const t = b.unit(tid); if (!t) continue; const p = center(t); try { A.spawnFx(e.fx || ELEM_FX[e.elem] || 'sparkle', p.x, p.y, { elem: e.elem }); } catch (er) { /* */ } }
