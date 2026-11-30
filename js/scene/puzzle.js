@@ -2,7 +2,7 @@
 import { S } from '../core/game.js';
 import { G } from '../core/state.js';
 import { A, audio } from '../core/deps.js';
-import { view, FAST, TS } from '../core/view.js';
+import { view, FAST, TS, TOUCH } from '../core/view.js';
 import { el, layer, button, sleep, bellIcon } from '../ui/dom.js';
 import { pushHandler } from '../core/input.js';
 
@@ -127,7 +127,7 @@ export function runPuzzle(id) {
       for (const n of st.phrase) { if (my !== token || st.phase === 'done') return; ring(n); await sleep(FAST ? 60 : 640); }
       if (my !== token || st.phase === 'done') return;
       st.phase = 'input';
-      msg.textContent = 'Now you. Ring it back (tap the bells, or keys 1–7).';
+      msg.textContent = TOUCH ? 'Now you. Tap the bells to ring it back.' : 'Now you. Ring it back: click the bells, or keys 1–7.';
     }
     async function press(i) {
       if (st.phase !== 'input') return;

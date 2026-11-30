@@ -1,9 +1,9 @@
 // Seven Bells North — boot, main loop, scene manager.
-import { layout, view, ctx, ui, resetTransform, FAST } from './core/view.js';
+import { layout, view, ctx, ui, resetTransform, FAST, TOUCH } from './core/view.js';
 import { S, Jump } from './core/game.js';
 import { G, settings, newGame, load, setAreaNamer, saveSettings, autosave } from './core/state.js';
 import { loadArt, loadAudio, loadData, audio, A } from './core/deps.js';
-import { onFirstGesture, clearHandlers } from './core/input.js';
+import { onFirstGesture, onEveryGesture, clearHandlers } from './core/input.js';
 import { ready as scriptsReady, loadedFiles } from './data/script/index.js';
 import { runScene } from './core/script.js';
 import { runRoad, areaName } from './scene/road.js';
@@ -17,17 +17,22 @@ import { anyBuyable } from './ui/menu.js';
 layout();
 
 // ---------- main loop ----------
+// A throwing update/draw is logged once (per function) and the loop keeps going.
+const failedFns = new WeakSet();
+function logOnce(fn, tag, e) { if (fn && !failedFns.has(fn)) { failedFns.add(fn); console.error(tag, e); } }
 let last = performance.now(), frameN = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   S.t += dt;
   if (document.body.dataset.mode !== S.mode) document.body.dataset.mode = S.mode;
   if (S.mode !== 'title' && S.mode !== 'credits' && S.mode !== 'boot') G.playMs = (G.playMs || 0) + dt * 1000;
-  try { if (S.update) S.update(dt); } catch (e) { console.error(e); S.update = null; }
-  // ?fast=1 (tests): paint every 3rd frame only; logic still runs every frame
-  if (S.mode !== 'battle' && S.draw && (!FAST || (++frameN % 3 === 0))) {
+  try { if (S.update) S.update(dt); } catch (e) { logOnce(S.update, '[update]', e); }
+  // ?fast=1 (tests): paint every 3rd frame; phones: half rate while the road is idle. Logic runs every frame.
+  frameN++;
+  const paint = FAST ? frameN % 3 === 0 : !(TOUCH && S.mode === 'road' && S.roadIdle && frameN % 2);
+  if (S.mode !== 'battle' && S.draw && paint) {
     resetTransform();
-    try { S.draw(ctx, view.W, view.H, S.t, dt); } catch (e) { console.error('[draw]', e); S.draw = null; }
+    try { S.draw(ctx, view.W, view.H, S.t, dt); } catch (e) { logOnce(S.draw, '[draw]', e); }
   }
   requestAnimationFrame(frame);
 }
@@ -73,6 +78,8 @@ async function main() {
   setAreaNamer(areaName);
   audio.setVolumes({ music: settings.music, sfx: settings.sfx });
   onFirstGesture(() => { audio.init(); audio.setVolumes({ music: settings.music, sfx: settings.sfx }); });
+  // iOS suspends/locks the AudioContext; init() is idempotent and resumes it if not running
+  onEveryGesture(() => audio.init());
   document.getElementById('game').classList.add('ready');
   for (;;) {
     resetUI();
@@ -101,7 +108,7 @@ window.__t = {
   get ended() { return S.ended; },
   state() {
     const o = { mode: S.mode, scene: S.sceneId, area: G.area, chapter: G.chapter, route: G.route, aff: { ...G.aff },
-      party: G.party.slice(), gameover: S.gameover, ended: S.ended, menu: S.menuOpen };
+      party: G.party.slice(), gameover: S.gameover, battleError: !!S.battleError, ended: S.ended, menu: S.menuOpen };
     if (S.dialogue) o.dialogue = { ...S.dialogue };
     if (S.choices) o.choices = S.choices;
     if (S.advanceFn) o.canAdvance = true;
@@ -118,7 +125,13 @@ window.__t = {
   battle() {
     const m = battleModule();
     let extra = null;
-    try { if (m && typeof m.summary === 'function') extra = m.summary(); else if (m && typeof m.battleSummary === 'function') extra = m.battleSummary(); } catch (e) { /* */ }
+    try {
+      if (m && typeof m.summary === 'function') extra = m.summary();
+      else if (S.mode === 'battle' && window.__battle && typeof window.__battle.summary === 'function') {
+        const x = window.__battle.summary();
+        extra = { turn: x.turn, over: x.over, current: x.current, hp: (x.units || []).map(u => u.hp).join(',') };
+      }
+    } catch (e) { /* */ }
     return { ...(S.battleSummary || {}), ...(extra || {}) };
   },
   setSpeed(n) { settings.battleSpeed = n; saveSettings(); },

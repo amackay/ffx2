@@ -86,3 +86,35 @@ export function bellIcon(filled = true, cls = '') {
   return s;
 }
 export const HEART = '<svg class="heart" viewBox="0 0 24 24" aria-label="route"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8.1 3 4.5 6.6 4.5c2.2 0 3.6 1.2 5.4 3.2 1.8-2 3.2-3.2 5.4-3.2 3.6 0 5.7 3.6 4.2 7.1C19.5 16.4 12 21 12 21z"/></svg>';
+
+// Ghost-tap guard for newly shown choices / cards / modals: input is ignored for GUARD_MS after the
+// element appears, and a pointer click only counts if its pointerdown also happened after that.
+// Keyboard/programmatic clicks (detail 0) only need the time check. Returns ready() for key handlers.
+export const GUARD_MS = 350;
+export function guardLayer(el, ms = GUARD_MS) {
+  const shown = performance.now();
+  const ready = () => performance.now() - shown >= ms;
+  let downOk = false;
+  el.addEventListener('pointerdown', e => {
+    downOk = ready();
+    if (!downOk) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  el.addEventListener('click', e => {
+    const ok = ready() && (e.detail === 0 || downOk);
+    if (!ok) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  return ready;
+}
+
+// Arrow-key focus navigation among the buttons of a modal. Returns an input-action handler.
+export function navHandler(root, ready = () => true) {
+  return (a) => {
+    const btns = [...root.querySelectorAll('button:not(:disabled)')].filter(b => b.offsetParent !== null);
+    if (!btns.length) return false;
+    let i = btns.indexOf(document.activeElement);
+    if (a === 'down' || a === 'right') { btns[(i + 1 + btns.length) % btns.length].focus(); return true; }
+    if (a === 'up' || a === 'left') { btns[(i - 1 + btns.length * 2) % btns.length].focus(); return true; }
+    if (a === 'confirm') { if (ready() && i >= 0) btns[i].click(); return true; }
+    return false;
+  };
+}

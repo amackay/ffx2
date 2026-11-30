@@ -107,7 +107,7 @@ export const SKILLS = {
   b_forget: { name: 'Forget', mp: 0, rank: 3, target: 'foes', kind: 'util', forget: true, fx: 'hush', sfx: 'hush' },
   b_greyhand: { name: 'Grey Hand', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 1.3, status: [{ id: 'hushed', turns: 2, chance: 0.35 }], fx: 'hush', sfx: 'hush' },
   b_echo: { name: 'Toll\'s Echo', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.9, fx: 'tone', sfx: 'bell' },
-  b_benediction: { name: 'Benediction', mp: 0, rank: 3, target: 'self', kind: 'heal', power: 1.6, status: [{ id: 'ward', turns: 2, self: true }], fx: 'heal', sfx: 'heal' },
+  b_benediction: { name: 'Benediction', mp: 0, rank: 3, target: 'self', kind: 'heal', power: 1.2, status: [{ id: 'ward', turns: 2, self: true }], fx: 'heal', sfx: 'heal' },
   b_summon: { name: 'Call the Vergers', mp: 0, rank: 3, target: 'none', kind: 'util', summon: 'verger', fx: 'sparkle', sfx: 'bell' },
   b_sermon: { name: 'Sermon', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 0.7, status: [{ id: 'hushed', turns: 2, chance: 0.6 }], fx: 'hush', sfx: 'hush' },
   b_censure: { name: 'Censure', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 1.35, fx: 'tone', sfx: 'tone' },

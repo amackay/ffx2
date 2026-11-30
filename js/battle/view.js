@@ -48,6 +48,7 @@ export async function runBattle(encId, ctx = {}) {
   const A = await loadArt(ctx);
   const audio = await loadAudio(ctx);
   const FAST = FASTQ || !!ctx.fast;
+  const coarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
   const canvas = ctx.canvas;
   const c2 = canvas.getContext('2d');
   const V = () => ctx.view || { W: 960, H: 540 };
@@ -62,32 +63,38 @@ export async function runBattle(encId, ctx = {}) {
   // ---------- DOM ----------
   const host = ctx.layer || ctx.ui || document.body;
   const root = el('div', 'bt-root');
+  let running = true, onKey = null, onResize = null;
+  try {
   root.innerHTML = `
     <div class="bt-top"><div class="bt-queue" aria-label="Turn order"></div>
       <div class="bt-toggles"><button class="bt-tog bt-speed" title="Battle speed"></button><button class="bt-tog bt-auto" title="Auto-battle"></button></div></div>
     <div class="bt-banner"></div>
     <div class="bt-plates"></div>
-    <div class="bt-bottom"><div class="bt-party"></div><div class="bt-cmd"></div></div>
-    <div class="bt-hints"></div>
+    <div class="bt-bottom"><div class="bt-hintbar" hidden></div><div class="bt-party"></div><div class="bt-cmd"></div></div>
     <div class="bt-tip" hidden></div>`;
   host.appendChild(root);
   const $ = s => root.querySelector(s);
-  const qEl = $('.bt-queue'), bannerEl = $('.bt-banner'), platesEl = $('.bt-plates'), partyEl = $('.bt-party'), cmdEl = $('.bt-cmd'), hintsEl = $('.bt-hints'), tipEl = $('.bt-tip');
+  const qEl = $('.bt-queue'), bannerEl = $('.bt-banner'), platesEl = $('.bt-plates'), partyEl = $('.bt-party'), cmdEl = $('.bt-cmd'), hintsEl = $('.bt-hintbar'), tipEl = $('.bt-tip');
   const speedBtn = $('.bt-speed'), autoBtn = $('.bt-auto');
   const saveSettings = () => { try { const k = 'sbn.settings.v1'; const o = JSON.parse(localStorage.getItem(k) || '{}'); Object.assign(o, { battleSpeed: settings.battleSpeed, auto: settings.auto }); localStorage.setItem(k, JSON.stringify(o)); } catch (e) { /* */ } };
-  const renderToggles = () => { speedBtn.textContent = `${settings.battleSpeed || 1}×`; autoBtn.textContent = settings.auto ? 'Auto ●' : 'Auto'; autoBtn.classList.toggle('on', !!settings.auto); };
+  const renderToggles = () => { speedBtn.textContent = `${settings.battleSpeed || 1}×`; autoBtn.innerHTML = settings.auto ? 'AUTO <b>ON</b>' : 'Auto'; autoBtn.title = settings.auto ? 'Auto-battle is on — tap to take control' : 'Turn on auto-battle'; autoBtn.classList.toggle('on', !!settings.auto); root.classList.toggle('auto', !!settings.auto); };
   speedBtn.onclick = () => { settings.battleSpeed = ((settings.battleSpeed || 1) % 3) + 1; renderToggles(); saveSettings(); sfx('cursor'); };
   autoBtn.onclick = () => { settings.auto = !settings.auto; renderToggles(); saveSettings(); sfx('confirm'); if (settings.auto && pending) pending.autoNow(); else renderIdle(); };
   renderToggles();
 
   // ---------- timing ----------
   const speedK = () => (FAST ? 20 : 1) * (settings.battleSpeed || 1);
-  const wait = ms => new Promise(r => setTimeout(r, Math.max(0, ms / speedK())));
+  let yieldN = 0;
+  // ?fast=1: no waiting at all, but yield to the event loop now and then so tests can poll window.__battle.
+  const wait = ms => {
+    if (FAST) return (++yieldN % 30 === 0) ? new Promise(r => setTimeout(r, 0)) : Promise.resolve();
+    return new Promise(r => setTimeout(r, Math.max(0, ms / speedK())));
+  };
 
   // ---------- visual state ----------
   const vis = new Proxy({}, { get(o, k) { if (!(k in o) && typeof k === 'string') { const u = b.unit(k); o[k] = { pose: 'idle', poseT: 0, dx: 0, alpha: u && (u.active || u.side === 'foe') ? 1 : 0, flash: 0, x: 0, y: 0, scale: 1, shake: 0 }; } return o[k]; } });
   for (const u of b.units) void vis[u.uid];
-  let shakeT = 0, flashT = 0, targetSel = null, hoverUid = null, t0 = performance.now(), running = true, last = t0;
+  let shakeT = 0, flashT = 0, targetSel = null, hoverUid = null, t0 = performance.now(), last = t0, frameN = 0;
   let layout = {};
 
   function computeLayout() {
@@ -126,6 +133,12 @@ export async function runBattle(encId, ctx = {}) {
   // ---------- render loop ----------
   function draw() {
     if (!running) return;
+    requestAnimationFrame(draw);
+    frameN++;
+    if (FAST && frameN % 8) return; // fast mode: paint rarely
+    try { paint(); } catch (e) { console.warn('[battle] paint', e); }
+  }
+  function paint() {
     const now = performance.now(); const dt = Math.min(0.1, (now - last) / 1000) * (FAST ? 4 : 1) * Math.min(2, settings.battleSpeed || 1); last = now;
     const t = (now - t0) / 1000;
     computeLayout();
@@ -185,7 +198,6 @@ export async function runBattle(encId, ctx = {}) {
     c2.restore();
     if (flashT > 0) { flashT -= dt; c2.fillStyle = `rgba(255,240,210,${Math.max(0, flashT) * 0.8})`; c2.fillRect(0, 0, W, H); }
     placePlates();
-    requestAnimationFrame(draw);
   }
 
   // ---------- nameplates + hit targets ----------
@@ -194,12 +206,14 @@ export async function runBattle(encId, ctx = {}) {
     if (plates[u.uid]) return plates[u.uid];
     const p = el('div', 'bt-plate ' + (u.side === 'hero' ? 'hero' : 'foe') + (u.boss ? ' boss' : ''));
     const hit = el('button', 'bt-hit'); hit.setAttribute('aria-label', u.name);
-    hit.onclick = e => { e.stopPropagation(); onUnitTap(u); };
+    hit.onclick = e => { e.stopPropagation(); if (tooSoon()) return; onUnitTap(u); };
     hit.onpointerenter = () => { hoverUid = u.uid; if (targetSel) targetSel.cursor = u.uid; };
     hit.onpointerleave = () => { if (hoverUid === u.uid) hoverUid = null; };
     platesEl.append(hit);
     if (u.side === 'foe') {
       p.innerHTML = `<div class="bt-pname"></div><div class="bt-pbar"><i></i></div><div class="bt-ptags"></div>`;
+      p.setAttribute('role', 'button'); p.tabIndex = -1;
+      p.onclick = e => { e.stopPropagation(); if (tooSoon()) return; if (targetSel && targetSel.valid.includes(u.uid)) onUnitTap(u); else showFoeTip(u, p); };
       platesEl.append(p);
     }
     plates[u.uid] = { p, hit };
@@ -247,21 +261,38 @@ export async function runBattle(encId, ctx = {}) {
   }
   root.addEventListener('click', e => {
     const tEl = e.target.closest('[data-tip]');
-    if (tEl && !targetSel) { showTip(tEl.dataset.tip, tEl); e.stopPropagation(); return; }
-    if (!e.target.closest('.bt-tip')) tipEl.hidden = true;
+    if (tEl && !targetSel && !e.target.closest('.bt-plate')) { showTip(tEl.dataset.tip, tEl); tipPinned = true; e.stopPropagation(); return; }
+    if (!e.target.closest('.bt-tip')) { tipEl.hidden = true; tipPinned = false; }
   });
-  root.addEventListener('pointerover', e => { const tEl = e.target.closest('[data-tip]'); if (tEl && e.pointerType === 'mouse') showTip(tEl.dataset.tip, tEl); });
-  root.addEventListener('pointerout', e => { const tEl = e.target.closest('[data-tip]'); if (tEl && e.pointerType === 'mouse') tipEl.hidden = true; });
+  let tipPinned = false;
+  root.addEventListener('pointerover', e => { const tEl = e.target.closest('[data-tip]'); if (tEl && e.pointerType === 'mouse' && !tipPinned) showTip(tEl.dataset.tip, tEl); });
+  root.addEventListener('pointerout', e => { const tEl = e.target.closest('[data-tip]'); if (tEl && e.pointerType === 'mouse' && !tipPinned) tipEl.hidden = true; });
+  function showFoeTip(u, anchor) {
+    const tags = b.tagsOf(u).map(tg => { const T = TAG_INFO[tg]; return `<div class="bt-tiprow"><b>${T.icon} ${T.name}</b> — ${esc(T.desc)} <i>Answer: ${CHARS[T.who].name}.</i></div>`; }).join('');
+    const weak = u.weak.length ? `<div class="bt-tiprow">Weak to <b>${u.weak.map(e => ELEM_INFO[e].icon + ' ' + ELEM_INFO[e].name).join(', ')}</b> (×1.5)</div>` : '';
+    const res = u.resist.length ? `<div class="bt-tiprow">Resists ${u.resist.map(e => ELEM_INFO[e].name).join(', ')} (×0.5)</div>` : '';
+    const st = Object.keys(u.st).filter(k => STATUS_INFO[k] && u.st[k] > 0).map(k => STATUS_INFO[k].icon + ' ' + STATUS_INFO[k].name).join(', ');
+    tipPinned = true;
+    placeTip(`<b class="bt-tipname">${esc(u.name)}</b> <span class="bt-tiphp">${u.hp}/${u.mhp}</span>${u.desc ? `<div class="bt-tipdesc">${esc(u.desc)}</div>` : ''}${tags}${weak}${res}${st ? `<div class="bt-tiprow">${st}</div>` : ''}<div class="bt-tipclose">${coarse ? 'Tap' : 'Click'} anywhere to close</div>`, anchor);
+  }
+  function placeTip(h, anchor) {
+    tipEl.innerHTML = h; tipEl.hidden = false;
+    const r = anchor.getBoundingClientRect(), rr = root.getBoundingClientRect(); const sc = rr.width / V().W || 1;
+    const tw = Math.min(320, V().W - 16);
+    tipEl.style.width = tw + 'px';
+    const x = (r.left + r.width / 2 - rr.left) / sc, y = (r.bottom - rr.top) / sc;
+    tipEl.style.left = Math.max(8, Math.min(V().W - tw - 8, x - tw / 2)) + 'px';
+    const th = tipEl.offsetHeight || 120;
+    const bottomTop = V().H - (root.querySelector('.bt-bottom').offsetHeight || 170);
+    tipEl.style.top = Math.max(layout.topH || 60, Math.min(bottomTop - th - 4, y + 6)) + 'px';
+  }
   function showTip(key, anchor) {
     const [kind, id] = key.split(':'); let h = '';
     if (kind === 'tag') { const T = TAG_INFO[id]; h = `<b>${T.icon} ${T.name}</b><br>${esc(T.desc)}<br><i>Answer: ${CHARS[T.who].name}</i>`; }
     else if (kind === 'weak') h = `<b>Weak to ${ELEM_INFO[id].name}</b><br>×1.5 damage`;
     else if (kind === 'st') { const S = STATUS_INFO[id]; h = `<b>${S.icon} ${S.name}</b><br>${esc(S.desc)}`; }
     else return;
-    tipEl.innerHTML = h; tipEl.hidden = false;
-    const r = anchor.getBoundingClientRect(), rr = root.getBoundingClientRect(); const sc = rr.width / V().W || 1;
-    const x = (r.left - rr.left) / sc, y = (r.bottom - rr.top) / sc;
-    tipEl.style.left = Math.max(8, Math.min(V().W - 248, x - 100)) + 'px'; tipEl.style.top = (y + 6) + 'px';
+    placeTip(h, anchor);
   }
 
   // ---------- party panel ----------
@@ -325,7 +356,8 @@ export async function runBattle(encId, ctx = {}) {
     }).join('');
     qEl.classList.toggle('preview', !!previewAction);
   }
-  function refreshAll() { refreshParty(); refreshPlates(); refreshQueue(); }
+  let refreshN = 0;
+  function refreshAll(force) { if (FAST && !force && (++refreshN % 20)) return; refreshParty(); refreshPlates(); refreshQueue(); }
 
   // ---------- banners / hints ----------
   let bannerTimer = null;
@@ -334,13 +366,20 @@ export async function runBattle(encId, ctx = {}) {
     clearTimeout(bannerTimer); bannerTimer = setTimeout(() => bannerEl.classList.remove('on'), Math.max(300, ms / speedK()));
   }
   G.seen = G.seen || {};
+  // First-time hints: one at a time, docked at the top of the bottom panel (never over the foes or the toggles).
+  const hintQ = []; let hintOn = null, hintTimer = null;
   function hint(key, html) {
-    if (G.seen['bhint_' + key]) return;
-    G.seen['bhint_' + key] = true;
-    const h = el('div', 'bt-hint', `<div>${html}</div><button class="bt-x" aria-label="Dismiss">✕</button>`);
-    h.querySelector('.bt-x').onclick = e => { e.stopPropagation(); h.remove(); };
-    hintsEl.append(h);
-    setTimeout(() => h.remove(), FAST ? 1500 : (settings.auto ? 5000 : 14000));
+    if (FAST || G.seen['bhint_' + key] || hintQ.some(h => h.key === key) || hintOn?.key === key) return;
+    hintQ.push({ key, html }); if (!hintOn) nextHint();
+  }
+  function nextHint() {
+    clearTimeout(hintTimer); hintOn = hintQ.shift() || null;
+    if (!hintOn) { hintsEl.hidden = true; hintsEl.innerHTML = ''; return; }
+    G.seen['bhint_' + hintOn.key] = true;
+    hintsEl.innerHTML = `<div class="bt-htext">${hintOn.html}</div><button class="bt-x" aria-label="Dismiss hint">✕</button>`;
+    hintsEl.hidden = false;
+    hintsEl.querySelector('.bt-x').onclick = e => { e.stopPropagation(); nextHint(); };
+    hintTimer = setTimeout(nextHint, settings.auto ? 6000 : 16000);
   }
 
   // ---------- event playback ----------
@@ -408,7 +447,7 @@ export async function runBattle(encId, ctx = {}) {
         }
         case 'res': { const u = b.unit(e.uid); refreshParty(); if (e.full) { sfx('resonance'); banner(`${u.name}'s Resonance is full — ${CHARS[u.id].resName}!`, 'res', 1300); hint('res', `<b>Resonance</b> — each man's ♪ gauge fills his own way. ${esc(CHARS[u.id].name)}: ${esc(CHARS[u.id].resRule)} When full, use <b>Resonance</b> in his command menu.`); await wait(300); } break; }
         case 'text': { banner(e.text, e.kind === 'telegraph' ? 'warn' : e.kind === 'boss' ? 'boss' : 'info', e.kind === 'info' ? 1100 : 2600); await wait(e.kind === 'info' ? 500 : 1500); break; }
-        case 'spawn': { const u = b.unit(e.uid); vis[u.uid] = { pose: 'idle', poseT: 0, dx: 0, alpha: 1, flash: 0, x: 0, y: 0, scale: 1, shake: 0 }; sfx('bell'); refreshAll(); await wait(300); break; }
+        case 'spawn': { const u = b.unit(e.uid); vis[u.uid].alpha = 1; sfx('bell'); refreshAll(); await wait(300); break; }
         case 'steal': { const u = b.unit(e.target); const p = center(u); const txt = e.item ? `Lifted: ${ITEMS[e.item].name}` : (e.empty ? 'Nothing to lift' : 'Missed the purse'); try { A.spawnFx('number', p.x, p.y - 40, { text: txt, color: e.item ? '#ffe07a' : '#c9d3e8', small: true }); } catch (er) { /* */ } sfx(e.item ? 'coin' : 'miss'); await wait(400); break; }
         case 'drop': break;
         case 'phase': { shakeT = 0.8; flashT = 0.6; sfx('bigbell'); await wait(600); break; }
@@ -423,7 +462,8 @@ export async function runBattle(encId, ctx = {}) {
   // ---------- player input ----------
   let pending = null; // {resolve, autoNow}
   let menuStack = [];
-  let focusIdx = 0;
+  let focusIdx = 0, panelT = 0;
+  const tooSoon = () => performance.now() - panelT < 320;
 
   function onUnitTap(u) {
     if (targetSel && targetSel.valid.includes(u.uid)) { const ts = targetSel; ts.done(ts.all ? 'all' : u.uid); return; }
@@ -442,7 +482,9 @@ export async function runBattle(encId, ctx = {}) {
   function renderIdle() {
     if (pending) return;
     cmdEl.classList.add('open');
-    cmdEl.innerHTML = `<div class="bt-chead"><b>${settings.auto ? 'Auto-battle' : 'The fight'}</b><span class="bt-crole">${settings.auto ? 'tap Auto to take the reins' : ''}</span></div><div class="bt-log">${logLines.map((l, i) => `<div class="${i === logLines.length - 1 ? 'last' : ''}">${l}</div>`).join('')}</div>`;
+    if (FAST) return;
+    cmdEl.innerHTML = `<div class="bt-chead"><b>${settings.auto ? 'Auto-battle' : 'The fight'}</b>${settings.auto ? '<button class="bt-back bt-take">Take control</button>' : ''}</div><div class="bt-log">${logLines.map((l, i) => `<div class="${i === logLines.length - 1 ? 'last' : ''}">${l}</div>`).join('')}</div>`;
+    const tk = cmdEl.querySelector('.bt-take'); if (tk) tk.onclick = e => { e.stopPropagation(); settings.auto = false; renderToggles(); saveSettings(); sfx('confirm'); renderIdle(); };
   }
   function finish(action) {
     if (!pending) return;
@@ -471,27 +513,37 @@ export async function runBattle(encId, ctx = {}) {
   }
   function lowestAlly() { const h = b.activeHeroes().filter(x => x.hp > 0).sort((a, c) => a.hp / a.mhp - c.hp / c.mhp)[0]; return h?.uid; }
 
-  // Matchup hint for a skill vs current foes
+  // Matchup lines for a skill vs the foes on the field — plain words, with the multiplier.
+  const WEAPON = { atk_hammer: 'hammer', atk_warhammer: 'war-hammer', atk_knives: 'knives', atk_staff: 'staff', atk_bow: 'arrows' };
   function matchupHint(u, sk) {
-    if (!sk || !(sk.kind === 'phys' || sk.kind === 'mag')) return sk?.hint || '';
-    const foes = b.livingFoes(); let best = null;
-    for (const f of foes) {
-      const r = b.expect(u, f, sk);
-      const good = r.notes.filter(n => ['weak', 'sure', 'pierce', 'cracked', 'downed', 'tone'].includes(n));
-      const bad = r.notes.filter(n => ['armored', 'warded', 'airborne', 'hollow', 'resist'].includes(n));
-      if (good.length) { best = { t: `${NOTE_TEXT[good[0]].replace('!', '')} — ${f.name}`, good: true }; break; }
-      if ((sk.target === 'foe') && r.hit < 1 && !best) best = { t: `${f.name} may evade`, good: false };
-      if (bad.length && !best) best = { t: `${NOTE_TEXT[bad[0]]}: weak vs ${f.name}`, good: false };
+    if (!sk || !(sk.kind === 'phys' || sk.kind === 'mag')) return sk?.hint ? `<span class="good">${esc(sk.hint)}</span>` : '';
+    const what = WEAPON[Object.keys(SKILLS).find(k => SKILLS[k] === sk)] ? `${u.name}'s ${WEAPON[Object.keys(SKILLS).find(k => SKILLS[k] === sk)]}` : sk.name;
+    const good = [], bad = [];
+    for (const f of b.livingFoes()) {
+      const r = b.expect(u, f, sk); const n = r.notes; const el = r.elem && ELEM_INFO[r.elem]?.name;
+      if (n.includes('pierce')) good.push(`Breaks ${f.name}'s armor — full damage (not ×0.35)`);
+      else if (n.includes('cracked')) good.push(`Cracks ${f.name}'s ward (×1.3)`);
+      else if (n.includes('downed')) good.push(`Brings ${f.name} down out of the air (×1.5)`);
+      else if (n.includes('tone')) good.push(`Tone bites the Hollow ${f.name} (×1.6)`);
+      else if (n.includes('sure')) good.push(`Never misses swift ${f.name}`);
+      if (n.includes('weak')) good.push(`${f.name} is weak to ${el} (×1.5)`);
+      if (n.includes('armored')) bad.push(`${what} glance${/s$/.test(what) ? '' : 's'} off ${f.name}'s armor (×0.35)`);
+      if (n.includes('warded')) bad.push(`${what} glance${/s$/.test(what) ? '' : 's'} off ${f.name}'s ward (×0.4)`);
+      if (n.includes('airborne')) bad.push(`${f.name} is airborne: blows often miss (×0.5)`);
+      if (n.includes('hollow')) bad.push(`${f.name} is Hollow: only Tones bite (×0.6)`);
+      if (n.includes('resist')) bad.push(`${f.name} resists ${el} (×0.5)`);
+      if (sk.target === 'foe' && r.hit < 1 && !n.includes('airborne')) bad.push(`${f.name} is swift: may dodge (60%)`);
     }
-    return best ? `<span class="${best.good ? 'good' : 'bad'}">${esc(best.t)}</span>` : (sk.hint ? esc(sk.hint) : '');
+    const lines = [...new Set(good)].slice(0, 2).map(t => `<span class="good">✓ ${esc(t)}</span>`).concat([...new Set(bad)].slice(0, good.length ? 1 : 2).map(t => `<span class="bad">✗ ${esc(t)}</span>`));
+    return lines.join('<br>');
   }
 
-  function pushMenu(kind, data) { menuStack.push({ kind, data }); focusIdx = 0; renderMenu(); }
+  function pushMenu(kind, data) { menuStack.push({ kind, data }); focusIdx = 0; panelT = performance.now(); renderMenu(); }
   function popMenu() {
     if (menuStack.length <= 1) return;
     const top = menuStack.pop();
     if (top.kind === 'target') { targetSel = null; previewAction = null; }
-    focusIdx = 0; sfx('cancel'); renderMenu(); refreshAll();
+    focusIdx = 0; panelT = performance.now(); sfx('cancel'); renderMenu(); refreshAll(true);
   }
 
   function renderMenu() {
@@ -505,7 +557,7 @@ export async function runBattle(encId, ctx = {}) {
     if (top.kind === 'main') {
       const resSk = L.res && SKILLS[L.res.id];
       items = [
-        { label: 'Attack', sub: '', on: () => chooseTarget(u, L.attack.target, L.attack.targets, { type: 'attack' }), hover: { type: 'attack', target: bestFoe(u, { type: 'attack' }) }, desc: esc(SKILLS[u.attack].desc) + (matchupHint(u, SKILLS[u.attack]) && matchupHint(u, SKILLS[u.attack]) !== esc(SKILLS[u.attack].hint || '') ? '<br>' + matchupHint(u, SKILLS[u.attack]) : '') },
+        { label: 'Attack', sub: '', on: () => chooseTarget(u, L.attack.target, L.attack.targets, { type: 'attack' }), hover: { type: 'attack', target: bestFoe(u, { type: 'attack' }) }, desc: esc(SKILLS[u.attack].desc) + (matchupHint(u, SKILLS[u.attack]) ? '<br>' + matchupHint(u, SKILLS[u.attack]) : '') },
         { label: 'Skills', sub: '', disabled: b.has(u, 'hushed'), on: () => pushMenu('skills'), desc: b.has(u, 'hushed') ? 'Hushed — no skills until it passes (or a cleanse).' : 'Use one of his skills.' },
         { label: 'Item', sub: '', disabled: !L.items.length, on: () => pushMenu('items'), desc: L.items.length ? 'Use something from the bag.' : 'The bag is empty.' },
         { label: 'Guard', sub: '', on: () => finish({ type: 'guard' }), hover: { type: 'guard' }, desc: 'Brace: half damage until his next turn. A quick action.' },
@@ -539,7 +591,7 @@ export async function runBattle(encId, ctx = {}) {
         { label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' }];
     } else if (top.kind === 'target') {
       const ts = targetSel;
-      head = `<div class="bt-chead"><b>Choose ${ts.all ? 'targets' : 'a target'}</b><span class="bt-crole">${layout.portrait ? 'Tap' : 'Tap or ← →'} · Esc to go back</span></div>`;
+      head = `<div class="bt-chead"><b>Choose ${ts.all ? 'targets' : 'a target'}</b><span class="bt-crole">${coarse ? 'Tap a foe or a name below' : 'Click, or ← → and Enter · Esc: back'}</span></div>`;
       if (ts.all) items = [{ label: top.data.targetType === 'foes' ? 'All foes' : 'Whole line', cls: 'glow', on: () => ts.done('all'), desc: '' }];
       else items = ts.valid.map(uid => { const t = b.unit(uid); return { label: t.name, sub: `${t.hp}/${t.mhp}`, uid, on: () => ts.done(uid), desc: '' }; });
       items.push({ label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' });
@@ -548,12 +600,12 @@ export async function runBattle(encId, ctx = {}) {
     items = items.filter(it => it.cls !== 'back');
     if (menuStack.length > 1) head = head.replace(/<\/div>$/, '<button class="bt-back" aria-label="Back">‹ Back</button></div>');
     cmdEl.innerHTML = head + `<div class="bt-clist ${listCls}"></div><div class="bt-desc"></div>`;
-    const backBtn = cmdEl.querySelector('.bt-back'); if (backBtn) backBtn.onclick = e => { e.stopPropagation(); popMenu(); };
+    const backBtn = cmdEl.querySelector('.bt-back'); if (backBtn) backBtn.onclick = e => { e.stopPropagation(); if (e.detail && tooSoon()) return; popMenu(); };
     const list = cmdEl.querySelector('.bt-clist'), descEl = cmdEl.querySelector('.bt-desc');
     const btns = items.map((it, i) => {
       const bt = el('button', 'bt-cbtn ' + (it.cls || ''), `<span>${esc(it.label)}</span>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}`);
       if (it.disabled) bt.classList.add('dis');
-      bt.onclick = e => { e.stopPropagation(); if (it.disabled) { sfx('cancel'); descEl.innerHTML = it.desc || ''; return; } it.on(); };
+      bt.onclick = e => { e.stopPropagation(); if (e.detail && tooSoon()) return; if (it.disabled) { sfx('cancel'); descEl.innerHTML = it.desc || ''; return; } it.on(); };
       const hv = () => { focusIdx = i; markFocus(); };
       bt.onpointerenter = hv; bt.onfocus = hv;
       list.append(bt); return bt;
@@ -579,7 +631,7 @@ export async function runBattle(encId, ctx = {}) {
     markFocus();
   }
 
-  function onKey(e) {
+  onKey = function (e) {
     if (!running) return;
     const k = e.key;
     const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down', Enter: 'confirm', ' ': 'confirm', z: 'confirm', Escape: 'cancel', x: 'cancel', Backspace: 'cancel' };
@@ -591,27 +643,45 @@ export async function runBattle(encId, ctx = {}) {
     if (act === 'cancel') { popMenu(); return; }
     if (act === 'confirm') { renderMenu.confirm && renderMenu.confirm(); return; }
     renderMenu.move && renderMenu.move(act);
-  }
+  };
   window.addEventListener('keydown', onKey, true);
   let resultsKey = null;
 
   function playerChoose(u) {
     return new Promise(resolve => {
       pending = { unit: u, resolve, autoNow: () => finish(chooseAutoAction(b, u)) };
-      menuStack = [{ kind: 'main' }]; focusIdx = 0; renderMenu();
+      refreshAll(true);
+      menuStack = [{ kind: 'main' }]; focusIdx = 0; panelT = performance.now(); renderMenu();
       if (b.reserves().length && b.turn > 1) hint('swap', `<b>Swapping is free.</b> Use <b>Swap</b> to bring a reserve in — if you swap out the man whose turn it is, the newcomer acts at once. Match the man to the foe.`);
     });
   }
 
+  // ---------- resize / rotation: recompute everything from the current view ----------
+  function relayout() {
+    if (!running) return;
+    try {
+      const { W } = V(); const rw = root.getBoundingClientRect().width || W; const sc = rw / W || 1;
+      root.style.setProperty('--mf', Math.max(12, Math.ceil(12.5 / sc)) + 'px'); // ≥12px effective text
+      root.classList.toggle('portrait', V().H > V().W);
+      root.classList.toggle('compact', sc < 0.95);
+      computeLayout(); placePlates(); refreshAll(true);
+      tipEl.hidden = true;
+      if (pending) renderMenu(); else renderIdle();
+    } catch (e) { console.warn('[battle] relayout', e); }
+  }
+  onResize = () => { relayout(); setTimeout(relayout, 150); setTimeout(relayout, 500); };
+  window.addEventListener('resize', onResize); window.addEventListener('orientationchange', onResize);
+
   // ---------- intro ----------
   window.__battle = { get over() { return b.over; }, summary: () => b.summary(), battle: b };
-  computeLayout(); refreshAll();
+  relayout();
   requestAnimationFrame(draw);
   await wait(200);
+  if (settings.auto && !FAST) { banner('Auto-battle is ON — tap AUTO (top right) to take control', 'info', 2200); await wait(900); }
   if (enc.intro) { banner(enc.intro, enc.boss ? 'boss' : 'info', 3200); await wait(enc.boss ? 1600 : 900); }
-  hint('queue', `<b>Turn order</b> — the strip at the top shows who acts next. Hover or pick an action to preview how it changes the order: quick actions come round sooner.`);
+  hint('queue', `<b>Turn order</b> — the strip at the top shows who acts next. ${coarse ? 'Pick' : 'Hover or pick'} an action to preview the new order: quick actions come round sooner.`);
   const tagged = b.livingFoes().find(f => f.tags.length);
-  if (tagged) { const tg = tagged.tags[0]; hint('tag_' + tg, `<b>${TAG_INFO[tg].icon} ${TAG_INFO[tg].name}</b> — ${esc(TAG_INFO[tg].desc)} Tap a tag badge for details.`); }
+  if (tagged) { const tg = tagged.tags[0]; hint('tag_' + tg, `<b>${TAG_INFO[tg].icon} ${TAG_INFO[tg].name}</b> — ${esc(TAG_INFO[tg].desc)} ${coarse ? 'Tap' : 'Click'} a foe's name for details.`); }
 
   // ---------- main loop ----------
   let guard = 0;
@@ -644,10 +714,6 @@ export async function runBattle(encId, ctx = {}) {
     banner('The Hush closes in…', 'warn', 1800); await wait(1500);
   } else { await wait(300); }
 
-  running = false;
-  window.removeEventListener('keydown', onKey, true);
-  root.remove();
-  try { A.updateFx(10); } catch (e) { /* clear fx */ }
   window.__battle = { over: result, summary: () => ({ ...b.summary(), over: result }) };
   return result;
 
@@ -670,8 +736,16 @@ export async function runBattle(encId, ctx = {}) {
       const sp = box.querySelector('.bt-rspend');
       if (sp) sp.onclick = e => { e.stopPropagation(); const n = autoSpend(G); sfx(n ? 'bell' : 'cancel'); sp.disabled = true; sp.textContent = n ? `${n} bell${n === 1 ? '' : 's'} rung` : 'Nothing to ring yet'; };
       resultsKey = done;
-      if (settings.auto || FAST) setTimeout(() => { if (resultsKey === done) done(); }, FAST ? 250 : 2600);
+      if (settings.auto || FAST) setTimeout(() => { if (resultsKey === done) done(); }, FAST ? 20 : 2600);
       setTimeout(() => box.querySelector('.bt-rgo').focus(), 50);
     });
+  }
+  } finally {
+    running = false;
+    if (onKey) window.removeEventListener('keydown', onKey, true);
+    if (onResize) { window.removeEventListener('resize', onResize); window.removeEventListener('orientationchange', onResize); }
+    root.remove();
+    try { A.updateFx(10); } catch (e) { /* clear fx */ }
+    if (window.__battle && window.__battle.battle === b) window.__battle = { over: b.over || 'aborted', summary: () => b.summary() };
   }
 }

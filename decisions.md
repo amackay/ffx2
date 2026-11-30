@@ -8,3 +8,4 @@
 - **Core theme: love = being known.** The sacrifice isn't death but being forgotten; the romance route partner literally anchors the hero's name in the finale. Every route ends alive and hopeful (no bury-your-gays); the no-romance "Companions" route is a full ending.
 - **Four love interests + protagonist, all adult men**: Hal (warden), Jas (smuggler), Ilyas (archivist), Lucan (rival chorister). Fixed-name protagonist Orrin so the writing can be specific.
 - **"Better" list** from research: skippable scenes, backlog, autosave, visible (not random) encounters, battle speed + auto, short optional puzzle instead of trials, no minigame gates, no grind.
+- **Main stays green:** only commits that pass the full suite are pushed to `main` (which deploys). Untested work-in-progress is pushed to the session branch `claude/sharp-fermi-yds8fo` as a backup.

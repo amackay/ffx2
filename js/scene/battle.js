@@ -4,7 +4,7 @@ import { G, settings, snapshot, restore, maxStats } from '../core/state.js';
 import { S, Jump } from '../core/game.js';
 import { A, D, audio, loadData } from '../core/deps.js';
 import { view, canvas, ctx, ui, FAST, TS, resetTransform } from '../core/view.js';
-import { el, layer, button, sleep } from '../ui/dom.js';
+import { el, layer, button, sleep, toast, guardLayer, navHandler } from '../ui/dom.js';
 import { pushHandler } from '../core/input.js';
 import { openSaveMenu } from '../ui/menu.js';
 
@@ -46,21 +46,26 @@ async function placeholderBattle(encId) {
   return 'win';
 }
 
-function gameOverMenu(encId) {
+function gameOverMenu(encId, failed = false) {
   return new Promise(resolve => {
-    S.gameover = true;
+    S.gameover = !failed;
+    S.battleError = failed;
     const lay = layer('gameover modal', 70);
     const box = el('div', 'panel gameover-box');
-    box.innerHTML = '<div class="go-title">The Hush closes in</div><p class="go-sub">Every road has its bad nights. Try again?</p>';
+    box.innerHTML = failed
+      ? '<div class="go-title">The bell-rope slipped</div><p class="go-sub">Something went wrong in that fight — nothing was lost. Try it again?</p>'
+      : '<div class="go-title">The Hush closes in</div><p class="go-sub">Every road has its bad nights. Try again?</p>';
     const row = el('div', 'go-row');
-    const done = v => { pop(); lay.remove(); S.gameover = false; resolve(v); };
+    const done = v => { pop(); lay.remove(); S.gameover = false; S.battleError = false; resolve(v); };
     row.append(
       button('Retry the battle', 'primary', () => done('retry')),
-      button('Load a save', '', async () => { const slot = await openSaveMenu('load', { pickOnly: true }); if (slot) { pop(); lay.remove(); S.gameover = false; resolve({ load: slot }); } }),
+      button('Load a save', '', async () => { const slot = await openSaveMenu('load', { pickOnly: true }); if (slot) done({ load: slot }); }),
       button('Return to title', '', () => done('title')),
     );
     box.append(row); lay.append(box);
-    const pop = pushHandler(a => (a === 'confirm' ? (done('retry'), true) : 'block'));
+    const ready = guardLayer(lay), nav = navHandler(box, ready);
+    const pop = pushHandler(a => nav(a) || 'block');
+    requestAnimationFrame(() => row.querySelector('button')?.focus({ preventScroll: true }));
   });
 }
 
@@ -86,9 +91,11 @@ export async function runBattle(encId, opts = {}) {
         });
       } catch (e) {
         console.error('[battle] runBattle threw', e);
-        result = 'win';
+        result = 'error';
       }
       bl.remove();
+      // make sure nothing of the battle survives (stray roots, focus, transforms)
+      ui.querySelectorAll('.bt-root, .bt-results').forEach(n => n.remove());
       resetTransform();
     } else {
       result = await placeholderBattle(encId);
@@ -98,6 +105,14 @@ export async function runBattle(encId, opts = {}) {
     S.draw = prev.draw; S.mode = prev.mode;
     // nobody stays down after a fight
     for (const id of Object.keys(G.chars)) { const c = G.chars[id]; if (!(c.hp > 0)) c.hp = 1; }
+    if (result === 'error') {
+      toast('That battle hit a snag. Nothing was lost.', 3000);
+      const r = await gameOverMenu(encId, true);
+      restore(snap);
+      if (r === 'retry') continue;
+      if (r === 'title') throw new Jump({ title: true });
+      if (r && r.load) throw new Jump({ load: r.load });
+    }
     if (result === 'lose' && !opts.lose) {
       const r = await gameOverMenu(encId);
       if (r === 'retry') { restore(snap); continue; }

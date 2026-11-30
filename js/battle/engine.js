@@ -60,6 +60,13 @@ export function createBattle(opts) {
   (opts.party || []).forEach((s, i) => mkUnit(s, 'hero', true, i));
   (opts.reserve || []).forEach((s, i) => mkUnit(s, 'hero', false, 3 + i));
   (opts.enemies || []).forEach((s, i) => mkUnit(s, 'foe', true, i));
+  // Distinguish identical foes: "Grey Stray A", "Grey Stray B" (summons continue the lettering).
+  function labelFoes() {
+    const groups = {};
+    for (const u of units) if (u.side === 'foe') (groups[u.baseName = u.baseName || u.name] = groups[u.baseName] || []).push(u);
+    for (const list of Object.values(groups)) if (list.length > 1) list.forEach((u, i) => { u.name = `${u.baseName} ${String.fromCharCode(65 + i)}`; });
+  }
+  labelFoes();
 
   // ---- helpers ----
   const alive = u => u.hp > 0;
@@ -293,11 +300,11 @@ export function createBattle(opts) {
     }
     if (sk.summon) {
       const living = b.livingFoes();
-      const n = Math.min(2, 3 - living.length);
+      const n = Math.min(sk.count || 1, 3 - living.length);
       for (let i = 0; i < n; i++) {
         const nu = mkUnit(enemySpec(sk.summon), 'foe', true, units.filter(x => x.side === 'foe').length);
         nu.mhp = nu.hp = Math.round(nu.mhp * 0.6); nu.str = Math.round(nu.str * 0.75); nu.mag = Math.round(nu.mag * 0.75); nu.mem.summoned = u.uid; nu.xp = Math.round(nu.xp * 0.4); nu.coin = Math.round(nu.coin * 0.4); nu.drop = null;
-        setCtr(nu, delayOf(nu, 3)); ev.push({ t: 'spawn', uid: nu.uid });
+        setCtr(nu, delayOf(nu, 3)); labelFoes(); ev.push({ t: 'spawn', uid: nu.uid });
       }
       if (n <= 0) ev.push({ t: 'text', text: 'No one else answers the Precentor\'s call.', kind: 'info' });
       return;

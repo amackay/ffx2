@@ -1,9 +1,9 @@
 // Dialogue box, choices, title cards and the backlog viewer.
-import { el, html, button, layer, markup, sleep, portraitCanvas, drawPortraitInto, escapeHtml, HEART } from './dom.js';
+import { el, html, button, layer, markup, sleep, portraitCanvas, drawPortraitInto, escapeHtml, HEART, guardLayer, navHandler } from './dom.js';
 import { pushHandler, isFast, held } from '../core/input.js';
 import { G, settings } from '../core/state.js';
 import { S } from '../core/game.js';
-import { FAST, TS } from '../core/view.js';
+import { FAST, TS, view } from '../core/view.js';
 import { audio } from '../core/deps.js';
 
 export const NAMES = {
@@ -110,7 +110,7 @@ export function showLine(line, opts = {}) {
   portWrap.innerHTML = '';
   if (!isNar && who) {
     const size = 168;
-    if (!portCanvas || portCanvas.dataset.size != size) { portCanvas = portraitCanvas(who, line.e, size); portCanvas.dataset.size = size; }
+    if (!portCanvas || portCanvas.dataset.size != size || portCanvas.dataset.k != view.k) { portCanvas = portraitCanvas(who, line.e, size); portCanvas.dataset.size = size; portCanvas.dataset.k = view.k; }
     drawPortraitInto(portCanvas, who, line.e || 'neutral', { flip: !left });
     portWrap.append(portCanvas);
     portWrap.classList.remove('pop'); void portWrap.offsetWidth; portWrap.classList.add('pop');
@@ -167,7 +167,8 @@ export function showChoices(options) {
     };
     let sel = 0;
     const btns = options.map((o, i) => {
-      const b = button(`<span class="ct">${markup(o.t)}</span>${o.route ? HEART : ''}`, 'choice' + (o.route ? ' route' : ''), () => pick(i));
+      const heart = o.route && o.route !== 'none';
+      const b = button(`<span class="ct">${markup(o.t)}</span>${heart ? HEART : ''}`, 'choice' + (heart ? ' route' : ''), () => pick(i));
       b.style.animationDelay = (i * 60) + 'ms';
       b.addEventListener('pointerenter', () => setSel(i));
       list.append(b); return b;
@@ -175,11 +176,12 @@ export function showChoices(options) {
     const setSel = i => { sel = (i + btns.length) % btns.length; btns.forEach((b, j) => b.classList.toggle('sel', j === sel)); };
     setSel(0);
     lay.append(list);
+    const ready = guardLayer(lay);
     const pop = pushHandler(a => {
       if (a === 'up' || a === 'left') { setSel(sel - 1); audio.sfx('cursor'); return true; }
       if (a === 'down' || a === 'right') { setSel(sel + 1); audio.sfx('cursor'); return true; }
-      if (a === 'confirm') { pick(sel); return true; }
-      if (/^n[1-7]$/.test(a) && +a[1] <= options.length) { pick(+a[1] - 1); return true; }
+      if (a === 'confirm') { if (ready()) pick(sel); return true; }
+      if (/^n[1-7]$/.test(a) && +a[1] <= options.length) { if (ready()) pick(+a[1] - 1); return true; }
       return 'block';
     });
     S.choices = options.map((o, i) => ({ i, t: o.t, aff: o.aff || null, route: o.route || null, go: o.go || null }));
@@ -196,7 +198,8 @@ export function showCard(lines, ms = 2600) {
     lay.innerHTML = `<div class="card"><div class="card-rule"></div><div class="card-a">${markup(a || '')}</div>${b ? `<div class="card-b">${markup(b)}</div>` : ''}<div class="card-rule"></div></div>`;
     let finished = false;
     const end = () => { if (finished) return; finished = true; pop(); S.advanceFn = null; lay.classList.add('out'); setTimeout(() => { lay.remove(); resolve(); }, 500 / Math.min(TS, 5)); };
-    const pop = pushHandler(a => { if (a === 'confirm') { end(); return true; } return 'block'; });
+    const ready = guardLayer(lay);
+    const pop = pushHandler(a => { if (a === 'confirm') { if (ready()) end(); return true; } return 'block'; });
     lay.addEventListener('click', end);
     S.advanceFn = end;
     requestAnimationFrame(() => lay.classList.add('in'));
@@ -219,6 +222,7 @@ export function openLog() {
     body.append(p);
   }
   pane.append(head, body); lay.append(pane);
+  guardLayer(lay);
   requestAnimationFrame(() => { body.scrollTop = body.scrollHeight; });
   lay.addEventListener('click', e => { if (e.target === lay) close(); });
   const pop = pushHandler(a => { if (a === 'cancel' || a === 'menu' || a === 'log') { close(); return true; } if (a === 'up') { body.scrollTop -= 80; return true; } if (a === 'down') { body.scrollTop += 80; return true; } return 'block'; });

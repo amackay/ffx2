@@ -241,3 +241,29 @@ test('every encounter is winnable by auto at expected levels', () => {
   }
   void BATTLE_ORDER; void enemySpec; void grantChimes;
 });
+
+test('all active men down with reserves alive → reserves step in (no loss)', () => {
+  const G = mkG(['orrin', 'hal', 'jas', 'ilyas', 'lucan'], 8);
+  const b = battleFromGame('fens_1', G, makeRng(21));
+  while (b.current().side !== 'foe') b.act({ type: 'guard' });
+  const line = b.activeHeroes();
+  for (const h of line) h.hp = 1;
+  line.forEach(h => { h.st = {}; });
+  const foe = b.current();
+  // strike until the whole line is down
+  let n = 0;
+  while (b.activeHeroes().some(h => line.includes(h) && h.hp > 0) && n++ < 50 && !b.isOver()) {
+    const c = b.current();
+    const t = line.find(h => h.hp > 0 && h.active);
+    if (c.side === 'foe' && t) b.act({ type: 'skill', skill: 'e_claw', target: t.uid }); else b.act({ type: 'guard' });
+  }
+  assert.equal(b.isOver(), null);
+  assert.ok(b.activeHeroes().some(h => h.hp > 0 && !line.includes(h)), 'a reserve is on the line');
+  void foe;
+});
+
+test('identical foes get distinguishing labels', () => {
+  const b = battleFromGame('tut_1', mkG(['orrin', 'hal'], 2), makeRng(1));
+  const names = b.foes().map(f => f.name);
+  assert.deepEqual(names, ['Grey Stray A', 'Grey Stray B']);
+});

@@ -39,8 +39,6 @@ function serve() {
   return new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv)));
 }
 
-// Optional modules the game imports defensively; a 404 for these is expected while content is in progress.
-const OPTIONAL = /\/js\/(data\/script\/[a-z0-9_]+\.js|battle\/view\.js|data\/[a-z]+\.js|art\/[a-z]+\.js|audio\/audio\.js)$/;
 
 // The decision loop runs inside the page (no round-trip per line) and returns every ~2.5s so the
 // node side can check console errors. It only uses the public test hooks and real key presses.
@@ -67,11 +65,16 @@ function installDriver(route) {
     step() {
       const st = D.stats, s = T.state(), now = performance.now();
       D.ms[s.mode] = (D.ms[s.mode] || 0) + (now - D.tPrev); D.tPrev = now; for (const k in D.ms) st.modeSecs[k] = Math.round(D.ms[k] / 100) / 10;
-      if (s.ended) return { status: 'ended' };
+      if (s.ended) {
+        const want = route === 'none' ? 'none' : route;
+        if (T.G.route !== want && !(want === 'none' && T.G.route == null)) return { status: 'fail', msg: `reached credits on route ${T.G.route}, wanted ${want}` };
+        return { status: 'ended' };
+      }
+      if (s.battleError) return { status: 'fail', msg: `battle module threw in ${T.battle().enc}` };
       if (s.gameover) return { status: 'fail', msg: `game over in ${T.battle().enc} (area ${s.area}, party lv ${s.party.map(p => T.G.chars[p].lv).join('/')})` };
       const sig = JSON.stringify([s.mode, s.scene, s.dialogue && s.dialogue.text, s.choices && s.choices.length, s.road && s.road.x, s.road && s.road.busy, s.area, s.battle, s.puzzle]);
       if (sig !== D.lastSig) { D.lastSig = sig; D.lastChange = now; }
-      else if (now - D.lastChange > 60000) return { status: 'fail', msg: `stalled 60s in state ${JSON.stringify(s).slice(0, 700)}` };
+      else if (now - D.lastChange > 120000) return { status: 'fail', msg: `stalled 120s in state ${JSON.stringify(s).slice(0, 700)}` };
       if (s.mode !== D.lastMode) { if (s.mode === 'battle') st.battles++; D.lastMode = s.mode; }
       if (s.mode === 'title') { if (st.lines > 0) return { status: 'fail', msg: 'returned to title without reaching credits' }; return null; }
       if (s.choices && s.choices.length) {
@@ -81,6 +84,7 @@ function installDriver(route) {
         T.choose(best.i); return null;
       }
       if (s.mode === 'scene' && s.canAdvance) { st.lines++; T.advance(); return null; }
+      if (s.mode === 'road' && D.spending === 3) D.spending = 0;
       if (s.mode === 'road' && s.road && !s.road.busy && T.chimesReady() && !D.spending) { D.spending = 1; key('Escape'); return null; }
       if (s.mode === 'road' && s.road && !s.road.busy) {
         const r = s.road;
@@ -102,9 +106,19 @@ function installDriver(route) {
       }
       if (s.mode === 'menu') {
         // spend chimes through the real Carillon UI: tab -> "Let the bells choose" -> close
-        if (D.spending === 1) { const tab = [...document.querySelectorAll('.nav-btn')].find(b => /Carillon/.test(b.textContent)); if (tab) { tab.click(); D.spending = 2; return null; } }
-        if (D.spending === 2) { const b = document.querySelector('.auto-spend'); if (b) { b.click(); st.spends = (st.spends || 0) + 1; } D.spending = 3; return null; }
-        D.spending = 0; key('Escape'); return null;
+        // (modals ignore input for 350ms after opening, so each step repeats until it has taken effect)
+        if (D.spending === 1) {
+          const tab = [...document.querySelectorAll('.nav-btn')].find(b => /Carillon/.test(b.textContent));
+          if (tab && tab.classList.contains('on')) D.spending = 2; else if (tab) tab.click();
+          return null;
+        }
+        if (D.spending === 2) {
+          const b = document.querySelector('.auto-spend');
+          if (b && T.chimesReady()) { b.click(); return null; }
+          st.spends = (st.spends || 0) + 1; D.spending = 3; return null;
+        }
+        if (D.spending === 3 && now - (D.escAt || 0) < 400) return null;
+        D.escAt = now; D.spending = 3; key('Escape'); return null;
       }
       if (s.mode === 'battle' && now - D.lastChange > 4000 && now - D.lastNudge > 2000) { D.lastNudge = now; key('Enter'); }
       return null;
@@ -138,9 +152,9 @@ async function main() {
   page.on('console', m => {
     if (m.type() !== 'error') return;
     const url = (m.location() && m.location().url) || '';
-    if (/Failed to load resource/.test(m.text()) && OPTIONAL.test(url)) return;
     errors.push(`console.error: ${m.text()} ${url}`);
   });
+  page.on('response', r => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`); });
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}\n${e.stack || ''}`));
 
   const t0 = Date.now();

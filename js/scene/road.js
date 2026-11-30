@@ -26,10 +26,24 @@ export function runRoad(areaId, startX) {
     G.area = areaId;
     if (area.chapter != null && area.chapter > (G.chapter || 0)) G.chapter = area.chapter;
     const objs = area.objects.map((o, i) => ({ ...o, i, gone: false }));
-    const P = { x: clamp(startX ?? 100, 40, len - 40), facing: 1, walking: false, t: 0 };
+    const party = () => G.party.slice();
+    // start far enough in that the whole line of followers is on screen
+    const P = { x: clamp(Math.max(startX ?? 100, 46 + SPACING * (party().length - 1)), 40, len - 40), facing: 1, walking: false, t: 0 };
     G.x = P.x;
-    const party = () => G.party.slice(0, 4);
-    const fol = party().slice(1).map((id, i) => ({ id, x: P.x - (i + 1) * SPACING, facing: 1, walking: false }));
+    let fol = [], folSig = '';
+    function syncFollowers() {
+      const ids = party().filter(id => id !== 'orrin');
+      const sig = ids.join(',');
+      if (sig === folSig) return;
+      folSig = sig;
+      const old = new Map(fol.map(f => [f.id, f]));
+      let lastX = P.x;
+      fol = ids.map((id, i) => {
+        const f = old.get(id) || { id, x: Math.max(30, lastX - SPACING * (P.facing || 1)), facing: P.facing || 1, walking: false };
+        lastX = f.x; return f;
+      });
+    }
+    syncFollowers();
     let camX = clamp(P.x - view.W * 0.42, 0, Math.max(0, len - view.W));
     let target = null;      // {x, obj}
     let busy = false, ended = false, near = null, padDir = 0;
@@ -122,7 +136,7 @@ export function runRoad(areaId, startX) {
       catch (e) { if (!ended) { ended = true; cleanup(); reject(e); } return; }
       finally {
         busy = false;
-        if (!ended) { hud.classList.remove('dim'); S.mode = 'road'; refreshHud(); audio.music(area.music || null); audio.hush(area.hush ? 1 : 0); }
+        if (!ended) { hud.classList.remove('dim'); S.mode = 'road'; refreshHud(); audio.music(area.music || null); audio.hush(area.hush ? 1 : 0); G.x = P.x; autosave(); }
       }
     }
     async function sceneFrom(id) {
@@ -156,7 +170,11 @@ export function runRoad(areaId, startX) {
           }
           toast('You rest a while by the fire. Everyone is restored.');
         });
-        case 'save': return guard(async () => { healAll(); audio.sfx('save'); toast('The save-bell hums. Everyone is restored.'); await openSaveMenu('save'); });
+        case 'save': return guard(async () => {
+          healAll(); autosave(); audio.sfx('save');
+          toast('The save-bell hums. Saved — and everyone is restored.');
+          await openSaveMenu('save');
+        });
         case 'shop': return guard(() => openShop(o.shop, o.name));
         case 'exit': return guard(async () => {
           if (o.need && !flag(o.need)) { toast(o.needMsg || 'The way isn\'t open yet.'); return; }
@@ -231,7 +249,8 @@ export function runRoad(areaId, startX) {
         guard(() => sceneFrom(o.scene));
         return;
       }
-      // followers
+      // followers (rebuilt when someone joins or leaves mid-road)
+      syncFollowers();
       let lead = P;
       for (const f of fol) {
         const want = lead.x - lead.facing * SPACING;
@@ -248,6 +267,8 @@ export function runRoad(areaId, startX) {
       const fs = clamp(h / 610, 0.82, 1.08);
       const want = clamp(P.x - w * 0.42 + P.facing * w * 0.06, 0, Math.max(0, len - w));
       camX += (want - camX) * Math.min(1, dt * 4 * Math.min(TS, 5));
+      // lets the main loop paint at half rate on phones while nothing on the road is moving
+      S.roadIdle = !busy && !P.walking && !fol.some(f => f.walking) && Math.abs(want - camX) < 0.5;
       try { A.drawBackdrop(c, area.backdrop, camX, w, h, t); } catch (e) { c.fillStyle = '#141832'; c.fillRect(0, 0, w, h); }
       const shadow = (x, r) => { c.fillStyle = 'rgba(5,6,14,0.35)'; c.beginPath(); c.ellipse(x, gy + 2, r, r * 0.22, 0, 0, 7); c.fill(); };
       // objects
@@ -271,9 +292,9 @@ export function runRoad(areaId, startX) {
         } catch (e) { /* art in progress */ }
       }
       // party (back to front)
-      const members = party();
+      syncFollowers();
       for (let i = fol.length - 1; i >= 0; i--) {
-        const f = fol[i]; if (!members.includes(f.id)) continue;
+        const f = fol[i];
         drawHero(c, f.id, f.x - camX, gy, fs, f.walking, f.facing, t + i * 0.37, shadow);
       }
       drawHero(c, 'orrin', P.x - camX, gy, fs, P.walking, P.facing, t, shadow);

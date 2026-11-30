@@ -16,13 +16,24 @@ export const wrap = document.getElementById('stage-wrap');
 const listeners = [];
 export function onResize(f) { listeners.push(f); }
 
+export const TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+document.documentElement.classList.toggle('touch', TOUCH);
+const game = document.getElementById('game');
+
+// View rules (logical stage size):
+//  landscape: H = 540 (440 when the usable height is < 500 CSS px, i.e. phones), W = H*aspect clamped to [4/3 H, 20/9 H]
+//  portrait:  W = 540 (440 when the usable width is < 500 CSS px),  H = W/aspect clamped to [4/3 W, 2.04 W]
+// Usable size excludes the safe-area insets.
 export function layout() {
-  const iw = window.innerWidth, ih = window.innerHeight, aspect = iw / ih;
+  const cs = getComputedStyle(game);
+  const iw = Math.max(200, window.innerWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+  const ih = Math.max(200, window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
+  const aspect = iw / ih;
   let W, H;
-  if (aspect >= 1) { H = 540; W = Math.round(Math.min(1200, Math.max(720, 540 * aspect))); }
-  else { W = 540; H = Math.round(Math.min(1100, Math.max(720, 540 / aspect))); }
+  if (aspect >= 1) { H = ih < 500 ? 440 : 540; W = Math.round(Math.min(H * 20 / 9, Math.max(H * 4 / 3, H * aspect))); }
+  else { W = iw < 500 ? 440 : 540; H = Math.round(Math.min(W * 2.04, Math.max(W * 4 / 3, W / aspect))); }
   const scale = Math.min(iw / W, ih / H);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const dpr = Math.min(window.devicePixelRatio || 1, TOUCH ? 1.5 : 2);
   Object.assign(view, { W, H, scale, dpr, k: scale * dpr, portrait: aspect < 1 });
   const cw = Math.round(W * scale), ch = Math.round(H * scale);
   wrap.style.width = cw + 'px'; wrap.style.height = ch + 'px';
@@ -35,8 +46,18 @@ export function layout() {
   // minimum touch target (44 CSS px) expressed in logical px
   document.documentElement.style.setProperty('--tap', Math.max(44, Math.ceil(44 / scale)) + 'px');
   document.body.classList.toggle('portrait', view.portrait);
+  document.body.classList.toggle('compact', scale < 0.98);
   resetTransform();
+  watchDpr();
   for (const f of listeners) try { f(view); } catch (e) { console.error(e); }
+}
+// Re-layout when only the device pixel ratio changes (zoom, moving to another monitor).
+let dprMq = null;
+function watchDpr() {
+  if (!window.matchMedia) return;
+  if (dprMq) dprMq.removeEventListener('change', layout);
+  dprMq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+  dprMq.addEventListener('change', layout);
 }
 export function resetTransform() { ctx.setTransform(view.k, 0, 0, view.k, 0, 0); }
 window.addEventListener('resize', layout);

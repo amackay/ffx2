@@ -28,7 +28,7 @@ body {
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
   user-select: none; -webkit-user-select: none; touch-action: manipulation;
 }
-#game { position: fixed; inset: 0; display: grid; place-items: center;
+#game { position: fixed; inset: 0; display: grid; place-items: center; box-sizing: border-box; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: radial-gradient(ellipse at 50% 40%, #171b3a 0%, #090b18 75%); }
 #stage-wrap { position: relative; overflow: hidden; box-shadow: 0 0 80px rgba(0,0,0,.6); }
 #stage { position: absolute; left: 0; top: 0; display: block; touch-action: none; }
@@ -113,7 +113,7 @@ h2, h3 { font-weight: normal; margin: 0; }
 .dlg-next span { display: block; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 9px solid var(--gold); animation: bob 1s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(4px); } }
 .dlg-portrait { position: absolute; bottom: 0; width: 168px; height: 168px; pointer-events: none; z-index: 2; }
-.dlg-portrait canvas { width: 168px; height: 168px; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 8px 26px rgba(0,0,0,.5); background: #1d2040; }
+.dlg-portrait canvas { width: 168px !important; height: 168px !important; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 8px 26px rgba(0,0,0,.5); background: #1d2040; }
 .dlg-portrait.pop { animation: rise .25s ease; }
 .dlg-layer.left .dlg { padding-left: 214px; }
 .dlg-layer.left .dlg-portrait { left: 18px; bottom: 16px; }
@@ -127,12 +127,13 @@ h2, h3 { font-weight: normal; margin: 0; }
 body.portrait .dlg-wrap { width: calc(100% - 24px); bottom: 14px; }
 body.portrait .dlg { min-height: 190px; padding: 30px 24px 26px; }
 body.portrait .dlg-layer.left .dlg, body.portrait .dlg-layer.right .dlg { padding-left: 24px; padding-right: 24px; }
-body.portrait .dlg-portrait { bottom: calc(100% + 6px) !important; }
-body.portrait .dlg-portrait, body.portrait .dlg-portrait canvas { width: 150px; height: 150px; }
-body.portrait .dlg-layer.left .dlg-portrait { left: 4px; }
-body.portrait .dlg-layer.right .dlg-portrait { right: 4px; }
-body.portrait .dlg-layer.left .dlg-name { left: 22px; }
-body.portrait .dlg-layer.right .dlg-name { right: 22px; }
+body.portrait .dlg-portrait { bottom: calc(100% - 26px) !important; }
+body.portrait .dlg-portrait, body.portrait .dlg-portrait canvas { width: 118px !important; height: 118px !important; }
+body.portrait .dlg-layer.left .dlg-portrait { left: 14px; right: auto; }
+body.portrait .dlg-layer.right .dlg-portrait { right: 14px; left: auto; }
+body.portrait .dlg-layer.left .dlg-name { left: 146px; right: auto; }
+body.portrait .dlg-layer.right .dlg-name { right: 146px; left: auto; }
+body.portrait .dlg-layer.left .dlg, body.portrait .dlg-layer.right .dlg { padding-top: 40px; }
 body.portrait .dlg-text { font-size: 23px; }
 body.portrait .dlg-tools { top: 16px; right: 12px; left: 12px; justify-content: flex-end; flex-wrap: wrap; }
 
@@ -417,7 +418,7 @@ body.portrait .set-k { width: 100%; }
 .btn.badge::after { content: '♪'; position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%;
   background: radial-gradient(circle at 40% 35%, #ffe7a8, #c08a3a); color: #3a2410; font-size: 13px; line-height: 22px; text-align: center;
   box-shadow: 0 0 10px rgba(243,207,134,.7); animation: badgep 2s ease-in-out infinite; font-style: normal; }
-.btn.nav-btn.badge::after { top: 50%; right: 10px; margin-top: -11px; }
+.btn.nav-btn.badge::after { position: static; flex: none; margin-left: 10px; display: inline-block; }
 @keyframes badgep { 50% { box-shadow: 0 0 18px rgba(243,207,134,.95); transform: scale(1.08); } }
 .chimes { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .dlg-layer.right .dlg-next { right: 226px; }
@@ -425,3 +426,26 @@ body.portrait .dlg-layer.right .dlg-next { right: 22px; }
 .dlg-portrait canvas { border-color: rgba(216,168,91,.55); }
 .shop-list { min-height: 0; flex: 1; }
 .log-pane .log-body, .save-box > div:last-child { min-height: 0; overflow-y: auto; }
+
+/* ---------- compact (stage scaled below 1:1 — phones): nothing under 15 logical px (~12 CSS px),
+   body copy 17–18 px so it reads at >= 14–15 CSS px ---------- */
+body.compact .hint, body.compact .btn.tool, body.compact .btn.tbtn small, body.compact .title-foot, body.compact .hud-coin,
+body.compact .menu-foot, body.compact .pc-role, body.compact .pc-lv, body.compact .bar, body.compact .pc-stats span,
+body.compact .eq-k, body.compact .chip, body.compact .strand-d, body.compact .btn.node .nc, body.compact .nd-note,
+body.compact .it-n, body.compact .slot-date, body.compact .set-k small, body.compact .pi-t small, body.compact .bond-lv,
+body.compact .log-n, body.compact .bar-l { font-size: 15px; }
+body.compact .btn.node, body.compact.portrait .btn.node { font-size: 15px; }
+body.compact .it-desc, body.compact .slot-sub, body.compact .nd-desc, body.compact .bond-line, body.compact .strand-h .sc,
+body.compact .eq-row, body.compact .pc-stats b, body.compact .toast, body.compact .btn.mini, body.compact .btn.seg-b { font-size: 17px; }
+body.compact .log-line, body.compact .it-name, body.compact .set-k, body.compact .slot-place, body.compact .btn.road-prompt,
+body.compact .btn.nav-btn, body.compact .purse, body.compact .chimes, body.compact .pz-msg, body.compact .btn.hud-menu,
+body.compact .hud-area, body.compact .pick-box.confirm p { font-size: 18px; }
+body.compact .btn.choice { font-size: 21px; }
+body.compact .dlg-text { font-size: 24px; }
+body.compact .dlg-name { font-size: 19px; }
+body.compact .pc-stats span { letter-spacing: .02em; }
+body.compact .bar { grid-template-columns: 34px 1fr 92px; }
+body.compact .btn.road-prompt { min-height: var(--tap); padding: 6px 20px; }
+.btn.road-prompt { min-height: var(--tap); }
+body.compact .menu-shell { width: calc(100% - 16px); height: calc(100% - 16px); }
+body.compact .party-grid, body.compact .bond-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }

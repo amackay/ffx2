@@ -60,7 +60,7 @@ export function chooseEnemyAction(b, u) {
     case 'ossian': {
       const vergers = b.livingFoes().filter(f => f.id === 'verger').length;
       const say = n % 2 === 0 ? OSSIAN_LINES[(n / 2) % OSSIAN_LINES.length] : null;
-      if ((n === 1 || n % 7 === 1) && vergers === 0) return act(b, u, 'b_summon', { say });
+      if ((n === 1 || n % 6 === 1) && vergers === 0) return act(b, u, 'b_summon', { say });
       if (u.hp < u.mhp * 0.6 && !u.mem.healedRecently && n % 3 === 0) { u.mem.healedRecently = 3; return act(b, u, 'b_benediction', { say }); }
       if (u.mem.healedRecently) u.mem.healedRecently--;
       const k = n % 3;

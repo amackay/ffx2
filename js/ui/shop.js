@@ -2,7 +2,7 @@
 import { G } from '../core/state.js';
 import { S } from '../core/game.js';
 import { D, audio, loadData } from '../core/deps.js';
-import { el, html, button, layer, escapeHtml, toast } from './dom.js';
+import { el, html, button, layer, escapeHtml, toast, guardLayer, navHandler } from './dom.js';
 import { pushHandler } from '../core/input.js';
 
 const FALLBACK = { fens: ['tonic'], lanthorn: ['tonic'], stair: ['tonic'], hushed: ['tonic'], mouth: ['tonic'] };
@@ -26,6 +26,8 @@ export function openShop(shopId, title = 'Stall') {
     box.append(head, el('div', 'shop-bar', [tabs, purse]), list);
     lay.append(box);
     function render() {
+      const focIdx = [...list.querySelectorAll('button')].indexOf(document.activeElement);
+      requestAnimationFrame(() => { const b = list.querySelectorAll('button'); if (focIdx >= 0 && b.length) b[Math.min(focIdx, b.length - 1)].focus(); });
       purse.innerHTML = `<span class="coin-dot"></span><b>${G.coin || 0}</b> coin`;
       list.innerHTML = '';
       const ids = mode === 'buy' ? stock : Object.keys(G.inv).filter(k => G.inv[k] > 0 && info(k).type !== 'key' && info(k).price);
@@ -52,8 +54,25 @@ export function openShop(shopId, title = 'Stall') {
       }
     }
     render();
-    lay.addEventListener('pointerdown', e => { if (e.target === lay) close(); });
-    const pop = pushHandler(a => { if (a === 'cancel' || a === 'menu') { close(); return true; } return 'block'; });
-    function close() { pop(); lay.remove(); S.mode = prevMode; resolve({ kind: 'end' }); }
+    const ready = guardLayer(lay), nav = navHandler(box, ready);
+    lay.addEventListener('click', e => { if (e.target === lay) close(); });
+    // keys: up/down move between items, left/right switch Buy/Sell, Enter buys/sells, Esc leaves
+    const focusRow = d => {
+      const btns = [...list.querySelectorAll('button')];
+      if (!btns.length) return;
+      let i = btns.indexOf(document.activeElement);
+      i = i < 0 ? 0 : Math.max(0, Math.min(btns.length - 1, i + d));
+      btns[i].focus(); btns[i].scrollIntoView({ block: 'nearest' });
+    };
+    const pop = pushHandler(a => {
+      if (a === 'cancel' || a === 'menu') { close(); return true; }
+      if (a === 'down') { focusRow(list.contains(document.activeElement) ? 1 : 0); return true; }
+      if (a === 'up') { focusRow(-1); return true; }
+      if (a === 'left') { tb.click(); requestAnimationFrame(() => focusRow(0)); return true; }
+      if (a === 'right') { ts.click(); requestAnimationFrame(() => focusRow(0)); return true; }
+      return nav(a) || 'block';
+    });
+    requestAnimationFrame(() => focusRow(0));
+    function close() { if (!ready()) return; pop(); lay.remove(); S.mode = prevMode; resolve({ kind: 'end' }); }
   });
 }

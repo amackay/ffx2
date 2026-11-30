@@ -25,7 +25,10 @@ export function dispatch(action, ev) {
   return false;
 }
 export function onFirstGesture(f) { if (gestured) f(); else gestureCbs.push(f); }
+const everyCbs = [];
+export function onEveryGesture(f) { everyCbs.push(f); }
 function gesture() {
+  for (const f of everyCbs) try { f(); } catch (e) { /* */ }
   if (gestured) return; gestured = true;
   for (const f of gestureCbs.splice(0)) try { f(); } catch (e) { console.warn(e); }
 }
@@ -51,4 +54,5 @@ window.addEventListener('keyup', e => {
 window.addEventListener('blur', () => { for (const k in held) held[k] = false; });
 window.addEventListener('pointerdown', gesture, { capture: true });
 window.addEventListener('touchstart', gesture, { capture: true, passive: true });
+window.addEventListener('touchend', gesture, { capture: true, passive: true });
 export function clearHandlers() { stack.length = 0; for (const k in held) held[k] = false; }

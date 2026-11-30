@@ -1,0 +1,198 @@
+// UI checks through real input:
+//  1. a manual (non-auto) scripted battle (tut_1) won with real mouse clicks / taps, through the results
+//     "Continue" — at 1280x720 (mouse) and 390x844 (touch);
+//  2. save -> reload -> Continue roundtrip mid-chapter keeps party/levels/flags/inv/cleared/opened/route;
+//  3. the hushed_road exit refuses to open before camp4 has been made.
+// usage: node tests/ui.mjs [--headed]
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const HEADED = process.argv.includes('--headed');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+
+async function loadPlaywright() {
+  try { return await import('/opt/node-tools/node_modules/playwright/index.mjs'); } catch (e) { /* */ }
+  return createRequire(import.meta.url)('playwright');
+}
+function serve() {
+  const srv = http.createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p.endsWith('/')) p += 'index.html';
+    const f = path.join(ROOT, p);
+    if (!f.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
+    fs.readFile(f, (err, data) => {
+      if (err) { res.writeHead(404); return res.end('not found'); }
+      res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' });
+      res.end(data);
+    });
+  });
+  return new Promise(r => srv.listen(0, '127.0.0.1', () => r(srv)));
+}
+
+const results = [];
+const ok = (name, pass, detail = '') => { results.push({ name, pass, detail }); console.log(`  ${pass ? 'ok  ' : 'FAIL'} ${name}${detail ? ' — ' + detail : ''}`); };
+
+function watch(page) {
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(`console.error: ${m.text()}`); });
+  page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+  page.on('response', r => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`); });
+  return errors;
+}
+const until = async (page, fn, arg, ms = 60000, what = 'condition') => {
+  try { await page.waitForFunction(fn, arg, { timeout: ms, polling: 50 }); }
+  catch (e) { throw new Error(`timed out waiting for ${what}: ${JSON.stringify(await page.evaluate(() => window.__t && window.__t.state())).slice(0, 400)}`); }
+};
+// Advance scenes (via the same hook a tap uses) until the road is free, or until `stop` mode.
+async function playScenesUntil(page, stopMode, ms = 90000) {
+  await page.evaluate(async ({ stopMode, ms }) => {
+    const t0 = performance.now();
+    while (performance.now() - t0 < ms) {
+      const s = __t.state();
+      if (stopMode && s.mode === stopMode) return;
+      if (!stopMode && s.mode === 'road' && !s.road.busy) return;
+      if (s.choices) __t.choose(0); else if (s.canAdvance) __t.advance();
+      await new Promise(r => setTimeout(r, 15));
+    }
+    throw new Error('scene loop timed out in ' + JSON.stringify(__t.state()).slice(0, 300));
+  }, { stopMode, ms });
+}
+
+async function manualBattle(browser, base, vp) {
+  const ctx = await browser.newContext(vp.touch
+    ? { viewport: { width: vp.w, height: vp.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }
+    : { viewport: { width: vp.w, height: vp.h } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('sbn.settings.v1', JSON.stringify({ textSpeed: 3, auto: false, battleSpeed: 3 })); } catch (e) { /* */ } });
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  const name = `manual tut_1 battle @${vp.w}x${vp.h}${vp.touch ? ' touch' : ''}`;
+  try {
+    await page.goto(base);
+    await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
+    const ng = page.getByRole('button', { name: 'New Game' });
+    if (vp.touch) await ng.tap(); else await ng.click();
+    await playScenesUntil(page);
+    await page.evaluate(() => { __t.setAuto(false); __t.walkTo(2440); });
+    await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 30000, 'exit');
+    await page.evaluate(() => __t.interact());
+    await playScenesUntil(page, 'battle');
+    let clicks = 0;
+    const t0 = Date.now();
+    for (;;) {
+      if (Date.now() - t0 > 180000) throw new Error('battle took over 3 minutes');
+      if (errors.length) throw new Error(errors.join('\n'));
+      const st = await page.evaluate(() => __t.state().mode);
+      const res = page.locator('.bt-results .bt-rgo');
+      if (await res.count() && await res.isVisible()) { if (vp.touch) await res.tap(); else await res.click(); break; }
+      if (st !== 'battle') throw new Error('battle ended without a results screen (mode ' + st + ')');
+      const btn = page.locator('.bt-cmd .bt-cbtn:not(.dis):not(.back)').first();
+      if (await btn.count() && await btn.isVisible()) {
+        try { if (vp.touch) await btn.tap({ timeout: 2000 }); else await btn.click({ timeout: 2000 }); clicks++; } catch (e) { /* menu re-rendered under us */ }
+      }
+      await page.waitForTimeout(250);
+    }
+    await until(page, () => __t.state().mode !== 'battle', null, 20000, 'leave battle');
+    const won = await page.evaluate(() => __t.G.flags.won_tut_1);
+    ok(name, !!won && !errors.length, `${clicks} clicks${errors.length ? ' · ' + errors[0] : ''}`);
+  } catch (e) { ok(name, false, e.message.split('\n')[0]); }
+  await ctx.close();
+}
+
+async function saveRoundtrip(browser, base) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  try {
+    await page.goto(base + '?fast=1');
+    await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
+    await page.evaluate(() => __t.setAuto(true));
+    await page.getByRole('button', { name: 'New Game' }).click();
+    await playScenesUntil(page);
+    await page.evaluate(() => __t.walkTo(2440));
+    await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 30000, 'caldmere exit');
+    await page.evaluate(() => __t.interact());
+    // play on to the fens road (tutorial battle on auto)
+    await page.evaluate(async () => {
+      for (let i = 0; i < 20000; i++) {
+        const s = __t.state();
+        if (s.mode === 'road' && s.area === 'fens_road' && !s.road.busy && s.road.x > 120) return;
+        if (s.mode === 'road' && s.area === 'fens_road' && !s.road.busy) __t.walkTo(600);
+        if (s.choices) __t.choose(0); else if (s.canAdvance) __t.advance();
+        await new Promise(r => setTimeout(r, 15));
+      }
+    });
+    // beat the first foe and open the first chest
+    await page.evaluate(() => __t.walkTo(1460));
+    await page.evaluate(async () => {
+      for (let i = 0; i < 20000; i++) {
+        const s = __t.state();
+        if (s.mode === 'road' && !s.road.busy) { if (s.road.near && s.road.near.type === 'chest') { __t.interact(); return; } __t.walkTo(1460); }
+        if (s.choices) __t.choose(0); else if (s.canAdvance) __t.advance();
+        await new Promise(r => setTimeout(r, 15));
+      }
+    });
+    await until(page, () => __t.G.opened.fens_c1 && __t.state().mode === 'road' && !__t.state().road.busy, null, 20000, 'chest');
+    // save to slot 1 through the menu
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    await page.locator('.menu-nav .nav-btn', { hasText: 'Save' }).click();
+    await page.waitForTimeout(400);
+    await page.locator('.slot').nth(1).getByRole('button', { name: 'Save' }).click();
+    await page.waitForTimeout(300);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    const snap = () => page.evaluate(() => { const G = __t.G; return JSON.stringify({ area: G.area, party: G.party, lv: Object.fromEntries(Object.entries(G.chars).map(([k, c]) => [k, [c.lv, c.xp, (c.nodes || []).length]])),
+      flags: G.flags, inv: G.inv, cleared: G.cleared, opened: G.opened, route: G.route, aff: G.aff, coin: G.coin }); });
+    const before = await snap();
+    await page.reload();
+    await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title after reload');
+    await page.getByRole('button', { name: /Continue/ }).click();
+    await until(page, () => __t.state().mode === 'road', null, 20000, 'road after continue');
+    const after = await snap();
+    ok('save → reload → Continue keeps state', before === after && !errors.length, before === after ? (errors[0] || '') : `before ${before.slice(0, 200)} / after ${after.slice(0, 200)}`);
+
+    // 3. hushed_road exit refuses without camp4
+    await page.evaluate(() => {
+      const G = JSON.parse(JSON.stringify(__t.G));
+      Object.assign(G, { area: 'hushed_road', chapter: 4, x: 4200 });
+      for (const e of ['hush_1', 'hush_2']) G.cleared[e] = true;
+      for (const k of Object.keys(G.flags)) if (/^trig:/.test(k)) delete G.flags[k];
+      G.flags['trig:hush_arrive'] = true; G.flags['trig:hush_edric'] = true;
+      delete G.flags.camp4_done;
+      localStorage.setItem('sbn.save.v1.2', JSON.stringify({ v: 1, meta: { chapter: 4, area: 'hushed_road', areaName: 'The Hushed Lands', playMs: G.playMs, time: Date.now() + 60000, lv: 1 }, G }));
+    });
+    await page.reload();
+    await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
+    await page.getByRole('button', { name: /Continue/ }).click();
+    await until(page, () => __t.state().mode === 'road' && __t.state().area === 'hushed_road', null, 20000, 'hushed road');
+    await page.evaluate(() => __t.walkTo(4440));
+    await until(page, () => { const r = __t.state().road; return r && r.near && r.near.type === 'exit'; }, null, 20000, 'hushed exit');
+    await page.evaluate(() => { window.__toasts = []; new MutationObserver(m => m.forEach(r => r.addedNodes.forEach(n => n.classList && n.classList.contains('toast') && __toasts.push(n.textContent)))).observe(document.getElementById('ui'), { childList: true, subtree: true }); });
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(800);
+    const st = await page.evaluate(() => ({ area: __t.state().area, mode: __t.state().mode, toast: (window.__toasts || []).join(' | ') }));
+    ok('hushed_road exit refused before camping', st.area === 'hushed_road' && st.mode === 'road' && /camp/i.test(st.toast), `${st.area} ${st.mode} “${st.toast}”`);
+  } catch (e) { ok('save roundtrip / exit refusal', false, e.message.split('\n')[0]); }
+  if (errors.length) ok('no console errors (save tests)', false, errors[0]);
+  await ctx.close();
+}
+
+const { chromium } = await loadPlaywright();
+const srv = await serve();
+const base = `http://127.0.0.1:${srv.address().port}/`;
+const browser = await chromium.launch({ headless: !HEADED });
+console.log('ui checks …');
+await Promise.all([
+  manualBattle(browser, base, { w: 1280, h: 720 }),
+  manualBattle(browser, base, { w: 390, h: 844, touch: true }),
+  saveRoundtrip(browser, base),
+]);
+await browser.close(); srv.close();
+const failed = results.filter(r => !r.pass);
+console.log(failed.length ? `ui: ${failed.length} FAILED` : `ui: all ${results.length} passed`);
+process.exit(failed.length ? 1 : 0);

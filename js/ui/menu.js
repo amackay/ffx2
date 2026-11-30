@@ -2,7 +2,7 @@
 import { G, settings, saveSettings, bond, maxStats, save, readSlot, SLOTS, fmtTime, deleteSlot } from '../core/state.js';
 import { S, Jump } from '../core/game.js';
 import { D, audio, loadData } from '../core/deps.js';
-import { el, html, button, layer, portraitCanvas, toast, escapeHtml, markup, bellIcon, HEART } from './dom.js';
+import { el, html, button, layer, portraitCanvas, toast, escapeHtml, markup, bellIcon, HEART, guardLayer, navHandler } from './dom.js';
 import { pushHandler } from '../core/input.js';
 import { NAMES } from './dialogue.js';
 
@@ -31,6 +31,7 @@ export function openMenu(startTab = 'party') {
     const foot = el('div', 'menu-foot');
     shell.append(nav, body, close);
     lay.append(shell);
+    const ready = guardLayer(lay);
     let tab = startTab;
     const tabBtns = {};
     for (const [id, label] of TABS) {
@@ -52,12 +53,13 @@ export function openMenu(startTab = 'party') {
     const order = TABS.map(t => t[0]);
     const pop = pushHandler(a => {
       if (document.querySelector('.sub-modal')) return false;
-      if (a === 'menu' || a === 'cancel') { done(); return true; }
+      if (a === 'menu' || a === 'cancel') { if (ready()) done(); return true; }
+      if (a === 'confirm') { if (ready() && document.activeElement && body.contains(document.activeElement)) document.activeElement.click(); return true; }
       if (a === 'right' || a === 'down') { if (a === 'right' || document.activeElement === document.body) { show(order[(order.indexOf(tab) + 1) % order.length]); return true; } }
       if (a === 'left' || a === 'up') { if (a === 'left' || document.activeElement === document.body) { show(order[(order.indexOf(tab) + order.length - 1) % order.length]); return true; } }
       return 'block';
     });
-    lay.addEventListener('pointerdown', e => { if (e.target === lay) done(); });
+    lay.addEventListener('click', e => { if (e.target === lay) done(); });
     function finish() { pop(); lay.classList.add('out'); setTimeout(() => lay.remove(), 200); S.mode = prevMode; S.menuOpen = false; }
     function done() { audio.sfx('cancel'); finish(); resolve({ kind: 'end' }); }
     show(tab);
@@ -267,8 +269,10 @@ export function pickList(title, items, onPick) {
   }
   box.append(list, button('Cancel', 'ghost', () => close()));
   lay.append(box);
-  lay.addEventListener('pointerdown', e => { if (e.target === lay) close(); });
-  const pop = pushHandler(a => { if (a === 'cancel' || a === 'menu') { close(); return true; } return 'block'; });
+  const ready = guardLayer(lay), nav = navHandler(box, ready);
+  lay.addEventListener('click', e => { if (e.target === lay) close(); });
+  const pop = pushHandler(a => { if (a === 'cancel' || a === 'menu') { close(); return true; } return nav(a) || 'block'; });
+  requestAnimationFrame(() => { const f = box.querySelector('button'); if (f) f.focus({ preventScroll: true }); });
   function close() { pop(); lay.remove(); }
 }
 export function confirmBox(text, yes, onYes) {
@@ -276,7 +280,9 @@ export function confirmBox(text, yes, onYes) {
   const box = el('div', 'panel pick-box confirm');
   box.append(html('p', '', escapeHtml(text)), el('div', 'go-row', [button(yes, 'primary', () => { close(); onYes(); }), button('Cancel', 'ghost', () => close())]));
   lay.append(box);
-  const pop = pushHandler(a => { if (a === 'cancel' || a === 'menu') { close(); return true; } return 'block'; });
+  const ready = guardLayer(lay), nav = navHandler(box, ready);
+  const pop = pushHandler(a => { if (a === 'cancel' || a === 'menu') { close(); return true; } return nav(a) || 'block'; });
+  requestAnimationFrame(() => box.querySelector('.btn.ghost')?.focus({ preventScroll: true }));
   function close() { pop(); lay.remove(); }
 }
 
@@ -317,8 +323,9 @@ export function openSaveMenu(mode = 'save', opts = {}) {
     render();
     box.append(head, holder);
     lay.append(box);
-    lay.addEventListener('pointerdown', e => { if (e.target === lay) close(); });
-    const pop = pushHandler(a => { if (document.querySelector('.sub-modal')) return false; if (a === 'cancel' || a === 'menu') { close(); return true; } return 'block'; });
+    const ready = guardLayer(lay), nav = navHandler(box, ready);
+    lay.addEventListener('click', e => { if (e.target === lay) close(); });
+    const pop = pushHandler(a => { if (document.querySelector('.sub-modal')) return false; if (a === 'cancel' || a === 'menu') { close(); return true; } return nav(a) || 'block'; });
   });
 }
 
