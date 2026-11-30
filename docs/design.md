@@ -40,7 +40,7 @@ Love interests / party:
 1. **Haldane "Hal" Brandt**, 34 — Warden of the Order, sworn to deliver the Toll north. Huge, quiet,
    devout, gentle with animals, terrible at lying. Carries a war-hammer and thirty years of obedience.
    His elder brother was the last Toll; Hal cannot remember having a brother, only that he hates an
-   empty chair at his mother's table. Arc: obedience → conscience. Romance: slow burn, guilt, devotion.
+   empty chair at his father's table. Arc: obedience → conscience. Romance: slow burn, guilt, devotion.
    Battle: **vanguard** — tank, Cover, hammer breaks **armored** foes.
 2. **Jasko "Jas" Marrow**, 27 — barge-folk smuggler and road guide. Quick, vain, funny, flirts as
    armour. The barge-folk keep **name-ledgers** (they write everyone down; they distrust bells) — Jas
@@ -58,7 +58,7 @@ Love interests / party:
 
 Antagonist — **Precentor Ossian Maudlin**, 60s, head of the Order. Gentle, grandfatherly, entirely
 sincere: he believes forgetting is mercy. Final form: **the First Ringer**, the Hush wearing a voice.
-Recurring — **Sister-less world note:** the cast is all men; NPCs seen on screen are men too
+Recurring — **All-male world note:** every person in the game, on screen, speaking or merely mentioned, is a man (Hal's parent is his father, Maren Brandt; Ilyas's letter-writing parent is his father); NPCs seen on screen are men too
 (innkeepers, bargemen, monks, a foundry-master **Old Tam Corrow** who raised Orrin).
 
 ## Structure (target 2–3 hours)

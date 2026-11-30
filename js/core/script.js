@@ -10,7 +10,7 @@ import { openDialogue, closeDialogue, showLine, showChoices, showCard, hideBox }
 import { fade, sleep, toast, getFader } from '../ui/dom.js';
 import { runBattle } from '../scene/battle.js';
 import { runPuzzle } from '../scene/puzzle.js';
-import { drawStage, resolveBg, onBg, onSay, onNar, resetCast, preStage, setOrrin, setPoses, setClose, setCg, clearCg, drawCg, enterIntimate, leaveIntimate } from '../scene/stage.js';
+import { drawStage, resolveBg, onBg, onSay, onNar, resetCast, preStage, setOrrin, setPoses, setCostumes, resetCostumes, setClose, setCg, clearCg, drawCg, enterIntimate, leaveIntimate } from '../scene/stage.js';
 
 let skipping = false;
 let depth = 0;
@@ -103,7 +103,7 @@ export async function runScene(id, opts = {}) {
   finally {
     depth--;
     if (depth === 0) {
-      closeDialogue(); skipping = false; S.skipping = false; clearCg(); onBg();
+      closeDialogue(); skipping = false; S.skipping = false; clearCg(); onBg(); resetCostumes();
       S.sceneId = null;
     }
   }
@@ -148,6 +148,7 @@ async function execInner(id) {
     }
     if (c.cg !== undefined) await setCg(c.cg);
     if (c.pose) setPoses(c.pose);
+    if (c.costume) setCostumes(c.costume);
     if (c.close !== undefined) setClose(c.close);
     if (c.music !== undefined) audio.music(c.music);
     if (c.sfx && !skipping) audio.sfx(c.sfx);

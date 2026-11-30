@@ -5,7 +5,8 @@ import { TAU, mix, shade, rgba, hashStr, ellipse, circle, rng, arcS, ellS, fin, 
 
 export const PORTRAIT_IDS = ['orrin', 'hal', 'jas', 'ilyas', 'lucan', 'ossian', 'tam', 'edric',
   'monk', 'bargeman', 'elder', 'guard', 'scholar', 'innkeep',
-  'elder2', 'monk2', 'scholar2', 'bargeman2', 'guard2', 'innkeep2', 'edric_whole'];
+  'elder2', 'monk2', 'scholar2', 'bargeman2', 'guard2', 'innkeep2', 'edric_whole',
+  'firstringer', 'maren', 'hal_plain', 'lucan_shirt', 'edric_plain'];
 
 // ------------------------------------------------------------------ shape helper
 // P: [[x,y,sharp?],...] closed outline; smooth points become quadratic curves through midpoints.
@@ -120,6 +121,13 @@ def('edric_whole', { skin: '#d2a282', sk2: '#a87660', hair: '#4a3c34', hair2: '#
   fw: 37, jw: 34, jy: 128, cw: 15, cy: 155, ey: 93, es: 18.5, ew: 19, my: 134, ny: 119, mw: 19, nw: 22, sw: 104, sq: 1, tilt: 0.8, brow: 1.4, age: 1, gaunt: 1,
   beard: 'short', beardGrey: 1, hairF: hairEdricWhole, body: bodyEdricWhole });
 
+// Maren Brandt — Hal's father: a big old goatherd gone lean, Hal's blue eyes, a grey plait pinned up with a nail
+def('maren', { skin: '#d4a284', sk2: '#a87460', hair: '#b8b4ac', hair2: '#7e7a74', hairHi: '#e8e4dc', eye: '#5b7fa8', browCol: '#a8a49c', browTh: 5.2, browArch: 0.2,
+  fw: 38, jw: 35, jy: 128, cw: 15, cy: 154, ey: 93, es: 18.5, ew: 18.5, my: 134, ny: 119, mw: 19, nw: 24, sw: 108, sq: 1, tilt: 0.8, brow: 1.4, age: 3, gaunt: 1, broken: 1,
+  stubble: 0.35, hairF: hairMaren, hairB: hairMarenBack, body: bodyMaren });
+// The First Ringer — a tall grey robed shape with a cracked bell where its head should be (all expressions share one drawing)
+def('firstringer', { skin: '#5a5c64', hair: '#3a3c44', hair2: '#2a2c34', hairHi: '#6a6c74', eye: '#9ab0ff', custom: firstRingerPortrait });
+
 // ------------------------------------------------------------------ main entry
 let _offC = null;
 function _off(px) {
@@ -171,6 +179,7 @@ function _drawPortrait(ctx, who, expr = 'neutral', x = 0, y = 0, size = 200, opt
 function frame(c, br) { c.translate(100, 200); c.scale(1.02, 1.02); c.translate(-100, -180 + br * 0.4); }
 
 function draw(c, ch, E, blink, t) {
+  if (ch.custom) { ch.custom(c, ch, E, t); return; }
   const hx = 100, cx = hx + ch.tx;
   if (ch.hairB) { c.save(); ch.hairB(c, ch, t); c.restore(); }
   neckDraw(c, ch, cx);
@@ -1050,6 +1059,49 @@ function bodyEdricWhole(c, ch) {
   c.fillStyle = '#c8a24a'; circle(c, hx - 32, 160, 5); c.fill(); c.fillStyle = '#f2d890'; circle(c, hx - 33, 159, 2); c.fill();
 }
 
+function hairMarenBack(c, ch) {
+  // the plait, coiled at the back of the head and pinned through with a nail
+  c.fillStyle = ch.hair2; ellipse(c, 148, 70, 16, 20, 0.3); c.fill();
+  c.fillStyle = ch.hair; for (let k = 0; k < 4; k++) { ellipse(c, 146 + (k % 2) * 4, 56 + k * 9, 8, 6, 0.6 * (k % 2 ? 1 : -1)); c.fill(); }
+}
+function hairMaren(c, ch) {
+  // grey hair combed straight back off a high forehead, ending in the coiled plait
+  hairPaint(c, ch, [T(60, 96, 1), T(57, 72), T(64, 50), T(84, 36), T(108, 32), T(130, 38), T(146, 54), T(150, 76), T(146, 96, 1), T(140, 74), T(132, 58), T(116, 52), T(96, 52), T(80, 58), T(68, 72), T(64, 88)],
+    { under: 70, sx: 100, sy: 74, sr: 38, sheenW: 3, strands: [[88, 40, 110, 36, 146, 56], [80, 50, 104, 40, 148, 66], [72, 64, 100, 48, 150, 80]] });
+  c.fillStyle = ch.hair; for (let k = 0; k < 4; k++) { ellipse(c, 150 + (k % 2) * 4, 58 + k * 9, 8, 6, 0.6 * (k % 2 ? 1 : -1)); c.fill(); }
+  c.strokeStyle = rgba(ch.hair2, 0.8); c.lineWidth = 1; for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(150 + (k % 2) * 4, 58 + k * 9, 5, 0.5, 2.6); c.stroke(); }
+  // the nail
+  c.strokeStyle = '#4a4a50'; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(140, 62); c.lineTo(164, 76); c.stroke();
+  c.fillStyle = '#6a6a70'; circle(c, 140, 62, 2.6); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(142, 62); c.lineTo(160, 73); c.stroke();
+}
+function bodyMaren(c, ch) {
+  const hx = 100;
+  torso(c, ch, '#6a5a44', '#4a3e30');
+  c.fillStyle = '#d8ccb0'; shape(c, [T(hx - 18, 144, 1), T(hx + 18, 144, 1), T(hx + 8, 170, 1), T(hx - 8, 170, 1)]); c.fill();
+  // a sheepskin jerkin
+  for (const s of [-1, 1]) { c.fillStyle = s < 0 ? '#c8b494' : '#a8946e'; shape(c, [T(hx + s * 20, 150), T(hx + s * 60, 160), T(hx + s * 90, 214, 1), T(hx + s * 18, 214, 1), T(hx + s * 16, 180)]); c.fill(); }
+  c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.4; for (let k = 0; k < 10; k++) { c.beginPath(); c.arc(hx - 50 + (k % 5) * 8, 170 + Math.floor(k / 5) * 18, 3, 0, Math.PI); c.stroke(); }
+}
+function firstRingerPortrait(c, ch, E, t) {
+  // hood and robe in grey; in the hood, a cracked bronze-dark bell for a head; a thin cold glow in its mouth
+  const b = Math.sin((t || 0) * 0.8) * 1.5;
+  c.fillStyle = '#4a4c54'; shape(c, [T(-10, 214, 1), T(0, 170), T(40, 140), T(70, 120), T(130, 120), T(160, 140), T(200, 170), T(210, 214, 1)]); c.fill();
+  c.fillStyle = '#5e6068'; shape(c, [T(30, 214, 1), T(52, 150), T(100, 132), T(118, 214, 1)]); c.fill();
+  c.fillStyle = '#3a3c44'; shape(c, [T(48, 150), T(60, 70), T(100, 30), T(140, 70), T(152, 150), T(136, 168), T(64, 168)]); c.fill();
+  c.save(); c.translate(0, b);
+  c.fillStyle = '#2e3038'; c.beginPath(); c.moveTo(92, 44); c.bezierCurveTo(74, 46, 76, 110, 62, 142); c.quadraticCurveTo(100, 154, 138, 142); c.bezierCurveTo(124, 110, 126, 46, 108, 44); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(200,210,255,.16)'; ellipse(c, 84, 96, 5, 26, 0.12); c.fill();
+  c.strokeStyle = 'rgba(200,210,255,.3)'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(100, 140, 36, 6, 0, 0, Math.PI); c.stroke();
+  c.strokeStyle = '#121218'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(108, 52); c.lineTo(100, 78); c.lineTo(112, 100); c.lineTo(104, 126); c.stroke();
+  c.fillStyle = '#05050a'; ellipse(c, 100, 142, 30, 6); c.fill();
+  const g = c.createRadialGradient(100, 142, 0, 100, 142, 40); g.addColorStop(0, 'rgba(160,180,255,.5)'); g.addColorStop(1, 'rgba(160,180,255,0)');
+  c.fillStyle = g; c.fillRect(56, 110, 88, 64);
+  c.restore();
+  c.fillStyle = 'rgba(220,224,232,.55)'; for (let i = 0; i < 10; i++) { const k = ((t || 0) * 0.2 + i / 10) % 1; c.fillRect(40 + i * 13, 160 - k * 140, 2.4 * (1 - k), 2.4 * (1 - k)); }
+}
+
+C.hal_plain = C.hal; C.lucan_shirt = C.lucan; C.edric_plain = C.edric_whole;
 export { C as PORTRAIT_SPECS };
 
 export function drawPortrait(ctx, who, expr = 'neutral', x = 0, y = 0, size = 200, opts = {}) {

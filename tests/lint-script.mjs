@@ -18,7 +18,7 @@ const tryImp = async (rel, pick, fallback) => { try { return pick(await imp(rel)
 // ---- vocabularies ---------------------------------------------------------------------------
 const CMD = new Set(['bg', 'music', 'sfx', 'card', 'hold', 'nar', 'say', 'e', 't', 'name', 'look', 'choice', 'label', 'goto', 'if', 'go',
   'set', 'aff', 'join', 'leave', 'give', 'coin', 'battle', 'lose', 'boss', 'fade', 'ms', 'wait', 'shake', 'call', 'learn', 'route',
-  'puzzle', 'win', 'credits', 'area', 'x', 'cg', 'pose', 'close']);
+  'puzzle', 'win', 'credits', 'area', 'x', 'cg', 'pose', 'close', 'costume']);
 const OPT = new Set(['t', 'aff', 'set', 'go', 'if', 'route', 'give']);
 const EXPR = new Set(['neutral', 'smile', 'soft', 'grin', 'sad', 'angry', 'surprised', 'wry', 'hurt', 'shy', 'determined', 'closed']);
 const SPEAKERS = new Set(['orrin', 'hal', 'jas', 'ilyas', 'lucan', 'ossian', 'tam', 'edric', 'npc']);
@@ -36,7 +36,8 @@ const BG = new Set(await tryImp('js/art/backdrops.js', m => m.BACKDROP_IDS,
     'hushed_shrine', 'mouth', 'lastbell', 'camp', 'night_sky', 'epilogue_dawn']));
 const CGS = new Set(await tryImp('js/art/cg.js', m => m.CG_IDS,
   ['chair', 'kiss_hal', 'kiss_jas', 'kiss_ilyas', 'kiss_lucan', 'eve_hal', 'eve_jas', 'eve_ilyas', 'eve_lucan', 'vigil', 'bell_open', 'epi_hal', 'epi_jas', 'epi_ilyas', 'epi_lucan', 'epi_none']));
-const POSES = new Set(['idle', 'sit', 'kneel']);
+const POSES = new Set(['idle', 'sit', 'kneel', 'down']);
+const COSTUMES = new Set(['plain', 'shirt']);
 const MUSIC = new Set(await tryImp('js/audio/score.js', m => Object.keys(m.TRACKS), FALLBACK_TRACKS));
 const SFX = new Set(await tryImp('js/audio/sfx.js', m => Object.keys(m.SFX), FALLBACK_SFX));
 const ITEMS = await tryImp('js/data/items.js', m => m.ITEMS, null);
@@ -99,6 +100,10 @@ for (const [sid, cmds] of Object.entries(ALL)) {
       else for (const [who, p] of Object.entries(c.pose)) { if (p !== null && !POSES.has(p)) bad(W(i), `pose ${who}: "${p}"`); if (!LOOKS.has(who)) bad(W(i), `pose for unknown figure "${who}"`); }
     }
     if (c.close !== undefined && typeof c.close !== 'boolean') bad(W(i), 'close must be true|false');
+    if (c.costume !== undefined) {
+      if (!c.costume || typeof c.costume !== 'object') bad(W(i), 'costume must be an object');
+      else for (const [who, v] of Object.entries(c.costume)) { if (v !== null && !COSTUMES.has(v)) bad(W(i), `costume ${who}: "${v}"`); if (!LOOKS.has(who) && who !== 'edric_whole') bad(W(i), `costume for unknown figure "${who}"`); }
+    }
     if (c.card !== undefined && !(Array.isArray(c.card) || typeof c.card === 'string')) bad(W(i), 'card must be array or string');
     for (const k of ['goto', 'win', 'lose']) if (c[k] !== undefined && !hasLabel(c[k])) bad(W(i), `${k} to missing label "${c[k]}"`);
     if (c.go !== undefined && !c.choice && !hasLabel(c.go)) bad(W(i), `go to missing label "${c.go}"`);

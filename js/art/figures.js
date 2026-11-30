@@ -53,6 +53,17 @@ Object.assign(LOOK, {
     shirt: '#f0ebe0', coat: '#6a2232', coat2: '#4a1824', vest: 1, coatLen: 0.1, pants: '#2a2228', boots: '#1a1414', belt: '#2a1a14', rim: '#ffd8b0' },
 });
 LOOK.orrin.apronCol = null;
+// costume variants: the same men in different clothes
+LOOK.hal_plain = Object.assign({}, LOOK.hal, { idleStyle: null, armor: 0, cloak: null, weapon: null, shirt: '#d8ccb4', coat: '#5a4a38', coat2: '#43372a', vest: 1, coatLen: 0.18, pants: '#3e3a40', boots: '#3a2a1e', belt: '#2a1c14', rim: '#ffd8a8' });
+LOOK.lucan_shirt = Object.assign({}, LOOK.lucan, { idleStyle: null, quiver: 0, weapon: null, trim: null, hairStyle: 'long', coat: '#f2ede2', coat2: '#d2cabd', shirt: '#f2ede2', coatLen: 0.14, pants: '#5a5260', boots: '#6a4a2e', belt: '#6a4a2e' });
+LOOK.edric_plain = Object.assign({}, LOOK.edric_whole, { cloak: null });
+LOOK.maren = { skin: '#d4a284', sk2: '#a87460', hair: '#b8b4ac', hair2: '#7e7a74', hairStyle: 'plait', beard: 0, stubble: 1, eye: '#1a1a22', build: 1.12, height: 1.1, stoop: 1,
+  shirt: '#d8ccb0', coat: '#c8b494', coat2: '#a8946e', vest: 1, coatLen: 0.2, pants: '#5a4a38', boots: '#3a2a1e', belt: '#4a3424', weapon: 'staff', rim: '#ffe0b8' };
+LOOK.ossian_dirty = Object.assign({}, LOOK.ossian, { coat: '#cfc8b8', coat2: '#a89c88', grime: 1, stole: '#a8843a' });
+// which look a man wears in a given costume; unknown pairs fall back to the man himself
+const COSTUMES = { hal: { plain: 'hal_plain' }, lucan: { shirt: 'lucan_shirt' }, edric_whole: { plain: 'edric_plain' }, edric: { plain: 'edric_plain', whole: 'edric_whole' }, ossian: { dirty: 'ossian_dirty' } };
+export function figureFor(who, costume) { return (costume && COSTUMES[who] && COSTUMES[who][costume]) || who; }
+export const FIGURE_LOOKS = () => Object.keys(LOOK).concat(['firstringer']);
 
 // ------------------------------------------------------------------ rig helpers
 function limb(c, ax, ay, bx, by, w1, w2, col) {
@@ -151,6 +162,11 @@ function poseOf(pose, t, L) {
 
 // ------------------------------------------------------------------ figure
 function _drawFigure(ctx, who, x, y, scale = 1, o = {}) {
+  if (who === 'firstringer') { // as a speaker on the stage: the enemy drawing, at the height of a very tall man
+    const pose = o.pose === 'down' ? 'down' : (o.pose === 'attack' ? 'attack' : 'idle');
+    _drawEnemy(ctx, 'firstringer', x, y, scale * 0.6, { pose, t: o.t || 0, facing: o.facing === 1 ? 1 : -1, fade: pose === 'down' ? 0.25 : undefined });
+    return;
+  }
   const L = LOOK[who] || LOOK.guard;
   const pose = o.pose || 'idle', t = o.t || 0, f = o.facing === -1 ? -1 : 1;
   ctx.save();
@@ -337,6 +353,7 @@ function skirt(c, L, hipX, hipY, legPts, P, back, t) {
   }
   c.fill();
   if (!back && L.trim) { c.strokeStyle = L.trim; c.lineWidth = 2; c.beginPath(); c.moveTo(hipX + 11, hipY - 6); c.lineTo(hipX + 13 + S(f.th) * len * 0.75, hipY + len); c.stroke(); }
+  if (!back && L.grime) { c.fillStyle = 'rgba(90,80,70,.45)'; for (let k = 0; k < 7; k++) { ellipse(c, hipX - 8 + k * 4 + S(k * 2) * 3, hipY + len - 3 - (k % 3) * 5, 5 + (k % 2) * 3, 3); c.fill(); } }
   if (!back && !L.robe && !L.apron) { c.fillStyle = L.coat2; c.fillRect(hipX - 11, hipY - 8, 5, len * 0.9); }
 }
 function hairBack(c, L, x, y, r, t, P) {
@@ -429,6 +446,11 @@ function hairFront(c, L, r, t) {
       c.fillStyle = H2; shape(c, [T(-r * 0.98, r * 0.15, 1), T(-r * 1.0, -r * 0.45), T(-r * 0.6, -r * 0.55), T(-r * 0.55, 0)]); c.fill();
       c.fillStyle = H; shape(c, [T(-r * 0.95, -r * 0.4, 1), T(-r * 0.85, -r * 1.05), T(-r * 0.1, -r * 1.42), T(r * 0.7, -r * 1.28), T(r * 1.12, -r * 0.7, 1), T(r * 0.5, -r * 0.62), T(-r * 0.2, -r * 0.6)]); c.fill();
       c.strokeStyle = rgba('#fff4cc', 0.8); c.lineWidth = 1.1; c.beginPath(); c.moveTo(-r * 0.6, -r * 0.8); c.quadraticCurveTo(0, -r * 1.3, r * 0.7, -r * 1.05); c.stroke();
+      break;
+    case 'plait':
+      shape(c, [T(-r * 1.0, r * 0.3, 1), T(-r * 1.06, -r * 0.5), T(-r * 0.5, -r * 1.08), T(r * 0.4, -r * 1.06), T(r * 0.95, -r * 0.55, 1), T(r * 0.4, -r * 0.62), T(-r * 0.2, -r * 0.5), T(-r * 0.55, 0)]); c.fill();
+      c.fillStyle = L.hair2; for (let k = 0; k < 3; k++) { circle(c, -r * 0.95 + (k % 2) * 2, -r * 0.15 + k * 3.2, r * 0.26); c.fill(); }
+      c.strokeStyle = '#5a5a60'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-r * 1.3, -r * 0.3); c.lineTo(-r * 0.6, r * 0.25); c.stroke();
       break;
     case 'swept':
       shape(c, [T(-r * 1.0, r * 0.3, 1), T(-r * 1.08, -r * 0.5), T(-r * 0.5, -r * 1.05), T(r * 0.2, -r * 1.0), T(r * 0.1, -r * 0.8), T(-r * 0.4, -r * 0.55), T(-r * 0.6, 0)]); c.fill();

@@ -29,13 +29,13 @@ export function setPoses(obj) {
   for (const [k, v] of Object.entries(obj || {})) {
     if (v == null) { delete poses[k]; continue; }
     poses[k] = String(v);
-    if (k !== 'orrin' && !cast.some(m => m.key === k || m.look === k)) { cast.push({ key: k, look: k, born: performance.now() }); if (cast.length > 4) cast.shift(); }
+    if (k !== 'orrin' && !cast.some(m => m.key === k || m.look === k)) { cast.push({ key: k, look: k, born: performance.now() }); if (cast.length > CAST_MAX) cast.shift(); }
   }
 }
 // party members who speak in the coming shot stand on stage from its first line
 export function setOrrin(on) { orrinOn = !!on; }
 export function preStage(ids) {
-  for (const id of ids) if (id !== 'orrin' && !cast.some(m => m.key === id) && cast.length < 4) cast.push({ key: id, look: id, born: performance.now() });
+  for (const id of ids) if (id !== 'orrin' && !cast.some(m => m.key === id) && cast.length < CAST_MAX) cast.push({ key: id, look: id, born: performance.now() });
 }
 export function setClose(v) { closeMode = v == null ? null : !!v; }
 export function enterIntimate() { intimate++; }
@@ -72,18 +72,36 @@ export function drawCg(c, w, h, t) {
   return covered;
 }
 // c = a {say:...} command
+const CAST_MAX = 5;        // everyone but Orrin: room for the whole company plus one more
 export function onSay(c) {
   if (c.say === 'orrin') { speakerKey = 'orrin'; orrinOn = true; return; }
-  let look = c.say === 'npc' ? (c.look || null) : c.say;
-  if (look && A.FIGURE_IDS && !A.FIGURE_IDS.includes(look) && A.FIGURE_IDS.includes(look.replace(/_.*$/, ''))) look = look.replace(/_.*$/, '');
+  const look = c.say === 'npc' ? (c.look || null) : c.say;
   if (!look || NO_FIGURE.has(look)) { speakerKey = null; return; }
   const key = c.say === 'npc' ? 'npc:' + (c.name || look) : c.say;
-  const i = cast.findIndex(m => m.key === key);
+  let i = cast.findIndex(m => m.key === key);
+  // a figure brought on silently by {pose:{look:…}} becomes this speaker (never two of the same man)
+  if (i < 0) { i = cast.findIndex(m => m.key === look && m.look === look); if (i >= 0) { cast[i].key = key; if (poses[look] && !poses[key]) poses[key] = poses[look]; } }
   const m = i >= 0 ? cast.splice(i, 1)[0] : { key, look, born: performance.now() };
+  m.look = look;
   cast.unshift(m);
-  cast.length = Math.min(cast.length, 4);
+  cast.length = Math.min(cast.length, CAST_MAX);
   speakerKey = key;
 }
+
+// ---------- costumes ({costume:{hal:'plain'}}) ----------
+let costumes = {};
+export function setCostumes(obj) { for (const [k, v] of Object.entries(obj || {})) { if (v == null) delete costumes[k]; else costumes[k] = String(v); } }
+export function resetCostumes() { costumes = {}; }
+const known = id => (A.FIGURE_IDS || A.PORTRAIT_IDS || []).includes(id);
+// the figure id to draw for a cast member: '<look>_<costume>' when art has that variant, else the plain look
+function figureId(look) {
+  const base = look === 'edric_whole' ? 'edric' : look;
+  const c = costumes[look] || costumes[base];
+  if (c) { for (const id of [`${look}_${c}`, `${base}_${c}`]) if (known(id)) return id; }
+  return look;
+}
+// looks that are enemies (the First Ringer…) rather than people: drawn with drawEnemy, scaled to fit
+const isEnemyLook = id => !known(id) && ['firstringer', 'nameless', 'hollow', 'stillbell', 'hollowhound'].includes(id);
 export function onNar() { speakerKey = null; }
 
 let boxTop = 0, boxCheck = 0;
@@ -131,7 +149,7 @@ export function drawStage(c, bg, w, h, t) {
     const byKey = new Map(cast.map(m => [m.key, m]));
     others = G.party.filter(id => id !== 'orrin').slice(0, 4).map(id => byKey.get(id) || { key: id, look: id, born: 0 });
     for (const m of cast) if (!others.includes(m) && others.length < 4) others.push(m);   // a visiting npc
-  } else others = cast.slice(0, 4);
+  } else others = cast.slice(0, CAST_MAX);
   const n = others.length;
   const crowd = n >= 3;
   const sc = Math.max(0.55, Math.min(portrait ? 1.35 : 1.45, avail / 180)) * (ring ? (portrait ? 0.7 : 0.82) : crowd ? (portrait ? 0.66 : 0.86) : 1);
@@ -189,8 +207,18 @@ export function drawStage(c, bg, w, h, t) {
     const fy = feet - (p.row ? 26 * sc : p.back ? 4 : 0);
     const opts = { pose: p.pose || 'idle', t: t * 0.9 + p.x * 0.01, facing: p.facing, lean: p.lean || 0 };
     // non-speakers are dimmed with a tint composited onto the figure alone (no per-frame ctx.filter: it is slow on phones)
-    if (dim) drawTinted(c, x => A.drawFigure(x, p.look, p.x, fy, s, opts), p.x - 130 * s, fy - 240 * s, 260 * s, 252 * s, pale ? 'rgba(12,14,32,0.14)' : 'rgba(12,14,32,0.26)', 1);
-    else { try { A.drawFigure(c, p.look, p.x, fy, s, opts); } catch (e) { /* */ } }
+    const fid = figureId(p.look);
+    let draw, bw = 260 * s, bh = 252 * s;
+    if (isEnemyLook(p.look)) {
+      // a huge shape (the First Ringer) stands behind the people, scaled to the space above the ground
+      const es = (A.enemySize && A.enemySize(p.look)) || { w: 120, h: 140 };
+      const k2 = Math.min(s * 1.2, (feet - h * 0.08) / es.h);
+      const epose = opts.pose === 'down' ? 'down' : 'idle';
+      draw = x => A.drawEnemy(x, p.look, p.x, fy, k2, { pose: epose, t: opts.t, facing: p.facing });
+      bw = es.w * k2 + 40; bh = es.h * k2 + 30;
+    } else draw = x => A.drawFigure(x, fid, p.x, fy, s, opts);
+    if (dim) drawTinted(c, draw, p.x - bw / 2, fy - bh, bw, bh + 12, pale ? 'rgba(12,14,32,0.14)' : 'rgba(12,14,32,0.26)', 1);
+    else { try { draw(c); } catch (e) { /* */ } }
     c.restore();
   }
   drawFire();

@@ -116,7 +116,7 @@ export default {
     { say: 'hal', e: 'neutral', t: 'You needn\'t remember.' },
     { say: 'npc', name: 'Shem', look: 'elder', t: 'Course I need, Warden. Bloody good tipper.' },
     { say: 'npc', name: 'Shem', look: 'elder', t: 'Listen. When the Lark rings, they hear it clear down in the valleys. Shepherds. Every thirty years, they say, a whole village loses a word.' },
-    { say: 'npc', name: 'Shem', look: 'elder', t: 'Last time it was *thimble*. Nobody in Hob\'s Cross could say it for a year. Laugh, but my sister cried for a week, and she never sewed.' },
+    { say: 'npc', name: 'Shem', look: 'elder', t: 'Last time it was *thimble*. Nobody in Hob\'s Cross could say it for a year. Laugh, but my brother cried for a week, and he never sewed.' },
     { goto: 'end' },
     { label: 'again' },
     { say: 'npc', name: 'Shem', look: 'elder', t: 'Big lad. Always laughing. It\'ll come to me. Things do, if you sit still long enough.' },

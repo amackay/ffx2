@@ -80,13 +80,17 @@ Commands are plain objects:
 {pose:{orrin:'sit', jas:'sit'}}           // persistent figure poses for cast members (keys: speaker ids, npc look or 'npc:<name>');
                                           //   value null resets to idle; all poses reset on a bg change
 {close:true} / {close:false}              // Orrin and the principal other figure stand/sit shoulder to shoulder (and back)
+{costume:{hal:'plain'}} / {costume:{hal:null}}  // a costume variant for a figure (art id '<look>_<costume>', e.g. hal_plain,
+                                          //   lucan_shirt, edric_plain); falls back to the plain look if art lacks it; lasts
+                                          //   across {bg} cuts until set to null or the top-level scene ends
 ```
 Expressions (all portraits must support): `neutral, smile, soft, grin, sad, angry, surprised, wry, hurt, shy, determined, closed` (closed = eyes closed).
 Speaker ids: `orrin, hal, jas, ilyas, lucan, ossian, tam, edric` + generic looks `monk, bargeman, elder, guard, scholar, innkeep, child`→ no: adults only, so `youth` is not used.
 Route locks: in a choice where every option carries a `route` tag, options hidden by `if` for men in the party are
 shown greyed out and unselectable ("you haven't grown close enough") so the player sees who they could not pick.
 Staging cuts: every `{bg}` (even the same id again) clears the stage; party members who speak before the next `{bg}`
-stand on stage from the start. `{pose:{who:'idle'}}` also brings a silent figure on stage (e.g. `edric`).
+stand on stage from the start. `{pose:{who:'idle'}}` also brings a silent figure on stage (e.g. `edric`); poses: idle, sit, kneel, down.
+Enemy looks (e.g. `firstringer`) given to an `npc` speaker are drawn as the enemy, scaled to the stage.
 Staging defaults: Orrin stands left, the current speaker and up to two recent others right; camp two-handers
 (called `campN_<man>`, `night_*`, `eve_*`) default to both men sitting close by the fire.
 Text markup: `*emphasis*` renders italic. `{pause}` is not supported — keep lines short instead (≤ 220 chars per box).

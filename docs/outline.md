@@ -15,7 +15,7 @@ man who knows Orrin best holds his name at the Last Bell. Write love as noticing
 
 ## Running motifs (use them, don't announce them)
 - **The empty chair.** Every house keeps one, unexplained. Tam's is by the window; Hal drapes his cloak
-  over his mother's. The epilogues explain them.
+  over his father's. The epilogues explain them.
 - **Names written down.** Jas's ledger; Ilyas's card index; Lucan's office, which names no Toll. The
   final act turns on saying a name aloud.
 - **Orrin's scarred hands.** Casting burns. He rubs them when he lies (Tam told Hal); they ache in cold.
@@ -102,7 +102,7 @@ marked. Locking a route needs aff ≥ 6.
 
 ## Chapter 1: The Marrow Fens (written)
 - **fens_arrive.** Jas on a barge. Split Jas/Hal +1; haggling +1 Jas (`jas_haggled`). Jas asks Hal
-  his mother's eldest son's name: "I'm the eldest" (a plant). `{join:'jas'}`.
+  his father's eldest son's name: "I'm the eldest" (a plant). `{join:'jas'}`.
 - **fens_bargeman.** Pell, waiting with bread for his brother Wim. Stink-Pot.
 - **fens_bell.** Wim names Pell. Puzzle `bell2` (Bell-Salt, `bell2_puzzle`). The empty armour rises
   (`boss_fenwarden`). The Ember rings, `peal_ember`. Wim can't recall his brother's name; only Jas
@@ -151,7 +151,7 @@ marked. Locking a route needs aff ≥ 6.
   saying the names of everyone they love, Edric's included, until dawn.
 - **hush_bell.** Edric guards the Mourner (`boss_nameless`). He is stilled, not killed: a true tone and
   he sits down. Hal: "I'll come back for you." `peal_true`. After the ringing Hal can't picture his
-  mother's face, and Orrin gives it back from Hal's own stories. `bell5`, `edric_named`.
+  father's face, and Orrin gives it back from Hal's own stories. `bell5`, `edric_named`.
 
 ## Chapter 5: The Mouth
 - **mouth_arrive.** The world's edge, a cliff of grey quiet; Vergers; Ossian waiting. If `lot_spoken`:
@@ -169,7 +169,7 @@ marked. Locking a route needs aff ≥ 6.
   ledger and says it without looking. Ilyas: "Primary source. I *am* the primary source." Lucan sings it
   into the office, the first Toll's name ever in it. **anchor_none:** all four in turn, then, faint
   across a hundred leagues, Tam at the window chair.
-- **epi_X.** Hal: his mother's table, Edric home, Orrin in the chair the cloak kept. Jas: a new ledger
+- **epi_X.** Hal: his father's table, Edric home, Orrin in the chair the cloak kept. Jas: a new ledger
   page reading "Orrin Vael. Stayed." Ilyas: a rebuilt Archive; Orrin makes breakfast and Ilyas eats it.
   Lucan: a new office at the Highchoir, and Lucan slouching on purpose. **epi_none:** Tam's foundry, five
   men at a table too small for them; Orrin recasts the Last Bell into little bells for everyone, Edric and
