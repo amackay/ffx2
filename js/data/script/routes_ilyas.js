@@ -43,7 +43,7 @@ export default {
     { nar: "He goes still when you lift them away. Without them he looks younger, and entirely out of arguments." },
     { say: 'ilyas', e: 'shy', t: "You'll be a blur." },
     { say: 'orrin', e: 'soft', t: "Then I'll come closer." },
-    { cg: 'kiss_ilyas' },
+    { cg: 'kiss_ilyas_off' },
     { nar: "You do, until there's no distance left for him to need them across. He kisses you as he reads: carefully at first, checking every word, then not carefully at all." },
     { goto: 'after' },
     { label: 'on' },
@@ -93,9 +93,9 @@ export default {
   ],
 
   banter_ilyas: [
-    { nar: "A mile on, Ilyas falls into step beside you and pushes a second heel of bread into your hand without looking. It's still warm from his coat." },
-    { say: 'orrin', e: 'surprised', t: "Another one?" },
-    { say: 'ilyas', e: 'neutral', t: "You ate the first in four bites. Before that, nothing since the Mourner. I counted. It's a habit I appear to have caught from you." },
+    { nar: "A mile on, Ilyas falls into step beside you and pushes a heel of bread into your hand without looking. It's still warm from his coat." },
+    { say: 'orrin', e: 'surprised', t: "You're handing me bread." },
+    { say: 'ilyas', e: 'neutral', t: "You've eaten nothing since the Mourner. I counted. It's a habit I appear to have caught from you." },
     { say: 'orrin', e: 'wry', t: "Is it catching?" },
     { say: 'ilyas', e: 'wry', t: "Virulently. Symptoms include worrying, carrying bread, and saying “have you eaten” in a voice I don't recognise." },
     { say: 'jas', e: 'grin', t: "He asked me three times this morning. I'd eaten. He watched me eat again." },

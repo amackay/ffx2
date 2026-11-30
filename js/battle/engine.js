@@ -43,7 +43,13 @@ export function battleFromGame(encId, G, rng, extra = {}) {
   const ids = (G.party || []).filter(id => CHARS[id] && G.chars[id]);
   // An encounter may name a man who claims the fight (enc.lead): he starts on the line, taking the last slot.
   if (enc.lead && ids.includes(enc.lead) && ids.indexOf(enc.lead) > 2) { const i = ids.indexOf(enc.lead); [ids[2], ids[i]] = [ids[i], ids[2]]; }
+  // From the route lock on, the route partner stands on the line in boss fights (beside any lead).
+  if (enc.boss && G.route && G.route !== 'none' && ids.includes(G.route) && ids.indexOf(G.route) > 2) {
+    const slot = [2, 1, 0].find(i => ids[i] !== 'orrin' && ids[i] !== enc.lead);
+    if (slot != null) { const i = ids.indexOf(G.route); [ids[slot], ids[i]] = [ids[i], ids[slot]]; }
+  }
   const party = ids.slice(0, 3).map(id => heroSpec(id, G)), reserve = ids.slice(3).map(id => heroSpec(id, G));
+  if (enc.final) for (const h of [...party, ...reserve]) h.resonance = 40; // the Last Bell quiets every gauge to the same hum
   // Bell-shrine grace: every man enters a boss fight whole.
   if (enc.boss) for (const h of [...party, ...reserve]) { h.hp = h.mhp; h.mp = h.mmp; }
   // "The bells' favour" (offered after repeated defeats): +20% max HP, 15% less damage taken, for this fight only.
@@ -216,6 +222,7 @@ export function createBattle(opts) {
     if (att.side === 'foe') m *= att.boss ? b.diff.bossDmg : b.diff.dmg;
     if (elem === 'tone' && att.effects?.includes('toneUp')) m *= 1.25;
     if (has(t, 'guard')) m *= 0.5;
+    else if (has(t, 'cover')) m *= 0.6; // standing before the line, he is braced too
     if (t.side === 'hero' && b.favour) m *= 0.85;
     if (has(t, 'ward')) m *= 0.6;
     if (has(t, 'rust') && t.side === 'foe') m *= 1.1;
@@ -252,13 +259,14 @@ export function createBattle(opts) {
   function dealDamage(src, t, amount, ev, info = {}) {
     if (!alive(t)) return;
     t.hp = Math.max(0, t.hp - amount);
+    if (t.ai === 'firstringer' && t.mem.phase2 && !b.finale) t.hp = Math.max(t.hp, Math.round(t.mhp * 0.06)); // it will not end until the bell is rung open
     ev.push({ t: 'dmg', src: src?.uid, uid: t.uid, amount, crit: !!info.crit, weak: !!info.weak, notes: info.notes || [], elem: info.elem || null, hp: t.hp });
     if (t.side === 'hero') {
       const covering = has(t, 'cover');
       if (t.id === 'hal') addRes(t, amount / t.mhp * 100 * (covering ? 1.5 : 0.9) + (covering ? 4 : 0), ev);
     }
     if (t.hp <= 0) knockDown(t, ev);
-    else if (t.side === 'foe' && t.ai === 'firstringer' && !t.mem.phase2 && t.hp <= t.mhp * 0.55) phase2(t, ev);
+    else if (t.side === 'foe' && t.ai === 'firstringer' && !t.mem.phase2 && t.hp <= t.mhp * 0.35) phase2(t, ev);
   }
   function knockDown(t, ev) {
     t.hp = 0; t.st = {}; if (t.side === 'hero') t.resonance = Math.min(t.resonance, 50);
@@ -268,15 +276,25 @@ export function createBattle(opts) {
       if (t.drop && R() < t.drop.chance) { b.loot[t.drop.item] = (b.loot[t.drop.item] || 0) + 1; ev.push({ t: 'drop', uid: t.uid, item: t.drop.item }); }
     }
   }
+  // The crack (35%): the bell breaks, the Ringer gathers every silence for Unmake; once the line survives it,
+  // the partner (or the whole company) holds Orrin's name and the Open Peal is offered.
   function phase2(t, ev) {
-    t.mem.phase2 = true; b.finale = true;
+    t.mem.phase2 = true;
     t.tags = [...t.tags, 'hollow'];
-    t.str = Math.round(t.str * 1.12); t.mag = Math.round(t.mag * 1.12);
+    t.str = Math.round(t.str * 1.08); t.mag = Math.round(t.mag * 1.08);
+    t.mem.forceGather = true;
     ev.push({ t: 'phase', uid: t.uid });
-    ev.push({ t: 'text', text: 'The Ringer\'s bell cracks. Its silence has a shape now — a Hollow shape. Orrin, the rope is in your hands: ring it open.', kind: 'boss' });
-    const o = b.byId('orrin'); if (o && !o.skills.includes('peal_open')) o.skills.push('peal_open');
-    if (o && o.hp > 0) { o.mp = o.mmp; o.resonance = 100; ev.push({ t: 'mp', uid: o.uid, amount: o.mmp }); ev.push({ t: 'res', uid: o.uid, value: 100, full: true }); }
+    ev.push({ t: 'text', text: 'The Ringer\'s bell cracks. Its silence has a shape now — a Hollow shape — and it is gathering all of it for one last Unmake. Hold on.', kind: 'boss' });
   }
+  b.anchor = function (ev) {
+    if (b.finale) return;
+    b.finale = true;
+    const partner = b.route && b.route !== 'none' ? units.find(x => x.id === b.route && x.side === 'hero') : null;
+    ev.push({ t: 'text', text: partner ? `${partner.name} says Orrin's name, and holds it. The rope is in Orrin's hands: ring it open.` : 'Hal, Jas, Ilyas and Lucan say his name together, and hold it. The rope is in Orrin\'s hands: ring it open.', kind: 'boss' });
+    const o = b.byId('orrin'); if (o && !o.skills.includes('peal_open')) o.skills.push('peal_open');
+    if (o) { if (o.hp <= 0) revive(null, o, 0.5, ev); o.mp = o.mmp; ev.push({ t: 'mp', uid: o.uid, amount: o.mmp }); }
+    ev.push({ t: 'phase', uid: units.find(x => x.ai === 'firstringer')?.uid, anchor: true });
+  };
 
   function heal(c, t, amt, ev) {
     if (!alive(t)) return 0;
@@ -310,7 +328,7 @@ export function createBattle(opts) {
     ev.push({ t: 'act', uid: u.uid, name: sk.name, skill: a.skill || (a.type === 'res' ? u.resMove : a.type === 'duet' ? 'duet_' + b.route : u.attack), kind: sk.kind, fx: sk.fx, sfx: sk.sfx, targets: targets.map(t => t.uid), elem: sk.elem, res: !!sk.res, duet: !!sk.duet });
 
     if (sk.windup) {
-      u.st.windup = 2; fresh.add(u.uid + ':windup');
+      u.st.windup = 2; fresh.add(u.uid + ':windup'); u.mem.windNext = sk.next || null; u.mem.windName = sk.next ? SKILLS[sk.next]?.name : null;
       ev.push({ t: 'status', uid: u.uid, id: 'windup', on: true });
       ev.push({ t: 'text', text: sk.say || `${u.name} draws back for a Great Toll! Guard, or have Hal Stand Before the line.`, kind: 'telegraph' });
       return;
@@ -529,11 +547,12 @@ export function createBattle(opts) {
       if (a.type === 'duet') {
         const ok = duetPartner(u);
         if (!ok) { sk = SKILLS[u.attack]; a = { type: 'attack', target: a.target }; }
-        else { for (const x of [ok.o, ok.p]) { x.resonance = 0; ev.push({ t: 'res', uid: x.uid, value: 0 }); } }
+        else { for (const x of (ok.all || [ok.o, ok.p])) { x.resonance = 0; ev.push({ t: 'res', uid: x.uid, value: 0 }); } }
       }
       rank = sk.rank || 3;
       useSkill(u, sk, a, ev, fresh);
-      if (u.side === 'foe' && sk.telegraphed) { delete u.st.windup; ev.push({ t: 'status', uid: u.uid, id: 'windup', on: false }); }
+      if (u.side === 'foe' && sk.telegraphed && u.ai === 'firstringer' && u.mem.phase2 && a.skill === 'b_unmake') b.anchor(ev);
+      if (u.side === 'foe' && sk.telegraphed) { delete u.st.windup; u.mem.windNext = null; ev.push({ t: 'status', uid: u.uid, id: 'windup', on: false }); }
     }
     // resonance fills for actions
     if (u.side === 'hero') {
@@ -551,7 +570,14 @@ export function createBattle(opts) {
   };
 
   function duetPartner(u) {
-    if (!b.route || b.route === 'none' || !SKILLS['duet_' + b.route]) return null;
+    if (b.route === 'none') { // Companions: Orrin and the two beside him, all at ≥50
+      const o = units.find(x => x.id === 'orrin' && x.side === 'hero' && inPlay(x));
+      const others = units.filter(x => x.side === 'hero' && inPlay(x) && x !== o);
+      if (!o || others.length < 2 || !(u === o || others.includes(u))) return null;
+      if (o.resonance < 50 || others.some(x => x.resonance < 50)) return null;
+      return { o, p: others[0], all: [o, ...others] };
+    }
+    if (!b.route || !SKILLS['duet_' + b.route]) return null;
     const o = units.find(x => x.id === 'orrin' && x.side === 'hero' && inPlay(x));
     const p = units.find(x => x.id === b.route && x.side === 'hero' && inPlay(x));
     if (!o || !p || (u !== o && u !== p)) return null;

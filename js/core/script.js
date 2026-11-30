@@ -10,7 +10,7 @@ import { openDialogue, closeDialogue, showLine, showChoices, showCard, hideBox }
 import { fade, sleep, toast, getFader } from '../ui/dom.js';
 import { runBattle } from '../scene/battle.js';
 import { runPuzzle } from '../scene/puzzle.js';
-import { drawStage, resolveBg, onBg, onSay, onNar, resetCast, preStage, setPoses, setClose, setCg, clearCg, drawCg, enterIntimate, leaveIntimate } from '../scene/stage.js';
+import { drawStage, resolveBg, onBg, onSay, onNar, resetCast, preStage, setOrrin, setPoses, setClose, setCg, clearCg, drawCg, enterIntimate, leaveIntimate } from '../scene/stage.js';
 
 let skipping = false;
 let depth = 0;
@@ -135,9 +135,16 @@ async function execInner(id) {
       // every {bg} is a cut: the stage clears (even for the same backdrop), then the party members who speak
       // before the next cut are placed on stage at once, so nobody talks from off-stage
       onBg(); S.bg = c.bg; clearCg();
-      const ids = [];
-      for (let j = pc; j < cmds.length && !(cmds[j] && cmds[j].bg !== undefined); j++) { const w = cmds[j] && cmds[j].say; if (w && w !== 'npc' && w !== 'orrin' && G.party.includes(w) && !ids.includes(w)) ids.push(w); }
+      const ids = []; let orrinSpeaks = false;
+      for (let j = pc; j < cmds.length && !(cmds[j] && cmds[j].bg !== undefined); j++) {
+        const w = cmds[j] && cmds[j].say;
+        if (w === 'orrin') orrinSpeaks = true;
+        if (w && w !== 'npc' && w !== 'orrin' && G.party.includes(w) && !ids.includes(w)) ids.push(w);
+      }
       preStage(ids);
+      // Orrin stands in a shot only when he or his company speak in it: narration-only vignettes of other
+      // places (the names roll, epilogues) show an empty stage or just the people who talk there
+      setOrrin(orrinSpeaks || ids.length > 0);
     }
     if (c.cg !== undefined) await setCg(c.cg);
     if (c.pose) setPoses(c.pose);

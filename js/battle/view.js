@@ -197,7 +197,8 @@ export async function runBattle(encId, ctx = {}) {
       if (v.poseT > 0) { v.poseT -= dt; if (v.poseT <= 0) v.pose = 'idle'; }
       v.dx *= Math.pow(0.002, dt);
       const pose = u.hp <= 0 ? 'down' : (v.pose !== 'idle' ? v.pose : (b.has(u, 'guard') || b.has(u, 'cover') ? 'guard' : 'idle'));
-      const x = v.x + v.dx + (v.shake > 0 ? Math.sin(t * 90) * 5 * v.shake : 0);
+      let x = v.x + v.dx + (v.shake > 0 ? Math.sin(t * 90) * 5 * v.shake : 0);
+      if (u.side === 'hero' && u.hp <= 0) x = Math.max(x, 80 * v.scale + 8); // a fallen man lies down inside the frame
       if (v.shake > 0) v.shake = Math.max(0, v.shake - dt * 3);
       // shadow / selection ring
       const box = unitBox(u);
@@ -294,17 +295,30 @@ export async function runBattle(encId, ctx = {}) {
   function refreshFoebar() {
     if (!layout.portrait) { foebarEl.hidden = true; return; }
     foebarEl.hidden = false;
-    const foes = b.foes().filter(f => f.hp > 0);
-    const html = foes.map(u => `<button class="bt-fchip ${u.boss ? 'boss' : ''} ${targetSel && targetSel.valid.includes(u.uid) ? 'targetable' : ''} ${targetSel && targetSel.cursor === u.uid ? 'tcur' : ''}" data-uid="${u.uid}">
-      <span class="bt-fname">${esc(u.name)}</span><span class="bt-pbar"><i style="width:${100 * u.hp / u.mhp}%"></i></span><span class="bt-ftags">${tagChips(u, true)}</span></button>`).join('');
+    const foes = b.foes().filter(f => f.hp > 0); const tgw = telegraphs();
+    const html = foes.map(u => `<button class="bt-fchip ${tgw[u.uid] ? 'warn' : ''} ${u.boss ? 'boss' : ''} ${targetSel && targetSel.valid.includes(u.uid) ? 'targetable' : ''} ${targetSel && targetSel.cursor === u.uid ? 'tcur' : ''}" data-uid="${u.uid}">
+      <span class="bt-fname">${esc(u.name)}</span><span class="bt-pbar"><i style="width:${100 * u.hp / u.mhp}%"></i></span><span class="bt-ftags">${tagChips(u, true)}</span>${tgw[u.uid] ? `<span class="bt-warnline">${esc(warnText(tgw[u.uid]))}</span>` : ''}</button>`).join('');
     if (foebarEl.dataset.h !== html) {
       foebarEl.innerHTML = html; foebarEl.dataset.h = html;
       foebarEl.style.setProperty('--n', Math.max(1, foes.length));
       foebarEl.querySelectorAll('.bt-fchip').forEach(c => { c.onclick = e => { e.stopPropagation(); if (carried(e)) return; const u = b.unit(c.dataset.uid); if (!u) return; if (targetSel && targetSel.valid.includes(u.uid)) onUnitTap(u); else showFoeTip(u, c); }; });
     }
   }
+  // Telegraphs: which foes have a big blow coming, its name, and how many of our turns before it lands.
+  function telegraphs() {
+    const out = {}; const q = b.queue(14);
+    for (const f of b.livingFoes()) {
+      if (!b.has(f, 'windup')) continue;
+      const i = q.findIndex(x => x.uid === f.uid);
+      const heroTurns = i < 0 ? null : q.slice(0, i).filter(x => x.side === 'hero').length;
+      out[f.uid] = { name: f.mem.windName || SKILLS[f.mem.windNext]?.name || 'a heavy blow', heroTurns, qi: i };
+    }
+    return out;
+  }
+  const warnText = w => `⚠ ${w.name} — ${w.heroTurns == null ? 'soon' : w.heroTurns === 0 ? 'lands next!' : `lands in ${w.heroTurns} turn${w.heroTurns === 1 ? '' : 's'}`}`;
   function refreshPlates() {
     refreshFoebar();
+    const tgMap = telegraphs();
     for (const u of b.foes()) {
       const pl = plateFor(u); if (u.side !== 'foe') continue;
       pl.p.querySelector('.bt-pname').textContent = u.name;
@@ -315,7 +329,7 @@ export async function runBattle(encId, ctx = {}) {
           : `<button class="bt-tag tag-${tg}" data-tip="tag:${tg}" aria-label="${TAG_INFO[tg].name}">${TAG_INFO[tg].icon}<span>${TAG_INFO[tg].name}</span></button>`; }).join('');
       const weak = u.weak.map(e => `<span class="bt-weak" data-tip="weak:${e}" title="Weak to ${ELEM_INFO[e].name}" style="color:${ELEM_INFO[e].color}">${ELEM_INFO[e].icon}</span>`).join('');
       const st = Object.keys(u.st).filter(s => STATUS_INFO[s] && u.st[s] > 0 && !STATUS_INFO[s].exposure).map(s => `<span class="bt-st ${STATUS_INFO[s].bad ? 'bad' : ''}" data-tip="st:${s}" title="${STATUS_INFO[s].name}">${STATUS_INFO[s].icon}</span>`).join('');
-      const html = tags + (weak ? `<span class="bt-weakgrp" data-tip="weaklist" title="Weak to">${weak}</span>` : '') + st;
+      const html = (tgMap[u.uid] ? `<span class="bt-warnline">${esc(warnText(tgMap[u.uid]))}</span>` : '') + tags + (weak ? `<span class="bt-weakgrp" data-tip="weaklist" title="Weak to">${weak}</span>` : '') + st;
       const tg = pl.p.querySelector('.bt-ptags'); if (tg.dataset.h !== html) { tg.innerHTML = html; tg.dataset.h = html; }
     }
   }
@@ -410,8 +424,11 @@ export async function runBattle(encId, ctx = {}) {
     const cur = b.current();
     let nextSelf = -1;
     if (previewAction && cur) nextSelf = q.findIndex((x, i) => i > 0 && x.uid === cur.uid);
+    const tq = telegraphs(); const warnSeen = new Set();
     qEl.innerHTML = q.map((x, i) => {
       const u = b.unit(x.uid);
+      const w = tq[x.uid] && !warnSeen.has(x.uid) ? (warnSeen.add(x.uid), tq[x.uid]) : null;
+      if (w) return `<div class="bt-chip ${u.side} warn ${i === 0 ? 'now' : ''}" title="${esc(warnText(w))}"><img src="${enemyIcon(u.look, 48)}" alt="${esc(u.name)}"><span class="bt-chipwarn">⚠</span></div>`;
       const img = u.side === 'hero' ? portrait(u.id, 48) : enemyIcon(u.look, 48);
       const moved = previewAction && base[i] && base[i].uid !== x.uid;
       return `<div class="bt-chip ${u.side} ${i === 0 ? 'now' : ''} ${i === nextSelf ? 'next' : ''} ${moved ? 'moved' : ''} ${targetSel && targetSel.valid.includes(u.uid) ? 'tgt' : ''}" title="${esc(u.name)}"><img src="${img}" alt="${esc(u.name)}">${i === 0 ? '<span class="now-l">NOW</span>' : ''}</div>`;
@@ -675,7 +692,7 @@ export async function runBattle(encId, ctx = {}) {
       }
       items.push({ label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' });
     } else if (top.kind === 'res') {
-      const partner = CHARS[b.route]?.name || b.route;
+      const partner = b.route === 'none' ? 'the company' : (CHARS[b.route]?.name || b.route);
       items = [{ label: SKILLS[L.res.id].name, sub: `${Math.round(u.resonance)}%`, disabled: !L.res.usable, on: () => chooseTarget(u, L.res.target, L.res.targets, { type: 'res' }), desc: esc(SKILLS[L.res.id].desc) + (L.res.usable ? '' : '<br><span class="bad">Needs a full gauge.</span>') },
         { label: `Duet — Orrin & ${partner}`, sub: SKILLS[L.duet.id].name.replace('Duet: ', ''), cls: 'glow duet', on: () => finish({ type: 'duet', target: 'all' }), desc: `<b class="bt-dname">${esc(SKILLS[L.duet.id].name)}</b> <span class="bt-dspd">· uses both gauges (each ≥50%)</span><br>${esc(SKILLS[L.duet.id].desc)}` },
         { label: '‹ Back', cls: 'back', on: () => popMenu(), desc: '' }];
@@ -745,6 +762,8 @@ export async function runBattle(encId, ctx = {}) {
       pending = { unit: u, resolve, autoNow: () => finish(chooseAutoAction(b, u)) };
       refreshAll(true);
       menuStack = [{ kind: 'main' }]; focusIdx = 0; panelT = performance.now(); renderMenu();
+      if (b.route && b.route !== 'none' && (u.id === 'orrin')) { const p = b.reserves().find(r => r.id === b.route && r.hp > 0); if (p && u.resonance >= 50 && p.resonance >= 50) hint('duetbench', `<b>A Duet is ready</b> — but ${esc(p.name)} is in reserve. <b>Swap</b> him onto the line, then use <b>Resonance ♥</b>.`); }
+      if (b.route === 'none' && u.id === 'orrin' && b.legalActions(u).duet?.usable) hint('duetall', '<b>All Together</b> is ready — Orrin and the two beside him can ring as one. Find it under <b>Resonance ♥</b>.');
       if (b.reserves().length && b.turn > 1) hint('swap', `<b>Swapping is free.</b> Use <b>Swap</b> to bring a reserve in — if you swap out the man whose turn it is, the newcomer acts at once. Match the man to the foe.`);
     });
   }

@@ -30,6 +30,8 @@ const OSSIAN_LINES = [
 
 export function chooseEnemyAction(b, u) {
   const n = u.mem.n = (u.mem.n ?? -1) + 1;
+  // a wind-up always resolves on the foe's very next action
+  if (b.has(u, 'windup') && u.mem.windNext) return act(b, u, u.mem.windNext, u.ai === 'ossian' ? { say: OSSIAN_LINES[n % OSSIAN_LINES.length] } : {});
   switch (u.ai) {
     case 'fenwarden': {
       if (b.has(u, 'windup')) return act(b, u, 'b_greattoll');
@@ -71,19 +73,18 @@ export function chooseEnemyAction(b, u) {
       return act(b, u, k === 0 ? 'b_sermon' : k === 1 ? 'b_censure' : 'b_litany', { say });
     }
     case 'firstringer': {
-      const p2 = !!u.mem.phase2;
+      if (u.mem.forceGather) { u.mem.forceGather = false; return act(b, u, 'b_gather'); }
       const marked = b.heroes().some(h => b.unitAlive(h) && b.has(h, 'unnamed'));
       if (u.mem.markAt != null && n - u.mem.markAt >= 2) { u.mem.markAt = null; return act(b, u, 'b_ringout'); }
-      const cyc = p2 ? 4 : 5;
-      const k = n % cyc;
-      if (k === 1 && !marked && u.mem.markAt == null) {
+      const p2 = !!u.mem.phase2;
+      const k = (u.mem.k = (u.mem.k ?? -1) + 1) % 5;
+      if (!p2 && k === 2 && !marked && u.mem.markAt == null) {
         const t = heroTarget(b, u); const h = b.unit(t);
         u.mem.markAt = n;
         return { type: 'skill', skill: 'b_unname', target: t, say: h ? `The Ringer turns its bell toward ${h.name}. It is forgetting him. Cleanse the mark, or have Hal Stand Before him — before it tolls again.` : null };
       }
-      if (b.has(u, 'windup')) return act(b, u, 'b_unmake');
-      if (p2) return act(b, u, k === 0 ? 'b_gather' : k === 2 ? 'b_greytoll' : 'b_silence');
-      return act(b, u, k === 0 ? 'b_silence' : k === 3 ? 'b_greytoll' : 'b_silence');
+      if (p2) return act(b, u, k === 1 ? 'b_breath' : k === 3 ? 'b_gather' : 'b_greytoll');
+      return act(b, u, k === 0 ? 'b_breath' : 'b_greytoll');
     }
   }
   // summoned censers swing their incense over the Precentor (heal + Ward) — knock them out of the air

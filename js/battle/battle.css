@@ -269,3 +269,9 @@
 .bt-root.results .bt-bottom, .bt-root.results .bt-banner, .bt-root.results .bt-plates, .bt-root.results .bt-foebar, .bt-root.results .bt-hintbar { visibility: hidden; }
 .bt-rpanel { background: #0e0e1e; }
 .bt-hintbar { background: #2a1f08; }
+
+/* telegraphs */
+.bt-warnline { display: block; flex-basis: 100%; margin: 1px 0 2px; padding: 1px 6px; border-radius: 8px; background: rgba(120, 40, 8, 0.92); border: 1px solid #ff9d5c; color: #ffe0b0; font: 600 max(12px, var(--mf, 0px)) system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: btpulse 1s infinite; }
+.bt-chip.warn { border-color: #ff9d5c; box-shadow: 0 0 10px rgba(255, 140, 60, 0.9); }
+.bt-chipwarn { position: absolute; right: 1px; top: 0; font-size: max(14px, var(--mf, 0px)); color: #ffd27a; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+.bt-fchip.warn { border-color: #ff9d5c; }

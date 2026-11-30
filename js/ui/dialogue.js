@@ -3,7 +3,7 @@ import { el, html, button, layer, markup, sleep, portraitCanvas, drawPortraitInt
 import { pushHandler, isFast, held } from '../core/input.js';
 import { G, settings } from '../core/state.js';
 import { S } from '../core/game.js';
-import { FAST, TS, view } from '../core/view.js';
+import { FAST, TS, view, TOUCH } from '../core/view.js';
 import { audio } from '../core/deps.js';
 import { lineSeen, markLine } from '../core/meta.js';
 
@@ -171,7 +171,10 @@ const MAN = { hal: ['Hal', '#8ea3c0'], jas: ['Jas', '#d0493b'], ilyas: ['Ilyas',
 export function showChoices(options, locked = []) {
   return new Promise(resolve => {
     const lay = layer('choice-layer', 30);
-    const list = el('div', 'choices');
+    const list = el('div', 'choices' + (options.length + locked.length >= 5 ? ' many' : ''));
+    // the line that leads into the choice stays readable above the options (the box may sit underneath)
+    const last = G.log.length ? G.log[G.log.length - 1] : null;
+    if (last && last.t && !/^» /.test(last.t)) list.append(html('div', 'choice-lead' + (last.n ? '' : ' nar'), (last.n ? `<span class="cl-n">${escapeHtml(last.n)}</span>` : '') + markup(last.t)));
     const pick = i => {
       cleanup(); audio.sfx('confirm'); resolve(i);
     };
@@ -222,7 +225,7 @@ export function showCard(lines, ms = 2600, opts = {}) {
     const hold = !!opts.hold;
     const lay = layer('card-layer' + (hold ? ' hold' : ''), 92);
     const [a, b] = Array.isArray(lines) ? lines : [lines];
-    lay.innerHTML = `<div class="card"><div class="card-rule"></div><div class="card-a">${markup(a || '')}</div>${b ? `<div class="card-b">${markup(b)}</div>` : ''}<div class="card-rule"></div>${hold ? '<div class="card-cue">tap to continue</div>' : ''}</div>`;
+    lay.innerHTML = `<div class="card"><div class="card-rule"></div><div class="card-a">${markup(a || '')}</div>${b ? `<div class="card-b">${markup(b)}</div>` : ''}<div class="card-rule"></div>${hold ? `<div class="card-cue">${TOUCH ? 'tap to continue' : 'click or press Enter'}</div>` : ''}</div>`;
     let finished = false;
     const end = () => { if (finished) return; finished = true; pop(); S.advanceFn = null; lay.classList.add('out'); setTimeout(() => { lay.remove(); resolve(); }, 500 / Math.min(TS, 5)); };
     const ready = guardLayer(lay, hold ? (FAST ? 100 : 1500) : undefined);

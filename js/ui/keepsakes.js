@@ -29,6 +29,7 @@ const CG_TITLES = {
   hands_lanthorn: 'Are You Afraid?', lucan_fall: 'The Iced Rail', cloak_edric: 'So It Isn\'t Empty',
   morning_hal: 'The Heel of the Loaf', morning_jas: 'He Was Still There', morning_ilyas: 'Insufficient Data', morning_lucan: 'You Look Chosen', morning_none: 'Six',
   heart3_ilyas: 'Good Morning, Ilyas', heart3_jas: 'In the Margin',
+  kiss_ilyas_off: 'Out of Arguments', bell_open_jas: 'Rung Open, with Jas', bell_open_ilyas: 'Rung Open, with Ilyas', bell_open_lucan: 'Rung Open, with Lucan', bell_open_none: 'Four Hands on One Rope',
 };
 
 let cgMod = null;

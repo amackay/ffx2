@@ -273,6 +273,40 @@ async function keepsakes(browser, base) {
   await ctx.close();
 }
 
+async function skipRead(browser, base) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  try {
+    await page.goto(base + '?fast=1');
+    await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
+    const r = await page.evaluate(async () => {
+      const { SCRIPTS } = await import('/js/data/script/index.js');
+      const meta = await import('/js/core/meta.js');
+      const { runScene } = await import('/js/core/script.js');
+      const A = 'Skip-read test: a line read in an earlier life.', B = 'Skip-read test: another old line.', C = 'Skip-read test: a line never read before ' + Math.random();
+      meta.markLine(A); meta.markLine(B);
+      __t.settings.skipRead = true;
+      SCRIPTS.__skiptest = [{ bg: 'camp' }, { nar: A }, { nar: B }, { nar: C }, { choice: [{ t: 'One', go: 'x' }, { t: 'Two', go: 'x' }] }, { label: 'x' }, { nar: A }];
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      let ended = false;
+      runScene('__skiptest', { noAutosave: true }).then(() => { ended = true; });
+      await sleep(1200);
+      const atC = __t.state().dialogue && __t.state().dialogue.text === C;      // A and B flicked past, C stopped
+      __t.advance();
+      await sleep(1200);
+      const atChoice = (__t.choices() || []).length === 2 && !ended;            // the choice stops the skip
+      __t.choose(0);
+      await sleep(1200);
+      const done = ended;                                                       // the read line after it skipped by itself
+      __t.settings.skipRead = false;
+      return { atC, atChoice, done };
+    });
+    ok('skip read text (read lines skip, unread line and choice stop)', r.atC && r.atChoice && r.done && !errors.length, JSON.stringify(r) + (errors[0] ? ' · ' + errors[0] : ''));
+  } catch (e) { ok('skip read text', false, e.message.split('\n')[0]); }
+  await ctx.close();
+}
+
 const { chromium } = await loadPlaywright();
 const srv = await serve();
 const base = `http://127.0.0.1:${srv.address().port}/`;
@@ -283,6 +317,7 @@ await Promise.all([
   manualBattle(browser, base, { w: 390, h: 844, touch: true }),
   saveRoundtrip(browser, base),
   keepsakes(browser, base),
+  skipRead(browser, base),
 ]);
 await browser.close(); srv.close();
 const failed = results.filter(r => !r.pass);

@@ -167,7 +167,7 @@ export default {
     { sfx: 'hush' },
     { nar: "The note goes on, and pulls, and you feel the road behind you letting go of your name, town by town." },
     { say: 'lucan', e: 'surprised', t: "Who's on the… there's a man on the rope. Who is…" },
-    { nar: "Hal is beside you. He opens his mouth to say he doesn't know you, and nothing comes out, because it isn't true." },
+    { nar: "Hal is beside you. He opens his mouth to say he doesn't know you, and nothing comes out." },
     { say: 'hal', e: 'determined', t: "I won't say I don't know you. It isn't true. I don't say things that aren't true. You're… Orrin. You're Orrin." },
     { nar: "It catches. Not enough. Jas has the ledger open, reading off the page with his finger under the line, like a man checking a contract." },
     { say: 'jas', e: 'hurt', t: "Vael. Orrin Vael. Two Rs." },

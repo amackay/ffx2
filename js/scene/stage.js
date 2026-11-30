@@ -33,6 +33,7 @@ export function setPoses(obj) {
   }
 }
 // party members who speak in the coming shot stand on stage from its first line
+export function setOrrin(on) { orrinOn = !!on; }
 export function preStage(ids) {
   for (const id of ids) if (id !== 'orrin' && !cast.some(m => m.key === id) && cast.length < 4) cast.push({ key: id, look: id, born: performance.now() });
 }
@@ -131,21 +132,34 @@ export function drawStage(c, bg, w, h, t) {
     others = G.party.filter(id => id !== 'orrin').slice(0, 4).map(id => byKey.get(id) || { key: id, look: id, born: 0 });
     for (const m of cast) if (!others.includes(m) && others.length < 4) others.push(m);   // a visiting npc
   } else others = cast.slice(0, 4);
-  if (portrait && !ring) others = others.slice(0, 3);
   const n = others.length;
   const crowd = n >= 3;
-  const sc = Math.max(0.6, Math.min(portrait ? 1.35 : 1.45, avail / 180)) * (crowd ? (portrait ? 0.74 : 0.86) : 1);
+  const sc = Math.max(0.55, Math.min(portrait ? 1.35 : 1.45, avail / 180)) * (ring ? (portrait ? 0.7 : 0.82) : crowd ? (portrait ? 0.66 : 0.86) : 1);
   const now = performance.now();
   // positions: Orrin left, others right (speaker nearest the middle), clear of the portrait card
   const lx = portrait ? (crowd ? 0.14 : 0.24) : (n <= 1 ? 0.33 : n >= 4 ? 0.2 : 0.27);
   const spread = (a, b) => others.map((_, i) => n === 1 ? (a + b) / 2 : a + (b - a) * i / (n - 1));
-  const rx = portrait ? (n <= 2 ? [0.7, 0.88] : spread(0.4, 0.9)) : n <= 1 ? [0.66] : n === 2 ? [0.6, 0.75] : spread(n >= 4 ? 0.46 : 0.57, 0.84);
+  const rx = portrait ? (n <= 2 ? [0.7, 0.88] : spread(0.36, 0.86)) : n <= 1 ? [0.66] : n === 2 ? [0.6, 0.75] : spread(n >= 4 ? 0.46 : 0.57, 0.84);
   let fireX = w * (portrait ? (crowd ? 0.27 : 0.49) : (n <= 1 ? 0.5 : n >= 4 ? 0.33 : 0.44));
   const people = [];
   const close = closeMode == null ? (intimate > 0 && n >= 1) : (closeMode && n >= 1);
   const poseOf = (key, look) => poses[key] || poses[look] || (intimate > 0 || ring ? 'sit' : 'idle');
-  people.push({ look: 'orrin', x: w * lx, facing: 1, speaking: speakerKey === 'orrin', born: 0, pose: poseOf('orrin', 'orrin') });
+  if (orrinOn || ring) people.push({ look: 'orrin', x: w * lx, facing: 1, speaking: speakerKey === 'orrin', born: 0, pose: poseOf('orrin', 'orrin') });
   others.forEach((m, i) => people.push({ look: m.look, x: w * rx[i], facing: -1, speaking: speakerKey === m.key, born: m.born, back: !ring && i > 0, pose: poseOf(m.key, m.look) }));
+  if (ring && people.length >= 3) {
+    // a tight ring round the fire: two men in front either side of it, the rest close behind, all seated
+    const all = people.slice();
+    const front = [all[0], all[all.length - 1]];
+    const back = all.slice(1, all.length - 1);
+    const cx = 0.5, fw = portrait ? 0.27 : 0.15, bw = portrait ? 0.5 : 0.28;
+    front[0].x = w * (cx - fw); front[0].facing = 1;
+    front[1].x = w * (cx + fw); front[1].facing = -1;
+    back.forEach((p, i) => { const f = back.length === 1 ? 0.5 : i / (back.length - 1); p.x = w * (cx - bw / 2 + bw * f); p.back = true; p.row = 1; p.facing = f < 0.5 ? 1 : -1; });
+    fireX = w * cx;
+  } else if (crowd) {
+    // larger groups stand in two staggered rows so everyone fits
+    people.forEach((p, i) => { if (i >= 2 && i % 2 === 0) { p.back = true; p.row = 1; } });
+  }
   if (close) {
     // shoulder to shoulder, leaning in a little; the fire (if any) to one side
     const mid = portrait ? 0.58 : 0.55, gap = portrait ? 0.21 : 0.1;
@@ -155,10 +169,12 @@ export function drawStage(c, bg, w, h, t) {
   }
   // back-most first
   people.sort((a, b) => (b.back ? 1 : 0) - (a.back ? 1 : 0));
-  if (camp) { try { A.drawProp(c, 'campfire', fireX, feet, sc * 0.9, t); } catch (e) { /* */ } }
+  let fireDrawn = false;
+  const drawFire = () => { if (camp && !fireDrawn) { fireDrawn = true; try { A.drawProp(c, 'campfire', fireX, feet, sc * 0.9, t); } catch (e) { /* */ } } };
   // in the grey Hushed Lands the world is pale: give people a soft dark ground so they keep their contrast
   const pale = /hush/.test(bg);
   for (const p of people) {
+    if (!p.row) drawFire();   // the fire sits in front of the back row, behind the front
     const appear = p.born ? Math.min(1, (now - p.born) / 350) : 1;
     const dim = speakerKey && !p.speaking;
     c.save();
@@ -169,14 +185,15 @@ export function drawStage(c, bg, w, h, t) {
       g.addColorStop(0, 'rgba(24,24,34,0.32)'); g.addColorStop(1, 'rgba(24,24,34,0)');
       c.fillStyle = g; c.fillRect(p.x - hh, feet - hh * 1.2, hh * 2, hh * 1.3);
     }
-    const s = sc * (p.back ? 0.92 : 1);
-    const fy = feet - (p.back ? 4 : 0);
+    const s = sc * (p.row ? 0.9 : p.back ? 0.92 : 1);
+    const fy = feet - (p.row ? 26 * sc : p.back ? 4 : 0);
     const opts = { pose: p.pose || 'idle', t: t * 0.9 + p.x * 0.01, facing: p.facing, lean: p.lean || 0 };
     // non-speakers are dimmed with a tint composited onto the figure alone (no per-frame ctx.filter: it is slow on phones)
     if (dim) drawTinted(c, x => A.drawFigure(x, p.look, p.x, fy, s, opts), p.x - 130 * s, fy - 240 * s, 260 * s, 252 * s, pale ? 'rgba(12,14,32,0.14)' : 'rgba(12,14,32,0.26)', 1);
     else { try { A.drawFigure(c, p.look, p.x, fy, s, opts); } catch (e) { /* */ } }
     c.restore();
   }
+  drawFire();
   if (camp) {
     // warm firelight over everyone
     const flick = 0.85 + Math.sin(t * 7) * 0.05 + Math.sin(t * 13) * 0.03;

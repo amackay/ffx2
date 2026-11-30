@@ -8,7 +8,7 @@ import { shape } from './portraits.js';
 export const CG_IDS = ['kiss_hal', 'kiss_jas', 'kiss_ilyas', 'kiss_lucan', 'eve_hal', 'eve_jas', 'eve_ilyas', 'eve_lucan', 'vigil', 'bell_open', 'chair',
   'epi_hal', 'epi_jas', 'epi_ilyas', 'epi_lucan', 'epi_none',
   'hands_lanthorn', 'lucan_fall', 'cloak_edric', 'morning_hal', 'morning_jas', 'morning_ilyas', 'morning_lucan', 'morning_none',
-  'heart3_ilyas', 'heart3_jas'];
+  'heart3_ilyas', 'heart3_jas', 'kiss_ilyas_off', 'bell_open_jas', 'bell_open_ilyas', 'bell_open_lucan', 'bell_open_none'];
 
 const T = (x, y, s) => s ? [x, y, 1] : [x, y];
 const cache = new Map();
@@ -25,12 +25,13 @@ function renderScale(ctx) { try { const m = ctx.getTransform(); return clamp(Mat
 // fills more of the frame above the dialogue box; landscape keeps the full 760-unit composition.
 let _minW = 560;
 function stageK(w, h) { const tall = h > w * 1.2; return Math.min(w / (tall ? _minW : 760), (h * (tall ? 0.62 : 0.68)) / 640); }
-function anchorY(w, h) { return h > w * 1.2 ? 0.41 : 0.44; }
+let _lift = 0;
+function anchorY(w, h) { return (h > w * 1.2 ? 0.41 : 0.44) - (h > w * 1.2 ? 0 : _lift); }
 function toStage(c, w, h) { const k = stageK(w, h); c.translate(w / 2, h * anchorY(w, h)); c.scale(k, k); c.translate(-500, -360); }
 
 function _draw(ctx, id, w, h, t) {
   const D = DEF[id] || DEF.chair;
-  _minW = D.minW || 560;
+  _minW = D.minW || 560; _lift = D.lift || 0;
   const sc = renderScale(ctx);
   const key = id + '|' + w + '|' + h + '|' + sc;
   let S = cache.get(key);
@@ -76,8 +77,9 @@ function limbS(c, ax, ay, bx, by, w1, w2) {
 function handS(c, x, y, ang, s, open = 0) {
   // a hand pointing along `ang` (radians, 0 = +x): palm, fingers, thumb
   c.save(); c.translate(x, y); c.rotate(ang); c.scale(s, s);
-  shape(c, [T(-6, -6), T(4, -7), T(14, -6 - open * 3), T(19, -3 - open * 2, 1), T(15, 1), T(17, 4, 1), T(9, 6), T(-6, 6)]); c.fill();
-  shape(c, [T(0, -6), T(6, -12 - open * 2), T(10, -11 - open * 2, 1), T(7, -5)]); c.fill();
+  limbS(c, -5, 0, 11, 0.6 + open, 5.4, 4.4);
+  const ta = -0.85 - open * 0.5;
+  limbS(c, -1, -3.2, -1 + Math.cos(ta) * 9, -3.2 + Math.sin(ta) * 9, 2.5, 2.1);
   c.restore();
 }
 function scallop(c, pts, bump) {
@@ -110,6 +112,7 @@ function head(c, x, y, s, f, tilt, o = {}) {
   const hs = o.hair || 'orrin';
   if (hs === 'jas') { c.beginPath(); scallop(c, JAS_CURLS, 0.22); c.fill(); for (const [cx, cy, r] of [[0.6, -0.66, 0.16], [0.7, -0.45, 0.12]]) { circle(c, cx, cy, r); c.fill(); } }
   else if (HAIR_P[hs]) { shape(c, HAIR_P[hs]); c.fill(); }
+  if (hs === 'ilyas_loose') { shape(c, [T(-1.02, 0.1), T(-1.07, -0.5), T(-0.78, -1.05), T(-0.12, -1.2), T(0.48, -1.07), T(0.76, -0.84), T(0.42, -0.88), T(-0.2, -0.72), T(-0.5, -0.1), T(-0.55, 0.6), T(-0.4, 1.5), T(-0.62, 2.1, 1), T(-1.1, 1.9), T(-1.2, 1.0)]); c.fill(); }
   if (hs === 'ilyas' && o.part !== 'hair') { circle(c, -1.06, 0.12, 0.26); c.fill(); shape(c, [T(-1.2, 0.1), T(-1.0, 0.1), T(-1.08, 1.0), T(-1.22, 1.9, 1), T(-1.36, 1.0)]); c.fill(); }
   if (o.part !== 'hair') {
     if (o.beard === 'full') { shape(c, [T(-0.5, 0.32), T(-0.2, 0.5), T(0.32, 0.44), T(0.62, 0.42), T(0.97, 0.44), T(0.92, 0.6), T(1.05, 0.82), T(1.0, 1.14), T(0.8, 1.38), T(0.35, 1.44), T(-0.1, 1.22), T(-0.46, 0.86)]); c.fill(); }
@@ -272,7 +275,7 @@ function manP(c, who, x, y, f, tilt, o = {}) {
   const nx = x - 0.12 * s * f, ny = y + 1.75 * s;
   if (M.collar === 'cloak') collar(c, nx, ny, s, f, 'cloak');
   torsoP(c, nx, ny, s, f, M.build, o.depth || 9);
-  head(c, x, y, s, f, tilt, { hair: M.hair, beard: M.beard, open: o.open });
+  head(c, x, y, s, f, tilt, { hair: o.hair || M.hair, beard: M.beard, open: o.open });
   if (M.collar && M.collar !== 'cloak') collar(c, nx, ny, s, f, M.collar);
 }
 // glints and fine lines drawn after the silhouette
@@ -281,7 +284,7 @@ function detailsP(c, who, x, y, f, tilt, o = {}, L) {
   c.save(); c.translate(x, y); c.rotate(tilt * f); c.scale(s * f, s);
   if (M.pale) { c.fillStyle = 'rgba(120,104,74,.42)'; shape(c, HAIR_P.lucan); c.fill(); c.strokeStyle = rgba('#fff2c8', 0.75); c.lineWidth = 0.05; c.beginPath(); c.moveTo(-0.6, -1.15); c.quadraticCurveTo(0.1, -1.55, 0.8, -1.26); c.stroke(); }
   if (M.earring && !o.noEar) { c.strokeStyle = '#f0c050'; c.lineWidth = 0.05; c.beginPath(); c.arc(-0.25, 0.5, 0.09, 0, TAU); c.stroke(); glowLocal(c, -0.25, 0.58, 0.18, '#ffd070'); }
-  if (M.glasses) {
+  if (M.glasses && !o.noGlasses) {
     const gx = o.glassesUp ? 0.3 : 0.62, gy = o.glassesUp ? -1.08 : -0.15;
     c.strokeStyle = rgba(L && L.warm || '#ffd7a0', 0.9); c.lineWidth = 0.045; c.beginPath(); c.ellipse(gx, gy, 0.16, 0.13, 0, 0, TAU); c.stroke();
     c.beginPath(); c.moveTo(gx - 0.16, gy); c.lineTo(gx - 0.75, gy + (o.glassesUp ? 0.25 : 0.05)); c.stroke();
@@ -1405,3 +1408,156 @@ DEF.heart3_jas.fig = c => {
   c.strokeStyle = '#1a1414'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(610, 438); c.lineTo(622, 418); c.stroke();
 };
 DEF.morning_jas.minW = 720;
+
+
+// ================================================================ round 10: text-true fixes
+// the Last Bell rung open, per route: Orrin at the rope and whoever holds his name
+const BELL_PARTNER = { hal: ['hal', 26, 1.35], jas: ['jas', 22, 1.0], ilyas: ['ilyas', 23, 1.0], lucan: ['lucan', 23, 1.05] };
+function bellFig(who) {
+  return c => {
+    const L = { dark: '#0a0810', warm: '#fff0c8', wo: [0, -2.4], cool: '#c8b0ff', co: [-2, 0] };
+    const L2 = { dark: '#1a141e', warm: '#ffe6a8', wo: [0, -2.4], cool: '#ffd890', co: [2, 0] };
+    c.strokeStyle = 'rgba(255,240,200,.9)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(500, 330); c.lineTo(500, 600); c.stroke();
+    const pc = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,230,180,.25)'; c.lineWidth = 7; c.beginPath(); c.moveTo(500, 330); c.lineTo(500, 600); c.stroke(); c.globalCompositeOperation = pc;
+    if (who === 'none') {
+      // four men round him, four hands on the rope above and below his
+      const men = [['lucan', 430, 486, 22, 1.0, -0.12, 452], ['jas', 448, 508, 20, 0.9, 0.1, 500], ['ilyas', 560, 500, 22, 0.95, -0.08, 490], ['hal', 546, 462, 26, 1.35, 0.06, 436]];
+      for (const [hs, x, y, sz, b, tilt, hy] of men) {
+        const Lm = Object.assign({}, L2, { dark: hs === 'hal' ? '#16101a' : hs === 'jas' ? '#1e1820' : '#241c26' });
+        lit(c, Lm, c => {
+          headBack(c, x, y, sz, tilt, hs);
+          backTorso(c, x, y + sz * 1.9, sz, b, 6);
+          const sx = x + (x < 500 ? 0.9 : -0.9) * sz * b, sy = y + sz * 2.4;
+          limbS(c, sx, sy, (sx + 500) / 2, (sy + hy) / 2 + 6, 5.5, 4.6); limbS(c, (sx + 500) / 2, (sy + hy) / 2 + 6, 500 + (x < 500 ? -4 : 4), hy, 4.6, 4);
+          handS(c, 500 + (x < 500 ? -6 : 6), hy, x < 500 ? -0.3 : Math.PI + 0.3, 0.62);
+        });
+      }
+      lit(c, L, c => {
+        headBack(c, 486, 494, 22, 0.04, 'orrin');
+        shape(c, [T(462, 534), T(486, 526), T(510, 534), T(520, 640, 1), T(452, 640, 1)]); c.fill();
+        limbS(c, 468, 538, 494, 474, 6, 5); limbS(c, 506, 538, 500, 466, 6, 5);
+        handS(c, 497, 472, -1.55, 0.58); handS(c, 501, 464, -1.6, 0.58);
+      });
+      return;
+    }
+    const [hs, sz, b] = BELL_PARTNER[who] || BELL_PARTNER.hal;
+    lit(c, L2, c => { headBack(c, 538, 494 - sz * 0.95, sz, -0.18, hs); backTorso(c, 538, 494 - sz * 0.95 + sz * 1.9, sz, b, 6); });
+    lit(c, L, c => {
+      headBack(c, 486, 494, 22, 0.04, 'orrin');
+      shape(c, [T(462, 534), T(486, 526), T(510, 534), T(520, 640, 1), T(452, 640, 1)]); c.fill();
+      limbS(c, 468, 538, 492, 478, 6, 5); limbS(c, 506, 538, 500, 462, 6, 5);
+      handS(c, 494, 474, -1.55, 0.6); handS(c, 499, 458, -1.6, 0.6);
+    });
+    lit(c, L2, c => { limbS(c, 548, 512, 526, 470, 7, 6); limbS(c, 526, 470, 506, 452, 6, 5); handS(c, 504, 450, -2.6, 0.7, 0.4); });
+  };
+}
+for (const who of ['jas', 'ilyas', 'lucan', 'none']) DEF['bell_open_' + who] = Object.assign({}, DEF.bell_open, { fig: bellFig(who) });
+DEF.bell_open.fig = bellFig('hal');
+
+// KISS / Ilyas — two branches: spectacles left on (the frames knock your cheekbone) or lifted away
+function kissIlyas(off) {
+  return kissScene((c, L) => {
+    lit(c, BK(L), c => manP(c, 'ilyas', 556, 300, -1, 0.04));
+    lit(c, L, c => {
+      manP(c, 'orrin', 450, 306, 1, -0.06);
+      limbS(c, 468, 424, 520, 462, 14, 12); limbS(c, 520, 462, 560, 368, 12, 10);
+      handS(c, 558, 364, -1.35, 1.5, 1);
+    });
+    lit(c, BK(L), c => { limbS(c, 572, 430, 528, 476, 13, 11); handS(c, 520, 470, -2.6, 1.4); });
+    detailsP(c, 'ilyas', 556, 300, -1, 0.04, { closed: 1, noGlasses: off }, L);
+    detailsP(c, 'orrin', 450, 306, 1, -0.06, { closed: 1 }, L);
+    if (off) { // the spectacles, folded, in Orrin's other hand at his side
+      c.strokeStyle = 'rgba(255,214,160,.9)'; c.lineWidth = 1.6; for (const dx of [0, 13]) { c.beginPath(); ellS(c, 418 + dx, 440, 6, 5, 0, 0, TAU); c.stroke(); }
+      glowLocal(c, 420, 436, 6, '#fff0d0');
+    }
+  });
+}
+DEF.kiss_ilyas = kissIlyas(false);
+DEF.kiss_ilyas_off = kissIlyas(true);
+
+// EVE / Ilyas — foreheads together; spectacles off (in Orrin's breast pocket), his hair let down; a stub of candle
+DEF.eve_ilyas = mouthScene(c => {
+  const L = MOUTH_L;
+  lit(c, L, c => pivot(c, 440, 420, 0.12, () => manP(c, 'orrin', 440, 286, 1, 0.44, { s: 66 })));
+  lit(c, BK(L), c => pivot(c, 578, 420, -0.12, () => manP(c, 'ilyas', 576, 286, -1, 0.42, { s: 66, hair: 'ilyas_loose' })));
+  // Orrin's hand in the loosened hair at the back of his neck
+  lit(c, L, c => { limbS(c, 470, 420, 560, 372, 15, 12); limbS(c, 560, 372, 620, 330, 12, 10); handS(c, 624, 326, -0.6, 1.4); });
+  // the spectacles' glint in Orrin's breast pocket
+  glowLocal(c, 468, 434, 6, '#fff0d0');
+  c.strokeStyle = 'rgba(255,220,170,.85)'; c.lineWidth = 1.4; c.beginPath(); ellS(c, 466, 438, 5, 4, 0, 0, TAU); c.stroke();
+  detailsP(c, 'ilyas', 576, 286, -1, 0.42, { closed: 1, s: 66, noGlasses: true }, L);
+  detailsP(c, 'orrin', 440, 286, 1, 0.44, { closed: 1, s: 66 }, L);
+}, (ctx, w, h, t, D) => {
+  // a stub of candle on the rock
+  const [x, y, k] = figXY(w, h, D, 330, 520);
+  ctx.fillStyle = '#e8dcc4'; ctx.fillRect(x - 4 * k, y - 16 * k, 8 * k, 16 * k);
+  const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+  glow(ctx, x, y - 22 * k, 90 * k * (0.92 + 0.08 * Math.sin(t * 9)), '#ffb060', 0.5); glow(ctx, x, y - 22 * k, 7 * k, '#fff2c0', 0.95, 1);
+  ctx.globalCompositeOperation = pc;
+}, 1.5, [510, 360]);
+
+// MORNING / Ilyas — asleep sitting up against a stone, spectacles halfway down, card on his knee;
+// Orrin kneeling beside him easing the pen from his fingers. Smaller zoom so knee and card clear the box.
+DEF.morning_ilyas = scene({
+  zoom: 1.35, zc: [500, 320], minW: 640, bg: hushDawnBG,
+  fig(c) {
+    groundBand(c, 520, '#4a4a4c', 'rgba(255,255,255,.15)');
+    c.fillStyle = '#6a6a6e'; shape(c, [T(250, 540, 1), T(256, 330), T(296, 270), T(360, 282), T(392, 350), T(400, 540, 1)]); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.14)'; shape(c, [T(258, 330), T(296, 272), T(326, 276), T(288, 334)]); c.fill();
+    // Ilyas, back to the stone, knees up, head dropped sideways in sleep
+    lit(c, GREY_L, c => {
+      manP(c, 'ilyas', 430, 270, 1, 0.5, { s: 46, depth: 3.6 });
+      legSeated(c, 420, 516, 510, 420, 560, 520, 50);
+      limbS(c, 444, 368, 494, 420, 11, 9); handS(c, 498, 422, 0.5, 1.0);
+    });
+    c.save(); c.translate(430, 270); c.rotate(0.5); c.scale(46, 46);
+    c.strokeStyle = 'rgba(255,214,160,.9)'; c.lineWidth = 0.05; c.beginPath(); c.ellipse(0.66, 0.08, 0.15, 0.12, 0, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(0.5, 0.06); c.lineTo(-0.1, -0.05); c.stroke();
+    c.strokeStyle = 'rgba(255,214,160,.5)'; c.lineWidth = 0.035; c.beginPath(); c.moveTo(0.5, -0.14); c.quadraticCurveTo(0.6, -0.1, 0.7, -0.14); c.stroke();
+    c.restore();
+    // the index card on his raised knee, with its one line
+    c.save(); c.translate(500, 410); c.rotate(-0.5); c.fillStyle = '#f4ecd8'; c.fillRect(-18, -11, 36, 22); c.strokeStyle = 'rgba(60,40,30,.75)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-13, -4); c.lineTo(11, -4); c.moveTo(-13, 2); c.lineTo(2, 2); c.stroke(); c.restore();
+    // Orrin kneeling beside him, reaching for the pen in his fingers
+    lit(c, GREY_B, c => {
+      manP(c, 'orrin', 640, 262, -1, 0.22, { s: 46, depth: 3.6 });
+      legSeated(c, 680, 516, 610, 460, 560, 520, 48);
+      limbS(c, 610, 360, 550, 410, 11, 9); handS(c, 544, 414, 2.9, 1.05);
+    });
+    c.strokeStyle = '#1a1414'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(508, 424); c.lineTo(538, 410); c.stroke();
+  },
+  front: greyFront,
+});
+
+// MORNING / Companions — five separate men round the burnt pot, gaps between them, varied heights and values
+DEF.morning_none = scene({
+  zoom: 1.25, zc: [500, 360], minW: 720, bg: hushDawnBG,
+  fig(c) {
+    groundBand(c, 540, '#4a4a4c', 'rgba(255,255,255,.15)');
+    const men = [
+      ['lucan', 270, 300, 40, 0.95, '#3a3034', -0.1], ['ilyas', 382, 288, 42, 0.92, '#2e2628', 0.06],
+      ['hal', 500, 250, 50, 1.35, '#221c1e', 0.02], ['orrin', 616, 290, 42, 1.0, '#2a2224', -0.06], ['jas', 728, 304, 40, 0.88, '#362e30', 0.12],
+    ];
+    for (const [hs, x, y, s, b, dark, tilt] of men) {
+      const L = Object.assign({}, GREY_L, { dark });
+      lit(c, L, c => {
+        headFront(c, x, y, s, tilt, hs, hs === 'hal' || hs === 'ilyas');
+        c.save(); c.translate(x, y + s * 1.9); c.scale(s, s);
+        shape(c, [T(-0.5, -0.2), T(0.5, -0.2), T(0.9 * b, 0.12), T(1.32 * b, 0.55), T(1.38 * b, 1.6), T(1.2 * b, 6, 1), T(-1.2 * b, 6, 1), T(-1.38 * b, 1.6), T(-1.32 * b, 0.55), T(-0.9 * b, 0.12)]); c.fill();
+        c.restore();
+      });
+    }
+    // the pot over the embers, Lucan's long spoon, Hal's hand of salt, Jas's ledger
+    c.fillStyle = '#1a1a1e'; ellipse(c, 500, 470, 62, 34); c.fill(); c.fillStyle = '#2e2620'; ellipse(c, 500, 450, 52, 11); c.fill();
+    c.strokeStyle = '#d8d0c0'; c.lineWidth = 4; c.beginPath(); c.moveTo(300, 390); c.lineTo(478, 456); c.stroke();
+    lit(c, Object.assign({}, GREY_L, { dark: '#221c1e' }), c => { limbS(c, 528, 360, 520, 402, 11, 9); handS(c, 520, 406, 1.57, 1.1); });
+    c.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 8; i++) c.fillRect(514 + (i % 3) * 4, 420 + i * 3.5, 1.5, 1.5);
+    c.fillStyle = '#ece0c4'; shape(c, [T(690, 400, 1), T(724, 392, 1), T(758, 400, 1), T(754, 420, 1), T(724, 414, 1), T(694, 420, 1)]); c.fill();
+    glowLocal(c, 728 - 38, 310, 5, '#ffd070');
+  },
+  front(ctx, w, h, t) {
+    const D = DEF.morning_none; const [x, y, k] = figXY(w, h, D, 500, 440);
+    for (let i = 0; i < 6; i++) { const q = (t * 0.15 + i / 6) % 1; ctx.fillStyle = `rgba(60,56,54,${0.3 * (1 - q)})`; circle(ctx, x + Math.sin(q * 5 + i) * 12 * k - q * 30 * k, y - q * 200 * k, (8 + q * 26) * k); ctx.fill(); }
+    embers(ctx, w, h, t, D, 500, 500, 0.8); greyFront(ctx, w, h, t);
+  },
+});
+
+DEF.epi_hal.lift = 0.06; DEF.vigil.lift = 0.05; DEF.kiss_jas.lift = 0.03;

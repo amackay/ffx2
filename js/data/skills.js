@@ -72,6 +72,7 @@ export const SKILLS = {
   duet_hal: { name: 'Duet: Two Hands on the Rope', desc: 'Orrin and Hal pull the same rope. A toll that cracks the ground under every foe; the line is Warded.', duet: 'hal', rank: 3, target: 'foes', kind: 'mag', power: 3.0, elem: 'tone', pierce: true, allyStatus: [{ id: 'ward', turns: 4 }], fx: 'peal', sfx: 'peal' },
   duet_jas: { name: 'Duet: Written Down', desc: 'Jas writes Orrin\'s name in the ledger as Orrin rings. Every foe is cut and struck dumb with Slow; the line is Hasted.', duet: 'jas', rank: 3, target: 'foes', kind: 'mag', power: 2.8, elem: 'tone', sure: true, status: [{ id: 'slow', turns: 3 }], allyStatus: [{ id: 'haste', turns: 3 }], fx: 'peal', sfx: 'peal' },
   duet_ilyas: { name: 'Duet: Illumination', desc: 'Ilyas reads the note aloud while Orrin rings it. Every element at once, on every foe.', duet: 'ilyas', rank: 3, target: 'foes', kind: 'mag', power: 3.2, elem: 'best', fx: 'peal', sfx: 'peal' },
+  duet_none: { name: 'Duet: All Together', desc: 'Orrin and the two beside him ring as one — the company\'s answer. Tone on every foe; the line is healed and Warded.', duet: 'none', rank: 3, target: 'foes', kind: 'mag', power: 2.8, elem: 'tone', healAll: 0.35, allyStatus: [{ id: 'ward', turns: 3 }], fx: 'peal', sfx: 'peal' },
   duet_lucan: { name: 'Duet: Antiphon', desc: 'Call and answer. Arrows of light on every foe; the line is healed and Regens.', duet: 'lucan', rank: 3, target: 'foes', kind: 'mag', power: 2.8, elem: 'tone', ranged: true, healAll: 0.5, allyStatus: [{ id: 'regen', turns: 4 }], fx: 'peal', sfx: 'peal' },
 
   // ---- Enemy skills ----
@@ -98,13 +99,13 @@ export const SKILLS = {
 
   // ---- Boss skills ----
   b_hammer: { name: 'Bell-Hammer', mp: 0, rank: 3, target: 'foe', kind: 'phys', power: 1.15, fx: 'hit', sfx: 'hit' },
-  b_windup: { name: 'Draws Back…', mp: 0, rank: 5.5, target: 'self', kind: 'util', windup: true, fx: 'sparkle', sfx: 'debuff' },
+  b_windup: { name: 'Draws Back…', mp: 0, rank: 3.5, target: 'self', kind: 'util', windup: true, next: 'b_greattoll', fx: 'sparkle', sfx: 'debuff' },
   b_greattoll: { name: 'Great Toll', mp: 0, rank: 3, target: 'foes', kind: 'phys', power: 2.7, fx: 'peal', sfx: 'bigbell', telegraphed: true },
-  b_climb: { name: 'Climbs the Wind…', mp: 0, rank: 5, target: 'self', kind: 'util', windup: true, say: 'The Choir-Kite climbs high, banners snapping — a Stoop is coming! Guard, or pin it down with an arrow.', fx: 'sparkle', sfx: 'debuff' },
+  b_climb: { name: 'Climbs the Wind…', mp: 0, rank: 3, target: 'self', kind: 'util', windup: true, next: 'b_stoop', say: 'The Choir-Kite climbs high, banners snapping — a Stoop is coming! Guard, or pin it down with an arrow.', fx: 'sparkle', sfx: 'debuff' },
   b_stoop: { name: 'Stoop', mp: 0, rank: 3, target: 'foes', kind: 'phys', power: 2.2, fx: 'slash', sfx: 'crit', telegraphed: true },
-  b_gather: { name: 'Gathers the Silence…', mp: 0, rank: 5, target: 'self', kind: 'util', windup: true, say: 'The Ringer draws every silence in the world into its bell — Unmake is coming! Guard, or have Hal Stand Before the line.', fx: 'hush', sfx: 'hush' },
-  b_lift: { name: 'Lifts His Hands…', mp: 0, rank: 5, target: 'self', kind: 'util', windup: true, say: 'Ossian lifts his hands for the Mercy — a great forgetting is coming! Guard, or have Hal Stand Before the line.', fx: 'sparkle', sfx: 'bell' },
-  b_mercy: { name: 'The Mercy', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 1.7, fx: 'tone', sfx: 'bigbell', telegraphed: true },
+  b_gather: { name: 'Gathers the Silence…', mp: 0, rank: 3, target: 'self', kind: 'util', windup: true, next: 'b_unmake', say: 'The Ringer draws every silence in the world into its bell — Unmake is coming! Guard, or have Hal Stand Before the line.', fx: 'hush', sfx: 'hush' },
+  b_lift: { name: 'Lifts His Hands…', mp: 0, rank: 3, target: 'self', kind: 'util', windup: true, next: 'b_mercy', say: 'Ossian lifts his hands for the Mercy — a great forgetting is coming! Guard, or have Hal Stand Before the line.', fx: 'sparkle', sfx: 'bell' },
+  b_mercy: { name: 'The Mercy', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 1.4, fx: 'tone', sfx: 'bigbell', telegraphed: true },
   b_catalogue: { name: 'Catalogue', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 0.6, status: [{ id: 'hushed', turns: 2 }], fx: 'hush', sfx: 'page' },
   b_paperstorm: { name: 'Card Storm', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.75, fx: 'slash', sfx: 'page' },
   b_reshelve: { name: 'Re-shelve', mp: 0, rank: 2, target: 'self', kind: 'util', reshelve: true, fx: 'sparkle', sfx: 'page' },
@@ -120,7 +121,8 @@ export const SKILLS = {
   b_litany: { name: 'Litany', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.8, fx: 'tone', sfx: 'bell' },
   b_unname: { name: 'Unname', mp: 0, rank: 3, target: 'foe', kind: 'util', status: [{ id: 'unnamed', turns: 9 }], fx: 'hush', sfx: 'hush' },
   b_ringout: { name: 'Toll the Unnamed', mp: 0, rank: 3, target: 'none', kind: 'util', ringout: true, fx: 'hush', sfx: 'bigbell' },
-  b_silence: { name: 'Silence', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.95, fx: 'hush', sfx: 'hush' },
+  b_breath: { name: 'Draws a Breath…', mp: 0, rank: 3, target: 'self', kind: 'util', windup: true, next: 'b_silence', say: 'The Ringer draws a long breath of silence — Silence is coming. Guard!', fx: 'hush', sfx: 'hush' },
+  b_silence: { name: 'Silence', mp: 0, rank: 3, target: 'foes', kind: 'mag', telegraphed: true, power: 0.85, fx: 'hush', sfx: 'hush' },
   b_greytoll: { name: 'Grey Toll', mp: 0, rank: 3, target: 'foe', kind: 'mag', power: 1.5, fx: 'hush', sfx: 'bigbell' },
   b_unmake: { name: 'Unmake', mp: 0, rank: 4, target: 'foes', kind: 'mag', power: 1.9, telegraphed: true, fx: 'hush', sfx: 'bigbell' },
 };

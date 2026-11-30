@@ -73,7 +73,7 @@ export const ENEMIES = {
   ossian: E('Precentor Ossian', 'ossian', 15, { hp: 1.2, mag: 1.0, res: 1.1, xp: 4, coin: 5, boss: 1 }, {
     tags: [], boss: true, ai: 'ossian', moves: [['b_censure', 1]], steal: 'strong_tonic',
     desc: 'Gentle, grandfatherly, sincere. He believes forgetting is mercy.' }),
-  firstringer: E('The First Ringer', 'firstringer', 16, { hp: 2.0, mag: 1.12, str: 1.0, xp: 0, coin: 0, boss: 1 }, {
+  firstringer: E('The First Ringer', 'firstringer', 16, { hp: 1.25, mag: 1.12, str: 1.0, xp: 0, coin: 0, boss: 1 }, {
     tags: [], boss: true, ai: 'firstringer', moves: [['b_greytoll', 1]], final: true,
     desc: 'The Hush wearing a voice. A robed shape of grey silence with a bell for a head.' }),
 };
