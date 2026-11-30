@@ -36,6 +36,8 @@ export function battleFromGame(encId, G, rng) {
   const enc = ENCOUNTERS[encId]; if (!enc) throw new Error('unknown encounter ' + encId);
   const ids = (G.party || []).filter(id => CHARS[id] && G.chars[id]);
   const party = ids.slice(0, 3).map(id => heroSpec(id, G)), reserve = ids.slice(3).map(id => heroSpec(id, G));
+  // Bell-shrine grace: every man enters a boss fight whole.
+  if (enc.boss) for (const h of [...party, ...reserve]) { h.hp = h.mhp; h.mp = h.mmp; }
   return createBattle({ party, reserve, enemies: enc.enemies.map(enemySpec), rng, boss: !!enc.boss, enc: encId, route: G.route, inv: G.inv });
 }
 
@@ -158,7 +160,7 @@ export function createBattle(opts) {
   }
   function bestElem(t) {
     let best = 'flame', bv = -1;
-    for (const e of ELEMS) { let v = elemMult(t, e); const tg = b.tagsOf(t); if (tg.includes('hollow')) v *= e === 'tone' ? 1.6 : (t.deepHollow ? 0.35 : 0.6); if (v > bv) { bv = v; best = e; } }
+    for (const e of ELEMS) { let v = elemMult(t, e); const tg = b.tagsOf(t); if (tg.includes('hollow')) v *= e === 'tone' ? 1.6 : (t.deepHollow ? 0.45 : 0.6); if (v > bv) { bv = v; best = e; } }
     return best;
   }
 
@@ -181,7 +183,7 @@ export function createBattle(opts) {
     if (tags.includes('armored') && phys && sk.pierce) notes.push('pierce');
     if (tags.includes('warded')) { if (phys) { m *= 0.4; notes.push('warded'); } else { m *= 1.3; notes.push('cracked'); } }
     if (tags.includes('airborne')) { if (phys && !sk.ranged) { m *= 0.5; notes.push('airborne'); } else if (phys && sk.ranged) { m *= 1.5; notes.push('downed'); } }
-    if (tags.includes('hollow')) { if (elem === 'tone') { m *= 1.6; notes.push('tone'); } else { m *= t.deepHollow ? 0.35 : 0.6; notes.push('hollow'); } }
+    if (tags.includes('hollow')) { if (elem === 'tone') { m *= 1.6; notes.push('tone'); } else { m *= t.deepHollow ? 0.45 : 0.6; notes.push('hollow'); } }
     if (!phys) m *= 1 + (att.magPct || 0) / 100;
     if (elem === 'tone' && att.effects?.includes('toneUp')) m *= 1.25;
     if (has(t, 'guard')) m *= 0.5;
@@ -283,7 +285,7 @@ export function createBattle(opts) {
     if (sk.reshelve) {
       const order = ['flame', 'frost', 'storm'];
       const cur = order.indexOf(u.weak[0]); const nx = order[(cur + 1) % 3];
-      u.weak = [nx]; u.resist = order.filter(e => e !== nx).slice(0, 1);
+      u.weak = [nx]; u.resist = [order[(order.indexOf(nx) + 1) % 3]];
       ev.push({ t: 'text', text: `The Index re-shelves itself. It is now weak to ${nx[0].toUpperCase() + nx.slice(1)}.`, kind: 'telegraph' });
       ev.push({ t: 'weak', uid: u.uid, weak: u.weak, resist: u.resist });
       return;

@@ -2,7 +2,8 @@
 // level-ups, joins, Peal learning and a simple auto chime spender, across many seeds.
 // Usage: node tests/battle-sim.mjs [seeds=50] [--verbose]
 // Assumptions (mirror the intended road): every visible foe fought once, no echoes, no shop purchases,
-// a full rest at each chapter start and at the camp before each boss, start inventory {tonic:3}.
+// a full rest at each chapter's camp (before its third fight), bosses start whole (engine rule),
+// inventory = start tonics + the chests in js/data/areas.js (tonics only).
 import { battleFromGame, makeRng, settleBattle } from '../js/battle/engine.js';
 import { chooseEnemyAction, chooseAutoAction } from '../js/battle/ai.js';
 import { initChar, joinLevel, grantXp, grantChimes, computeStats, learnSkill, fullHeal } from '../js/data/chars.js';
@@ -13,6 +14,7 @@ const SEEDS = +(process.argv.find(a => /^\d+$/.test(a)) || 50);
 const VERBOSE = process.argv.includes('--verbose');
 const JOINS = { 1: 'jas', 2: 'ilyas', 3: 'lucan' };
 const PEALS = { boss_fenwarden: 'peal_ember', boss_index: 'peal_rime', boss_choirkite: 'peal_gale', boss_nameless: 'peal_true', boss_ossian: 'peal_open' };
+const CHESTS = { 1: { tonic: 3 }, 2: { tonic: 3 }, 3: { tonic: 2 }, 4: { tonic: 2 }, 5: { tonic: 3 } };
 const ROUTES = ['hal', 'jas', 'ilyas', 'lucan', 'none'];
 
 export function simFight(G, encId, seed) {
@@ -33,7 +35,7 @@ export function simFight(G, encId, seed) {
 }
 
 export function runCampaign(seed, { route = null, log = null } = {}) {
-  const G = { party: ['orrin', 'hal'], chars: { orrin: initChar('orrin', 1), hal: initChar('hal', 2) }, inv: { tonic: 3 }, coin: 0, route: null, seen: {} };
+  const G = { party: ['orrin', 'hal'], chars: { orrin: initChar('orrin', 1), hal: initChar('hal', 2) }, inv: { tonic: 5 }, coin: 0, route: null, seen: {} };
   const rows = [];
   let chapter = 0;
   for (const encId of BATTLE_ORDER) {
@@ -42,9 +44,10 @@ export function runCampaign(seed, { route = null, log = null } = {}) {
       chapter = enc.chapter;
       if (JOINS[chapter]) { const id = JOINS[chapter]; G.chars[id] = initChar(id, joinLevel(G)); G.party.push(id); }
       if (chapter === 4) G.route = route;
-      fullHeal(G);
+      for (const [k, n] of Object.entries(CHESTS[chapter] || {})) G.inv[k] = (G.inv[k] || 0) + n;
     }
-    if (enc.boss) fullHeal(G);
+    // camps sit before the third regular fight of each chapter; bosses start whole (engine rule)
+    if (/_3$/.test(encId)) fullHeal(G);
     autoSpend(G);
     let tries = 0, f;
     const snap = JSON.stringify(G);

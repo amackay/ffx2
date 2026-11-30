@@ -39,7 +39,7 @@ export function chooseEnemyAction(b, u) {
     }
     case 'index': {
       const k = n % 4;
-      if (k === 3) return act(b, u, 'b_reshelve');
+      if (k === 2) return act(b, u, 'b_reshelve');
       if (k === 1) {
         const last = b.unit(b.lastHeroActor);
         const t = last && b.inPlay(last) ? last.uid : heroTarget(b, u);
@@ -232,7 +232,7 @@ export function chooseAutoAction(b, u) {
     if (u.id === 'orrin') {
       const q = L.skills.find(s => s.id === 'quicken' && s.usable);
       const target = H.filter(h => h !== u && !b.has(h, 'haste')).sort((a, c) => bestOffense(b, c).value - bestOffense(b, a).value)[0];
-      if (q && target && u.mp >= 10 && b.rng() < 0.5) return { type: 'skill', skill: 'quicken', target: target.uid };
+      if (q && target && u.mp >= 10 && bestOffense(b, target).value > bestOffense(b, u).value * 1.3) return { type: 'skill', skill: 'quicken', target: target.uid };
       const ch = L.skills.find(s => s.id === 'chorus' && s.usable);
       if (ch && H.filter(h => h.hp < h.mhp * 0.75 && !b.has(h, 'regen')).length >= 2) return { type: 'skill', skill: 'chorus', target: 'all' };
     }

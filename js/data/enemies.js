@@ -21,11 +21,11 @@ export function mk(lv, o = {}) {
   return {
     lv,
     hp: Math.round((36 + lv * 19 + lv * lv * 1.6) * m('hp')),
-    str: Math.round((10 + lv * 2.4) * m('str') * (o.boss ? 1.3 : 1)),
-    mag: Math.round((10 + lv * 2.4) * m('mag') * (o.boss ? 1.3 : 1)),
+    str: Math.round((10 + lv * 2.4) * m('str') * (o.boss ? 1.55 : 1)),
+    mag: Math.round((10 + lv * 2.4) * m('mag') * (o.boss ? 1.55 : 1)),
     def: Math.round((4 + lv * 1.15) * m('def')),
     res: Math.round((4 + lv * 1.15) * m('res')),
-    spd: Math.round((9.5 + lv * 0.55) * m('spd') * (o.boss ? 1.35 : 1)),
+    spd: Math.round((9.5 + lv * 0.55) * m('spd') * (o.boss ? 1.45 : 1)),
     xp: Math.round((8 + lv * 5) * m('xp')),
     coin: Math.round((6 + lv * 2.4) * m('coin')),
   };
@@ -48,8 +48,8 @@ export const ENEMIES = {
   inkmoth: E('Inkmoth', 'inkmoth', 5, { hp: 0.75, spd: 1.1 }, { tags: ['airborne'], weak: ['flame'], moves: [['e_ink', 2], ['e_shush', 1]], steal: 'balm', desc: 'They eat the words off pages. Sometimes off tongues.' }),
   pageghast: E('Pageghast', 'pageghast', 5, { hp: 0.95, res: 0.8 }, { tags: ['warded'], weak: ['flame'], moves: [['e_papercut', 1], ['e_ink', 2]], drop: { item: 'draught', chance: 0.3 }, steal: 'draught', desc: 'A ghost bound into a ledger it never finished.' }),
   lampwraith: E('Lampwraith', 'lampwraith', 6, { hp: 0.6, spd: 1.35, def: 0.7 }, { tags: ['swift'], weak: ['frost'], resist: ['flame'], moves: [['e_flicker', 2], ['e_claw', 1]], steal: 'tonic', desc: 'The canal-lamps\' shadows, gone loose.' }),
-  index: E('The Index', 'index', 7, { hp: 4.2, mag: 1.0, res: 1.0, xp: 4, coin: 4, boss: 1 }, {
-    tags: ['warded'], weak: ['flame'], boss: true, ai: 'index', moves: [['e_ink', 1]], steal: 'strong_tonic',
+  index: E('The Index', 'index', 7, { hp: 6.5, mag: 1.0, res: 1.0, xp: 4, coin: 4, boss: 1 }, {
+    tags: ['warded'], weak: ['flame'], resist: ['frost'], boss: true, ai: 'index', moves: [['e_ink', 1]], steal: 'strong_tonic',
     desc: 'The Archive\'s catalogue, grown a will. It files you away.' }),
   // ---- Ch3 Stair ----
   snowkite: E('Snowkite', 'snowkite', 8, { hp: 0.75, spd: 1.15 }, { tags: ['airborne'], weak: ['storm'], resist: ['frost'], moves: [['e_claw', 2], ['e_frostbreath', 1]], steal: 'tonic', desc: 'Rides the updraft off the Stair. Hates bells.' }),
@@ -62,7 +62,7 @@ export const ENEMIES = {
   hollow: E('Hollow', 'hollow', 11, { hp: 0.9 }, { tags: ['hollow'], moves: [['e_grey', 2], ['e_claw', 2]], steal: 'balm', desc: 'A man who has forgotten what he was. Grey, faceless, patient.' }),
   hollowhound: E('Hollowhound', 'hollowhound', 11, { hp: 0.6, spd: 1.35 }, { tags: ['swift', 'hollow'], moves: [['e_bite', 2]], steal: 'tonic', desc: 'Somebody\'s dog. Nobody\'s dog now.' }),
   stillbell: E('Stillbell', 'stillbell', 12, { hp: 1.1, def: 1.35, spd: 0.75 }, { tags: ['armored', 'hollow'], moves: [['e_heavy', 1], ['e_shatter', 1]], drop: { item: 'bellsalt', chance: 0.3 }, steal: 'bellsalt', desc: 'A cracked bell that walks. It cannot ring. It tries.' }),
-  nameless: E('The Nameless', 'nameless', 13, { hp: 3.0, mag: 1.0, xp: 4, coin: 4, boss: 1 }, {
+  nameless: E('The Nameless', 'nameless', 13, { hp: 2.6, mag: 1.0, xp: 4, coin: 4, boss: 1 }, {
     tags: ['hollow'], deepHollow: true, boss: true, ai: 'nameless', moves: [['b_greyhand', 1]], steal: 'grey_thread',
     desc: 'A tall Hollow in rotted Toll vestments. Hal can\'t stop looking at its hands.' }),
   // ---- Ch5 The Mouth ----
