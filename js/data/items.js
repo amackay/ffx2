@@ -48,5 +48,6 @@ export const SHOPS = {
   fens: ['tonic', 'draught', 'balm', 'bellsalt', 'smokepot', 'hammer_2', 'warhammer_2', 'knives_2', 'copper_bell', 'reed_whistle'],
   lanthorn: ['tonic', 'strong_tonic', 'draught', 'balm', 'bellsalt', 'honeycake', 'staff_2', 'knives_2', 'hammer_2', 'warhammer_2', 'ink_seal', 'ward_knot', 'ledger_page'],
   stair: ['tonic', 'strong_tonic', 'draught', 'balm', 'bellsalt', 'honeycake', 'bow_2', 'staff_2', 'hammer_3', 'warhammer_3', 'quick_rope', 'lantern_shard', 'salt_ring'],
+  mouth: ['tonic', 'strong_tonic', 'draught', 'balm', 'bellsalt', 'honeycake', 'hammer_3', 'warhammer_3', 'knives_3', 'staff_3', 'bow_3', 'grey_thread', 'salt_ring'],
   hushed: ['tonic', 'strong_tonic', 'draught', 'balm', 'bellsalt', 'knives_3', 'staff_3', 'bow_3', 'grey_thread', 'salt_ring'],
 };

@@ -159,7 +159,7 @@ export function runRoad(areaId, startX) {
         case 'save': return guard(async () => { healAll(); audio.sfx('save'); toast('The save-bell hums. Everyone is restored.'); await openSaveMenu('save'); });
         case 'shop': return guard(() => openShop(o.shop, o.name));
         case 'exit': return guard(async () => {
-          if (o.need && !flag(o.need)) { toast('The way isn\'t open yet.'); return; }
+          if (o.need && !flag(o.need)) { toast(o.needMsg || 'The way isn\'t open yet.'); return; }
           if (o.to) { audio.sfx('door'); await fade('out', 450); return { kind: 'area', area: o.to, x: o.atX ?? 100 }; }
           if (o.scene) return runScene(o.scene);
         });

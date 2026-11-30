@@ -25,7 +25,7 @@ test('data: skills referenced by chars/enemies/carillon exist; shops reference i
   for (const e of Object.values(ENEMIES)) for (const [m] of e.moves) assert.ok(SKILLS[m], m);
   for (const c of Object.values(CARILLON)) for (const s of c.strands) { assert.ok(s.name && s.desc); for (const n of s.nodes) if (n.skill) assert.ok(SKILLS[n.skill], n.skill); }
   for (const [k, list] of Object.entries(SHOPS)) for (const i of list) assert.ok(ITEMS[i], `${k}:${i}`);
-  assert.deepEqual(Object.keys(SHOPS).sort(), ['fens', 'hushed', 'lanthorn', 'stair']);
+  assert.deepEqual(Object.keys(SHOPS).sort(), ['fens', 'hushed', 'lanthorn', 'mouth', 'stair']);
 });
 
 test('queue forecast: first entry is current(); faster units appear more often', () => {

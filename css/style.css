@@ -92,6 +92,7 @@ h2, h3 { font-weight: normal; margin: 0; }
 /* ---------- dialogue ---------- */
 .dlg-layer { pointer-events: none !important; opacity: 0; transition: opacity .25s; }
 .dlg-layer.open { pointer-events: auto !important; opacity: 1; cursor: pointer; }
+.dlg-layer.open.hidden-box { pointer-events: none !important; }
 .dlg-wrap { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(calc(100% - 32px), 1000px); }
 .dlg { position: relative; min-height: 150px; padding: 30px 34px 26px; transition: opacity .2s, transform .2s; }
 .dlg-layer.hidden-box .dlg-wrap { opacity: 0; transform: translateX(-50%) translateY(14px); pointer-events: none; }

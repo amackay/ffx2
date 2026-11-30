@@ -103,7 +103,7 @@ export const AREAS = {
       { x: 3110, type: 'shop', shop: 'hushed', name: 'Abandoned Stall' },
       { x: 3420, type: 'camp', scene: 'camp4' },
       { x: 3760, type: 'save' },
-      { x: 4440, type: 'exit', to: 'hushed_shrine', atX: 100, label: 'The Silent Shrine' },
+      { x: 4440, type: 'exit', to: 'hushed_shrine', atX: 100, label: 'The Silent Shrine', need: 'camp4_done', needMsg: 'Night is coming on. Make camp first: there are things to be said.' },
     ],
   },
   hushed_shrine: {
@@ -126,7 +126,7 @@ export const AREAS = {
       { x: 2600, type: 'foe', enc: 'mouth_2', look: 'cantor' },
       { x: 3340, type: 'camp', scene: 'camp5' },
       { x: 3680, type: 'save' },
-      { x: 4260, type: 'exit', scene: 'mouth_gate', label: 'The Sixth Bell', prop: 'door' },
+      { x: 4260, type: 'exit', scene: 'mouth_gate', label: 'The Sixth Bell', prop: 'door', need: 'camp5_done', needMsg: 'Not yet. One more night first. Make camp.' },
     ],
   },
   lastbell: {
