@@ -86,10 +86,9 @@ function installMoments(route) {
     if (s.mode === 'credits' && !creditsAt) creditsAt = performance.now();
     if (s.mode === 'road' && D.retries) { D.retries = 0; T.S.retryHook = null; }
     // bell scenes (bosses) play at normal speed so they can be photographed; road foes stay fast
-    // Battles run in the battle module's fast mode except the hand-played tutorial (its menu and
-    // results are photographed). Note: at normal speed the auto party loses boss_fenwarden at lv 4,
-    // while fast mode wins — reported to the battle owner.
-    if (s.mode === 'scene' || s.mode === 'road') T.setBattleFast(!(s.area === 'caldmere'));
+    // Road battles run in the battle module's fast mode; the tutorial and the bell bosses at normal speed
+    // so they can be photographed mid-fight.
+    if (s.mode === 'scene' || s.mode === 'road') T.setBattleFast(!(s.area === 'caldmere' || (s.mode === 'scene' && /_bell$|^mouth_gate$/.test(s.scene || ''))));
     // the tutorial is fought by hand until its command menu has been photographed
     if (!taken.has('tut1_command') && s.area === 'caldmere' && s.mode !== 'battle' && T.settings.auto) T.setAuto(false);
     if (s.mode === 'battle' && !T.settings.auto && (taken.has('tut1_command') || bat().enc !== 'tut_1')) { const ab = document.querySelector('.bt-auto'); if (ab) ab.click(); else T.setAuto(true); }   // the battle's Auto button toggles and resumes
@@ -186,7 +185,7 @@ async function main() {
         for (let i = 0; i < 6 && await page.evaluate(() => __t.state().mode) === 'menu'; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
         continue;
       }
-      if (!label.startsWith('boss')) await page.waitForTimeout(600);   // fast battles move on quickly: shoot at once
+      await page.waitForTimeout(label.includes('card') ? 1500 : label.startsWith('boss') ? 300 : 600);
       await shot(label);
       if (label === 'tut1_command') await page.locator('.bt-auto').click().catch(() => page.evaluate(() => __t.setAuto(true)));
       continue;

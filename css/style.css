@@ -125,15 +125,19 @@ h2, h3 { font-weight: normal; margin: 0; }
 .dlg-tools { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; transition: opacity .2s; }
 .dlg-tools .skip { color: var(--gold-hi); }
 body.portrait .dlg-wrap { width: calc(100% - 24px); bottom: 14px; }
-body.portrait .dlg { min-height: 190px; padding: 30px 24px 26px; }
+body.portrait .dlg { min-height: 150px; padding: 30px 24px 26px; }
 body.portrait .dlg-layer.left .dlg, body.portrait .dlg-layer.right .dlg { padding-left: 24px; padding-right: 24px; }
-body.portrait .dlg-portrait { bottom: calc(100% - 26px) !important; }
-body.portrait .dlg-portrait, body.portrait .dlg-portrait canvas { width: 118px !important; height: 118px !important; }
-body.portrait .dlg-layer.left .dlg-portrait { left: 14px; right: auto; }
-body.portrait .dlg-layer.right .dlg-portrait { right: 14px; left: auto; }
-body.portrait .dlg-layer.left .dlg-name { left: 146px; right: auto; }
-body.portrait .dlg-layer.right .dlg-name { right: 146px; left: auto; }
-body.portrait .dlg-layer.left .dlg, body.portrait .dlg-layer.right .dlg { padding-top: 40px; }
+/* portrait: the speaker's card sits inside the box's top corner, text beside/below it — nothing pokes above the box */
+body.portrait .dlg-portrait { bottom: auto !important; top: 16px; }
+body.portrait .dlg-portrait, body.portrait .dlg-portrait canvas { width: 104px !important; height: 104px !important; }
+body.portrait .dlg-layer.left .dlg-portrait { left: 16px; right: auto; }
+body.portrait .dlg-layer.right .dlg-portrait { right: 16px; left: auto; }
+body.portrait .dlg-layer.left .dlg-name { left: 132px; right: auto; }
+body.portrait .dlg-layer.right .dlg-name { right: 132px; left: auto; }
+body.portrait .dlg-layer.left .dlg { padding: 30px 22px 26px 136px; }
+body.portrait .dlg-layer.right .dlg { padding: 30px 136px 26px 22px; }
+body.portrait .dlg-layer.left .dlg, body.portrait .dlg-layer.right .dlg { min-height: 136px; }
+body.portrait .dlg-layer.left .dlg-text, body.portrait .dlg-layer.right .dlg-text { font-size: 22px; }
 body.portrait .dlg-text { font-size: 23px; }
 body.portrait .dlg-tools { top: 16px; right: 12px; left: 12px; justify-content: flex-end; flex-wrap: wrap; }
 
@@ -486,3 +490,4 @@ body[data-mode="scene"] .road-hud * { pointer-events: none !important; }
 
 body.portrait .btn.node .nb { display: none; }
 body.portrait .btn.node { padding: 6px 8px; }
+body.portrait .dlg-layer.right .dlg-next { right: 136px; }

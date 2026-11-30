@@ -52,8 +52,7 @@ export function drawStage(c, bg, w, h, t) {
   const portrait = view.portrait;
   const gy = A.GROUND_Y(h);
   // feet stand on the ground line, but never under the dialogue box
-  // (in portrait the speaker's portrait card stands ~95px above the box: keep people clear of it too)
-  const feet = Math.min(gy + 6, measureBox(h) - (portrait ? 100 : 8));
+  const feet = Math.min(gy + 6, measureBox(h) - 8);
   const avail = feet - h * (portrait ? 0.2 : 0.1);
   const sc = Math.max(0.7, Math.min(portrait ? 1.35 : 1.45, avail / 180));
   const others = cast.slice(0, portrait ? 2 : 3);

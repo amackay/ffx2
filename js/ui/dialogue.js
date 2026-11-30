@@ -196,7 +196,7 @@ export function showChoices(options) {
 // ---------- title cards ----------
 export function showCard(lines, ms = 2600) {
   return new Promise(resolve => {
-    const lay = layer('card-layer', 40);
+    const lay = layer('card-layer', 92);
     const [a, b] = Array.isArray(lines) ? lines : [lines];
     lay.innerHTML = `<div class="card"><div class="card-rule"></div><div class="card-a">${markup(a || '')}</div>${b ? `<div class="card-b">${markup(b)}</div>` : ''}<div class="card-rule"></div></div>`;
     let finished = false;
