@@ -63,7 +63,7 @@ export default {
   morning_lucan: [
     { fade: 'out' },
     { cg: null },
-    { bg: 'camp' },
+    { bg: 'camp_dawn' },
     { music: 'morning' },
     { fade: 'in' },
     { nar: "You wake with a weight on your shoulder. Lucan is asleep against you, mouth a little open, hair everywhere, folded up like a dropped coat." },

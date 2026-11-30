@@ -65,7 +65,7 @@ export default {
   morning_none: [
     { fade: 'out' },
     { cg: null },
-    { bg: 'camp' },
+    { bg: 'camp_dawn' },
     { music: 'morning' },
     { fade: 'in' },
     { nar: "Somebody decides that five men who haven't slept need breakfast. Nobody agrees who should make it, so all five of you do." },

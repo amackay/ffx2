@@ -73,7 +73,7 @@ export default {
   morning_hal: [
     { fade: 'out' },
     { cg: null },
-    { bg: 'camp' },
+    { bg: 'camp_dawn' },
     { music: 'morning' },
     { fade: 'in' },
     { nar: 'You wake warm, which in the Hushed Lands should not be possible. Hal\'s cloak is over you. Hal is not in it.' },

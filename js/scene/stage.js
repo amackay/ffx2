@@ -13,6 +13,7 @@ let orrinOn = true;
 let speakerKey = null;
 
 export function resolveBg(id) {
+  if (id && /^camp_/.test(id) && A.BACKDROP_IDS && A.BACKDROP_IDS.length && !A.BACKDROP_IDS.includes(id)) id = 'camp';
   if (id === 'camp') {
     const v = CAMP_BY_CHAPTER[G.chapter];
     if (v && (A.BACKDROP_IDS || []).includes(v)) return v;
@@ -139,6 +140,7 @@ function drawTinted(c, draw, bx, by, bw, bh, tint, alpha = 1) {
 
 export function drawStage(c, bg, w, h, t) {
   const camp = /^camp/.test(bg);
+  const lit = camp && bg !== 'camp_dawn';      // morning camps: cold ashes, no fire, no warm light
   if (!cast.length && !camp && !orrinOn) return;
   const portrait = view.portrait;
   const gy = A.GROUND_Y(h);
@@ -191,7 +193,7 @@ export function drawStage(c, bg, w, h, t) {
   // back-most first
   people.sort((a, b) => (b.back ? 1 : 0) - (a.back ? 1 : 0));
   let fireDrawn = false;
-  const drawFire = () => { if (camp && !fireDrawn) { fireDrawn = true; try { A.drawProp(c, 'campfire', fireX, feet, sc * 0.9, t); } catch (e) { /* */ } } };
+  const drawFire = () => { if (lit && !fireDrawn) { fireDrawn = true; try { A.drawProp(c, 'campfire', fireX, feet, sc * 0.9, t); } catch (e) { /* */ } } };
   // in the grey Hushed Lands the world is pale: give people a soft dark ground so they keep their contrast
   const pale = /hush/.test(bg);
   for (const p of people) {
@@ -225,7 +227,7 @@ export function drawStage(c, bg, w, h, t) {
     c.restore();
   }
   drawFire();
-  if (camp) {
+  if (lit) {
     // warm firelight over everyone
     const flick = 0.85 + Math.sin(t * 7) * 0.05 + Math.sin(t * 13) * 0.03;
     const g = c.createRadialGradient(fireX, feet - 20 * sc, 10, fireX, feet - 40 * sc, w * 0.42);

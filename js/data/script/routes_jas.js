@@ -64,7 +64,7 @@ export default {
   morning_jas: [
     { fade: 'out' },
     { cg: null },
-    { bg: 'camp' },
+    { bg: 'camp_dawn' },
     { music: 'morning' },
     { fade: 'in' },
     { nar: 'You wake because someone is breathing in your ear. In the Hushed Lands it\'s the only way anyone can wake you.' },

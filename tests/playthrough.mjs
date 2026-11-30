@@ -102,7 +102,7 @@ export function installDriver(route) {
         if (now - (D.goAt || 0) < 450) return null;
         D.goAt = now;
         const btns = [...document.querySelectorAll('.gameover-box button')];
-        const b = btns.find(x => /favour/i.test(x.textContent)) || btns.find(x => /Retry the battle/.test(x.textContent));
+        const b = btns.find(x => /then retry/i.test(x.textContent)) || btns.find(x => /favour/i.test(x.textContent)) || btns.find(x => /Retry the battle/.test(x.textContent));
         if (b) b.click();
         return null;
       }
