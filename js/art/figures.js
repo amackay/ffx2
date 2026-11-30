@@ -1254,3 +1254,6 @@ export function drawProp(ctx, kind, x, y, scale = 1, t = 0, opts = {}) {
   for (const k of ['swing', 'glow', 'hue']) if (opts[k] != null && !fin(opts[k])) opts = Object.assign({}, opts, { [k]: 0 });
   guarded(ctx, () => _drawProp(ctx, kind, x, y, scale, t, opts));
 }
+
+// Prop kinds drawProp understands (used by the road to pick real props over fallbacks).
+export const PROP_IDS = ['chest', 'chest_open', 'campfire', 'savebell', 'signpost', 'door', 'shop', 'wisp', 'trace', 'heart', 'barge_stall', 'bell_big'];
