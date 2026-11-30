@@ -807,3 +807,98 @@ DEF.epi_none = {
   },
   front(ctx, w, h, t) { const [x, y, k] = stageXY(w, h, 860, 470); const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; glow(ctx, x, y, 240 * k * (0.95 + 0.05 * Math.sin(t * 3)), '#ff8a30', 0.35); ctx.globalCompositeOperation = pc; motes(ctx, w, h, t, 18, '#ffa048', 20, 0.6, 1, 0.3, 0.8); },
 };
+
+// ================================================================ round 7: simpler, separable redos
+// EVE / Jas — two men lying on their backs side by side, seen from a low side angle; Jas nearer, an arm
+// folded behind his head, their hands joined between them; lamp and ledger beside
+DEF.eve_jas = mouthScene(c => {
+  const L = MOUTH_L;
+  c.fillStyle = '#16121c'; shape(c, [T(190, 478, 1), T(800, 470, 1), T(820, 508, 1), T(170, 516, 1)]); c.fill();
+  c.strokeStyle = 'rgba(255,184,120,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(190, 478); c.lineTo(800, 470); c.stroke();
+  // Orrin, the farther man, a little higher on the frame
+  lit(c, BK(L), c => {
+    shape(c, [T(250, 446), T(300, 420), T(450, 412), T(560, 410), T(604, 420), T(606, 448), T(260, 452)]); c.fill();
+    head(c, 618, 404, 46, 1, -1.5708, { hair: 'orrin' });
+    limbS(c, 520, 424, 492, 440, 11, 10); handS(c, 486, 442, 2.2, 1.2);
+  });
+  // Jas, nearer: curls on the blanket, one arm folded behind his head
+  lit(c, L, c => {
+    shape(c, [T(230, 486), T(280, 458), T(440, 448), T(580, 446), T(628, 458), T(630, 488), T(240, 492)]); c.fill();
+    head(c, 646, 462, 50, 1, -1.5708, { hair: 'jas' });
+    limbS(c, 604, 452, 664, 404, 14, 12); limbS(c, 664, 404, 650, 444, 12, 10);
+    limbS(c, 540, 452, 496, 448, 12, 10); handS(c, 492, 446, 2.8, 1.25);
+  });
+  glowLocal(c, 646 - 0.5 * 50, 462 - 0.25 * 50, 6, '#ffd070');
+  c.fillStyle = '#e6d6b4'; shape(c, [T(700, 478, 1), T(734, 470, 1), T(770, 478, 1), T(768, 498, 1), T(734, 492, 1), T(702, 498, 1)]); c.fill();
+}, (ctx, w, h, t, D) => { const [x, y, k] = figXY(w, h, D, 800, 476); lamp(ctx, x, y, k * 0.9, t); }, 1.65, [560, 450]);
+
+// BELL OPEN — a small standing figure, both hands on a thin rope; a second figure close behind him,
+// one hand closing over his; the rope a thin bright line up into the bell
+DEF.bell_open.fig = c => {
+  const L = { dark: '#0a0810', warm: '#fff0c8', wo: [0, -2.4], cool: '#c8b0ff', co: [-2, 0] };
+  const L2 = { dark: '#1a141e', warm: '#ffe6a8', wo: [0, -2.4], cool: '#ffd890', co: [2, 0] };
+  c.strokeStyle = 'rgba(255,240,200,.9)'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(500, 330); c.lineTo(500, 600); c.stroke();
+  const pc = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(255,230,180,.25)'; c.lineWidth = 7; c.beginPath(); c.moveTo(500, 330); c.lineTo(500, 600); c.stroke(); c.globalCompositeOperation = pc;
+  // the one behind: taller, to the right, his arm over Orrin's shoulder
+  lit(c, L2, c => {
+    headBack(c, 538, 470, 25, -0.18, 'hal');
+    shape(c, [T(506, 516), T(540, 504), T(574, 516), T(588, 640, 1), T(500, 640, 1)]); c.fill();
+  });
+  // Orrin at the rope
+  lit(c, L, c => {
+    headBack(c, 486, 494, 22, 0.04, 'orrin');
+    shape(c, [T(462, 534), T(486, 526), T(510, 534), T(520, 640, 1), T(452, 640, 1)]); c.fill();
+    limbS(c, 468, 538, 492, 478, 6, 5); limbS(c, 506, 538, 500, 462, 6, 5);
+    handS(c, 494, 474, -1.55, 0.6); handS(c, 499, 458, -1.6, 0.6);
+  });
+  // his hand closing over Orrin's on the rope
+  lit(c, L2, c => { limbS(c, 548, 512, 526, 470, 7, 6); limbS(c, 526, 470, 506, 452, 6, 5); handS(c, 504, 450, -2.6, 0.7, 0.4); });
+};
+
+// EPI / Lucan — a window seat under a great arched window: Orrin upright in profile, his arm round Lucan,
+// who slouches on purpose back against his chest with his long legs along the seat
+DEF.epi_lucan.zoom = 1.35; DEF.epi_lucan.zc = [480, 400];
+DEF.epi_lucan.fig = c => {
+  const L = { dark: '#2a2026', warm: '#fff4d8', wo: [0, -2.6], cool: '#ffe8c0', co: [2.4, 0] };
+  const L2 = { dark: '#3a2e34', warm: '#fff4d8', wo: [0, -2.6], cool: '#ffe8c0', co: [2.4, 0] };
+  // the seat cushion
+  c.fillStyle = '#a07a58'; c.fillRect(200, 486, 620, 16);
+  // Orrin, upright, facing right
+  lit(c, L, c => manP(c, 'orrin', 330, 286, 1, 0.12, { s: 54, depth: 3.7 }));
+  // Lucan, leaning back into him: shoulders at Orrin's chest, body sloping down to the seat, legs along it
+  lit(c, L2, c => {
+    shape(c, [T(372, 392), T(420, 372), T(470, 392), T(560, 446), T(574, 486, 1), T(470, 488, 1), T(392, 450)]); c.fill();
+    limbS(c, 540, 470, 660, 456, 20, 16); limbS(c, 660, 456, 770, 474, 16, 13);
+    shape(c, [T(766, 462), T(800, 468), T(802, 484, 1), T(764, 486, 1)]); c.fill();
+    head(c, 404, 330, 46, 1, -0.42, { hair: 'lucan' });
+    collar(c, 404 - 0.12 * 46, 330 + 1.75 * 46, 46, 1, 'high');
+    limbS(c, 470, 410, 520, 446, 12, 10); handS(c, 524, 448, 0.6, 1.1);
+  });
+  // Orrin's arm round him
+  lit(c, L, c => { limbS(c, 352, 380, 420, 420, 13, 11); limbS(c, 420, 420, 486, 412, 11, 9); handS(c, 490, 410, -0.1, 1.2); });
+  detailsP(c, 'lucan', 404, 330, 1, -0.42, { s: 46, closed: 1 }, L2);
+  c.save(); c.translate(404, 330); c.rotate(-0.42); c.scale(46, 46); c.strokeStyle = 'rgba(255,236,180,.9)'; c.lineWidth = 0.06; c.beginPath(); c.moveTo(-0.7, -1.1); c.quadraticCurveTo(0.0, -1.62, 0.84, -1.3); c.stroke(); c.restore();
+};
+
+// EPI / Hal — the Brandt table at dawn: fewer, varied men — Hal tall and bearded, Edric greying beside him,
+// Orrin, and four others of different builds; their hands on the table's near edge
+DEF.epi_hal.fig = c => {
+  const L = DAY_L;
+  const people = [
+    ['bald', 168, 318, 40, 1, 0.08], ['ilyas', 262, 296, 42, 0, -0.05], ['edric', 362, 270, 50, 1, 0.04],
+    ['hal', 468, 238, 60, 1, -0.02], ['orrin', 572, 280, 47, 0, 0.1], ['jas', 668, 300, 41, 0, -0.08], ['lucan', 758, 292, 44, 0, 0.05],
+  ];
+  lit(c, L, c => {
+    shape(c, [T(110, 470, 1), T(124, 372), T(200, 352), T(290, 340), T(370, 318), T(470, 300), T(570, 326), T(660, 344), T(760, 340), T(850, 372), T(870, 470, 1)]); c.fill();
+    for (const [hs, x, y, s, b, tilt] of people) headFront(c, x, y, s, tilt, hs === 'edric' ? 'hal' : hs, b);
+  });
+  // Edric's grey at the temples and in his beard
+  c.strokeStyle = 'rgba(220,214,204,.75)'; c.lineWidth = 1.6;
+  for (const [x0, y0, x1, y1] of [[328, 250, 324, 274], [396, 250, 400, 274], [344, 300, 350, 314], [376, 300, 372, 314]]) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+  c.fillStyle = '#8a5a34'; c.fillRect(60, 410, 880, 26); c.fillStyle = '#6a4226'; c.fillRect(60, 436, 880, 14);
+  c.fillStyle = '#f2e8d4'; for (let i = 0; i < 7; i++) { ellipse(c, 168 + i * 98, 414, 20, 5); c.fill(); }
+  c.fillStyle = '#d8a050'; ellipse(c, 500, 404, 40, 12); c.fill(); c.fillStyle = '#fff0c8'; ellipse(c, 492, 400, 16, 4); c.fill();
+  c.fillStyle = '#7a4c2c'; c.fillRect(300, 470, 400, 40);
+  skinHand(c, 440, 476, -0.1, 2.2, '#efc6a2', 1); skinHand(c, 520, 482, 3.0, 2.2, '#efc6a2', 1);
+  skinHand(c, 432, 470, 0.15, 2.9, '#d8a27c'); skinHand(c, 540, 470, 2.95, 2.9, '#d8a27c');
+};
