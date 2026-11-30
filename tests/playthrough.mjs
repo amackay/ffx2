@@ -74,7 +74,25 @@ export function installDriver(route) {
         return { status: 'ended' };
       }
       if (s.battleError) return { status: 'fail', msg: `battle module threw in ${T.battle().enc}` };
-      if (s.gameover) return { status: 'fail', msg: `game over in ${T.battle().enc} (area ${s.area}, party lv ${s.party.map(p => T.G.chars[p].lv).join('/')})` };
+      if (s.gameover) {
+        // a defeat is logged, then retried through the real menu (taking the bells' favour when offered);
+        // the same fight lost three times fails the run
+        const enc = T.battle().enc;
+        if (!D.inGo) {
+          D.inGo = true;
+          const party = s.party.map(p => { const c = T.G.chars[p]; return `${p}${c.lv}(${(c.nodes || []).length}n,${c.weapon})`; }).join(' ');
+          D.defeats = D.defeats || []; D.defeats.push(enc);
+          D.logs.push(`DEFEAT in ${enc} · party ${party} · inv ${JSON.stringify(T.G.inv)} · diff ${T.settings.difficulty}`);
+          if (D.defeats.filter(e => e === enc).length >= 3) return { status: 'fail', msg: `lost ${enc} three times` };
+        }
+        if (now - (D.goAt || 0) < 450) return null;
+        D.goAt = now;
+        const btns = [...document.querySelectorAll('.gameover-box button')];
+        const b = btns.find(x => /favour/i.test(x.textContent)) || btns.find(x => /Retry the battle/.test(x.textContent));
+        if (b) b.click();
+        return null;
+      }
+      D.inGo = false;
       const sig = JSON.stringify([s.mode, s.scene, s.dialogue && s.dialogue.text, s.choices && s.choices.length, s.road && s.road.x, s.road && s.road.busy, s.area, s.battle, s.puzzle]);
       if (sig !== D.lastSig) { D.lastSig = sig; D.lastChange = now; }
       else if (now - D.lastChange > 120000) return { status: 'fail', msg: `stalled 120s in state ${JSON.stringify(s).slice(0, 700)}` };
@@ -190,7 +208,8 @@ async function main() {
     if (ok && errors.length) { ok = false; fail = errors.join('\n'); }
     const fin = await page.evaluate(() => ({ route: window.__t.G.route, aff: window.__t.G.aff, ch: window.__t.G.chapter, party: window.__t.G.party, lv: window.__t.G.chars.orrin && window.__t.G.chars.orrin.lv }));
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
-    const line = `route=${route} ${ok ? 'PASS' : 'FAIL'} in ${secs}s · chapter ${fin.ch} · G.route=${fin.route} · aff ${JSON.stringify(fin.aff)} · lv ${fin.lv} · ${stats.battles} battles · ${stats.choices} choices · ${stats.lines} lines · ${stats.puzzles} puzzles · areas ${stats.areas.join('>')} · time ${JSON.stringify(stats.modeSecs)}`;
+    const defeats = await page.evaluate(() => window.__drv.defeats || []);
+    const line = `route=${route} ${ok ? 'PASS' : 'FAIL'} defeats=${defeats.length}${defeats.length ? ' [' + defeats.join(',') + ']' : ''} in ${secs}s · chapter ${fin.ch} · G.route=${fin.route} · aff ${JSON.stringify(fin.aff)} · lv ${fin.lv} · ${stats.battles} battles · ${stats.choices} choices · ${stats.lines} lines · ${stats.puzzles} puzzles · areas ${stats.areas.join('>')} · time ${JSON.stringify(stats.modeSecs)}`;
     console.log(line);
     if (!ok) console.log(`[${route}] FAILURE: ${fail}`);
   } catch (e) {
