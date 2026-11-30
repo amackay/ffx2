@@ -47,6 +47,8 @@ export function newGame() {
   G.seedN = (Math.random() * 1e9) | 0;
   seed(G.seedN);
   G.flags.met_hal = true;
+  G.chars.orrin = makeChar('orrin', 1);
+  G.chars.hal = makeChar('hal', 2);
   ensureChars();
 }
 
@@ -60,7 +62,11 @@ export const joined = who => G.party.includes(who);
 export function join(who) {
   if (!G.party.includes(who)) G.party.push(who);
   G.flags['met_' + who] = true;
-  if (!G.chars[who]) G.chars[who] = makeChar(who, avgLevel());
+  if (!G.chars[who]) {
+    let lv = avgLevel();
+    try { if (D.joinLevel) lv = D.joinLevel(G); } catch (e) { /* */ }
+    G.chars[who] = makeChar(who, lv);
+  }
 }
 export function leave(who) { G.party = G.party.filter(p => p !== who); }
 

@@ -9,7 +9,7 @@ import { held, pushHandler } from '../core/input.js';
 import { el, layer, button, fade, toast, bellIcon, sleep } from '../ui/dom.js';
 import { runScene, giveItems } from '../core/script.js';
 import { runBattle } from './battle.js';
-import { openMenu, openSaveMenu } from '../ui/menu.js';
+import { openMenu, openSaveMenu, anyBuyable } from '../ui/menu.js';
 import { openShop } from '../ui/shop.js';
 
 const SPEED = 250;          // logical px / s
@@ -60,7 +60,11 @@ export function runRoad(areaId, startX) {
     const prompt = button('', 'road-prompt', () => interact());
     hud.append(top, pad, actBtn, prompt);
     const coinEl = place.querySelector('.hud-coin');
-    const refreshHud = () => { coinEl.innerHTML = `<span class="coin-dot"></span>${G.coin || 0}`; };
+    const refreshHud = () => {
+      coinEl.innerHTML = `<span class="coin-dot"></span>${G.coin || 0}`;
+      const b = anyBuyable(); menuBtn.classList.toggle('badge', b);
+      menuBtn.title = b ? 'Menu — chimes to spend in the Carillon' : 'Menu';
+    };
     refreshHud();
 
     // banner

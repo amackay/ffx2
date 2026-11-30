@@ -12,6 +12,7 @@ import { runCredits } from './scene/credits.js';
 import { closeDialogue } from './ui/dialogue.js';
 import { fade, fadeInstant, toast } from './ui/dom.js';
 import { battleModule } from './scene/battle.js';
+import { anyBuyable } from './ui/menu.js';
 
 layout();
 
@@ -121,6 +122,7 @@ window.__t = {
   },
   setSpeed(n) { settings.battleSpeed = n; saveSettings(); },
   setAuto(b) { settings.auto = !!b; saveSettings(); },
+  chimesReady() { return anyBuyable(); },
   puzzlePress(i) { if (S.puzzle && S.puzzle.press) S.puzzle.press(i); },
   scripts: loadedFiles,
   fast: FAST,

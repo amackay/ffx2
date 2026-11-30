@@ -63,12 +63,12 @@ function installDriver(route) {
   const key = k => { for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true })); };
   const D = window.__drv = {
     stats: { choices: 0, lines: 0, battles: 0, puzzles: 0, areas: [], modeSecs: {} },
-    visited: new Set(), exitTries: {}, lastSig: '', lastChange: performance.now(), lastMode: '', lastNudge: 0, logs: [], tPrev: performance.now(),
+    visited: new Set(), exitTries: {}, ms: {}, lastSig: '', lastChange: performance.now(), lastMode: '', lastNudge: 0, logs: [], tPrev: performance.now(),
     step() {
       const st = D.stats, s = T.state(), now = performance.now();
-      st.modeSecs[s.mode] = Math.round(((st.modeSecs[s.mode] || 0) + (now - D.tPrev) / 1000) * 10) / 10; D.tPrev = now;
+      D.ms[s.mode] = (D.ms[s.mode] || 0) + (now - D.tPrev); D.tPrev = now; for (const k in D.ms) st.modeSecs[k] = Math.round(D.ms[k] / 100) / 10;
       if (s.ended) return { status: 'ended' };
-      if (s.gameover) return { status: 'fail', msg: `game over in ${s.battle && s.battle.enc} (area ${s.area})` };
+      if (s.gameover) return { status: 'fail', msg: `game over in ${T.battle().enc} (area ${s.area}, party lv ${s.party.map(p => T.G.chars[p].lv).join('/')})` };
       const sig = JSON.stringify([s.mode, s.scene, s.dialogue && s.dialogue.text, s.choices && s.choices.length, s.road && s.road.x, s.road && s.road.busy, s.area, s.battle, s.puzzle]);
       if (sig !== D.lastSig) { D.lastSig = sig; D.lastChange = now; }
       else if (now - D.lastChange > 60000) return { status: 'fail', msg: `stalled 60s in state ${JSON.stringify(s).slice(0, 700)}` };
@@ -81,6 +81,7 @@ function installDriver(route) {
         T.choose(best.i); return null;
       }
       if (s.mode === 'scene' && s.canAdvance) { st.lines++; T.advance(); return null; }
+      if (s.mode === 'road' && s.road && !s.road.busy && T.chimesReady() && !D.spending) { D.spending = 1; key('Escape'); return null; }
       if (s.mode === 'road' && s.road && !s.road.busy) {
         const r = s.road;
         if (!st.areas.includes(r.area)) { st.areas.push(r.area); D.logs.push(`area ${r.area} (aff ${JSON.stringify(s.aff)})`); }
@@ -99,7 +100,12 @@ function installDriver(route) {
         if (s.puzzle.phase === 'input') { if (s.puzzle.input === 0) st.puzzles++; key(String(s.puzzle.phrase[s.puzzle.input] + 1)); }
         return null;
       }
-      if (s.mode === 'menu') { key('Escape'); return null; }
+      if (s.mode === 'menu') {
+        // spend chimes through the real Carillon UI: tab -> "Let the bells choose" -> close
+        if (D.spending === 1) { const tab = [...document.querySelectorAll('.nav-btn')].find(b => /Carillon/.test(b.textContent)); if (tab) { tab.click(); D.spending = 2; return null; } }
+        if (D.spending === 2) { const b = document.querySelector('.auto-spend'); if (b) { b.click(); st.spends = (st.spends || 0) + 1; } D.spending = 3; return null; }
+        D.spending = 0; key('Escape'); return null;
+      }
       if (s.mode === 'battle' && now - D.lastChange > 4000 && now - D.lastNudge > 2000) { D.lastNudge = now; key('Enter'); }
       return null;
     },

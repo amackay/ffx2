@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROUTES = ['none', 'hal', 'jas', 'ilyas', 'lucan'];
-const PARALLEL = Math.max(1, +(process.env.SBN_PARALLEL || 3));
+const PARALLEL = Math.max(1, +(process.env.SBN_PARALLEL || 5));
 
 function run(cmd, args, label) {
   return new Promise(resolve => {
@@ -20,10 +20,18 @@ function run(cmd, args, label) {
 }
 
 const results = [];
+if (fs.existsSync(path.join(ROOT, 'tests', 'lint-script.mjs'))) {
+  process.stdout.write('script lint … ');
+  const r = await run(process.execPath, ['tests/lint-script.mjs'], 'lint');
+  console.log(r.code === 0 ? `ok in ${r.secs}s` : 'FAILED');
+  if (r.code !== 0) console.log(r.out.split('\n').slice(-30).join('\n'));
+  results.push(r);
+}
 const unitDir = path.join(ROOT, 'tests', 'unit');
 if (fs.existsSync(unitDir)) {
   process.stdout.write('unit tests … ');
-  const r = await run(process.execPath, ['--test', 'tests/unit/'], 'unit');
+  const files = fs.readdirSync(unitDir).filter(f => /\.test\.mjs$/.test(f)).map(f => path.join('tests', 'unit', f));
+  const r = await run(process.execPath, ['--test', ...files], 'unit');
   const m = r.out.match(/# pass (\d+)[\s\S]*?# fail (\d+)/);
   console.log(r.code === 0 ? `ok${m ? ` (${m[1]} passed)` : ''} in ${r.secs}s` : 'FAILED');
   if (r.code !== 0) console.log(r.out.split('\n').filter(l => /not ok|fail|Error|expected|actual/i.test(l)).slice(0, 40).join('\n'));

@@ -42,6 +42,7 @@ export function openMenu(startTab = 'party') {
     function show(id) {
       tab = id;
       for (const k in tabBtns) tabBtns[k].classList.toggle('on', k === id);
+      tabBtns.carillon.classList.toggle('badge', anyBuyable());
       body.innerHTML = ''; body.scrollTop = 0;
       const ctx = { rerender: () => show(tab), jump: j => { finish(); reject(new Jump(j)); } };
       try { RENDER[id](body, ctx); } catch (e) { console.error('[menu]', id, e); body.append(el('p', 'muted', 'This page could not be drawn.')); }
@@ -121,7 +122,13 @@ const RENDER = {
     body.append(sel);
     const c = G.chars[cur] || {}, car = D.CARILLON[cur];
     const chimes = c.chimes || 0;
-    body.append(html('div', 'chimes', `${bellIcon(true)} <b>${chimes}</b> chime${chimes === 1 ? '' : 's'} to spend <span class="muted">· earned on level-up</span>`));
+    const chRow = html('div', 'chimes', `<span>${bellIcon(true)} <b>${chimes}</b> chime${chimes === 1 ? '' : 's'} to spend <span class="muted">· earned on level-up</span></span>`);
+    if (D.autoSpend && anyBuyable()) chRow.append(button('Let the bells choose', 'mini auto-spend', () => {
+      const n = autoSpendAll();
+      if (n) { audio.sfx('bell'); toast(`The bells chose ${n} node${n === 1 ? '' : 's'} for the company.`, 2400, 'gold'); }
+      ctx.rerender();
+    }));
+    body.append(chRow);
     if (!car) { body.append(el('p', 'muted', 'No strands for this man yet.')); return; }
     const owned = new Set(c.nodes || []);
     const cols = el('div', 'strands');
@@ -226,6 +233,9 @@ const RENDER = {
     requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
   },
 };
+export function anyBuyable() { return G.party.some(id => hasBuyable(id)); }
+export function autoSpendAll() { try { return D.autoSpend ? D.autoSpend(G) : 0; } catch (e) { console.warn(e); return 0; } }
+
 const BOND_LV = ['Acquaintance', 'Companion', 'Close', 'Known'];
 const BOND_TEXT = {
   hal: ['A wall of a man who walks half a step ahead of you.', 'He saves you the dry side of the fire and pretends he didn\'t.', 'He has stopped pretending not to watch you.', 'He would carry you the whole road, if you let him. You might.'],
@@ -234,7 +244,7 @@ const BOND_TEXT = {
   lucan: ['He has not forgiven you for being chosen.', 'He has stopped sharpening arrows in your direction.', 'He sings under his breath when you\'re near.', 'He was never chosen. So he chose. *You.*'],
 };
 
-function hasBuyable(id) {
+export function hasBuyable(id) {
   const car = D.CARILLON?.[id]; const c = G.chars[id]; if (!car || !c) return false;
   const owned = new Set(c.nodes || []);
   return car.strands.some(st => { const n = st.nodes.find(n => !owned.has(n.id)); return n && (c.chimes || 0) >= (n.cost || 0); });

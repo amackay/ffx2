@@ -410,3 +410,15 @@ body.portrait .set-k { width: 100%; }
 .cr-gap { height: 70px; }
 .cr-end { margin-top: 120px; font-size: 30px; font-style: italic; color: var(--gold-hi); }
 .btn.cr-skip { position: absolute; right: 16px; bottom: 16px; }
+
+/* chimes-to-spend badge */
+.btn.badge { position: relative; }
+.btn.badge::after { content: '♪'; position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffe7a8, #c08a3a); color: #3a2410; font-size: 13px; line-height: 22px; text-align: center;
+  box-shadow: 0 0 10px rgba(243,207,134,.7); animation: badgep 2s ease-in-out infinite; font-style: normal; }
+.btn.nav-btn.badge::after { top: 50%; right: 10px; margin-top: -11px; }
+@keyframes badgep { 50% { box-shadow: 0 0 18px rgba(243,207,134,.95); transform: scale(1.08); } }
+.chimes { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.dlg-layer.right .dlg-next { right: 226px; }
+body.portrait .dlg-layer.right .dlg-next { right: 22px; }
+.dlg-portrait canvas { border-color: rgba(216,168,91,.55); }
