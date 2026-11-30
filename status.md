@@ -4,6 +4,7 @@ START:    Mon Nov 30 09:32:15 UTC 2026
 DEADLINE: Tue Dec  1 09:32:15 UTC 2026
 
 ## Log
+- 18:55 — Desktop playtest (pt4, Hal route to ch5) in. Round 8 dispatched: battle (difficulty modes, boss `lead` man, victory panel, tooltips), spine (equip-on-buy, title overlap, difficulty UI, per-man heart tint, route-lock shows all four, staging sweep), writer (heart_*_3 ×4, morning_* ×5), art (backdrop perf, eve_jas, portrait CG framing). TODO after: place new hearts in areas.js, wire morning_* calls, art gesture CGs + Hal's hammer.
 - 18:49 — Shipped phone pass to main (c8baaf4), all 8 suites green: portrait battle foe bar/cards, text floor, 44px targets, choice guard 650ms, held route-lock card (`hold:true`), scene perf (camp4 frame 1423→68 ms at 4x CPU), loading splash, boss balance + "bells' favour" retry after two defeats. Battle sim has `--manual` policy. Waiting on pt4 desktop report for writing direction.
 - 18:25 — Phone playtest (pt5) report in: no blockers. Dispatched fixes: UI/spine (choice mis-taps, route-lock card hold, SE text floor, touch targets, Carillon clipping, camp-4 staging, idle redraw perf, loading splash) and battle (portrait layout, dropped taps, touch preview, Fen-Warden balance + favour retry). Desktop playtest (pt4) still running.
 - 16:17 — Shipped Keepsakes build to main (2ef9419); deploy run green.
