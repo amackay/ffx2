@@ -38,6 +38,14 @@ if (fs.existsSync(unitDir)) {
   results.push(r);
 } else console.log('unit tests: (no tests/unit directory)');
 
+{
+  process.stdout.write('ui checks … ');
+  const r = await run(process.execPath, ['tests/ui.mjs'], 'ui');
+  console.log(r.code === 0 ? `ok in ${r.secs}s` : 'FAILED');
+  if (r.code !== 0) console.log(r.out.split('\n').filter(l => /FAIL/.test(l)).join('\n'));
+  results.push(r);
+}
+
 console.log(`playthroughs (${PARALLEL} at a time) …`);
 const queue = ROUTES.slice();
 async function worker() {
