@@ -58,7 +58,7 @@ const loaded = {};
 export const failed = new Set();
 async function tryImport(path, tries = 5) {
   for (let i = 0; i < tries; i++) {
-    try { return await import(i ? `${path}?retry=${i}-${Date.now()}` : path); }
+    try { return await import(i ? `${path}${path.includes("?") ? "&" : "?"}retry=${i}-${Date.now()}` : path); }
     catch (e) { if (i < tries - 1) await new Promise(r => setTimeout(r, 250 * 2 ** i)); }
   }
   failed.add(path);
