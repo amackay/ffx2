@@ -466,7 +466,7 @@ function liveShimmer(p, y0f, y1off, col, n = 40) {
     }
   };
 }
-function liveAurora(cols, yTop, yBot) {
+function liveAurora(cols, yTop, yBot, alpha = 1) {
   // the curtains are soft and slow, so they are painted into a quarter-resolution buffer at ~15 fps
   // and blitted (smoothly scaled) each frame; this is ~10x cheaper than filling them full-size
   const Q = 4;
@@ -480,9 +480,9 @@ function liveAurora(cols, yTop, yBot) {
       const g = buf.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bw, bh); g.setTransform(1 / Q, 0, 0, 1 / Q, 0, 0);
       paint(g, env, t); lastT = t;
     }
-    const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    const pc = ctx.globalCompositeOperation, ga = ctx.globalAlpha; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = ga * alpha;
     ctx.drawImage(buf, 0, 0, bw * Q, bh * Q);
-    ctx.globalCompositeOperation = pc;
+    ctx.globalCompositeOperation = pc; ctx.globalAlpha = ga;
   };
 }
 function auroraPaint(cols, yTop, yBot) {
@@ -491,7 +491,7 @@ function auroraPaint(cols, yTop, yBot) {
     const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
     for (let b = 0; b < cols.length; b++) {
       const y0 = env.gy * yTop + b * 30, y1 = env.gy * yBot;
-      const g = ctx.createLinearGradient(0, y0, 0, y1);
+      const g = ctx.createLinearGradient(0, y0 - 40, 0, y1);
       g.addColorStop(0, rgba(cols[b], 0)); g.addColorStop(0.3, rgba(cols[b], 0.34)); g.addColorStop(1, rgba(cols[b], 0));
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -2139,4 +2139,134 @@ SCENES.lanthorn_dawn = {
     L.push({ live: (ctx, camX, e) => { ctx.fillStyle = 'rgba(255,226,190,.16)'; ctx.fillRect(0, 0, e.w, e.h); } });
     return L;
   },
+};
+
+// ---------------------------------------------------------------- scene-framed eves and the dawn camp
+// These are dialogue-scene backdrops. In scene mode the stage seats figures on a line just above the
+// dialogue box (≈0.645h on landscape screens, ≈0.72h on tall phones), not on the road's ground line, so
+// the ground plane, the near setting and the identifying props are laid out from that seat line, with the
+// props at the sides (≈0.1–0.22w and ≈0.78–0.92w) where the pair isn't standing or sitting.
+// the stage's seat line moves with the dialogue box (landscape ≈0.645h; tall phones ≈0.6–0.72h), so the ground
+// plane starts above the highest seat (groundTop) and the props stand on a line inside that band (seatY)
+const seatY = env => env.h > env.w * 1.2 ? env.h * 0.645 : env.h * 0.64;
+const groundTop = env => env.h > env.w * 1.2 ? env.h * 0.56 : env.h * 0.595;
+function sceneLayers(env, opts) {
+  // opts: { sky:'eve'|'dawn', ground:[top,bottom], rim, near(c, e, R, items, sy, side), live:[...] }
+  const L = [];
+  if (opts.sky === 'eve') { L.push({ live: liveAurora(['#7affc8', '#9ad8ff'], 0.04, 0.34, 0.45) }); L.push({ live: liveStars(97, 30, 0.7, '#e8f8ff') }); }
+  L.push(room(env, (c, e, R, items) => {
+    const sy = seatY(e), gt = groundTop(e), w = e.w;
+    // the far wall of the gorge (or, at dawn, low grey hills) standing on the far edge of the ground
+    const f = peaks(R, [[3, 50], [8, 22], [19, 8]]);
+    c.fillStyle = opts.sky === 'eve' ? vgrad(c, gt - 170, gt, '#0e1424', '#06080e') : vgrad(c, gt - 120, gt, '#6a6a6e', '#4a4a4e');
+    c.beginPath(); c.moveTo(0, gt + 2); for (let x = 0; x <= w; x += 6) c.lineTo(x, gt - 24 - f(x * 1.4) * (opts.sky === 'eve' ? 1 : 0.5)); c.lineTo(w, gt + 2); c.fill();
+    // the ground plane: from its far edge (above any seat line) down past the box, lighter toward the near side
+    c.fillStyle = vgrad(c, gt, e.h, opts.ground[1], opts.ground[0]); c.fillRect(0, gt, w, e.h - gt);
+    c.fillStyle = vgrad(c, gt, gt + (sy - gt) * 0.8, 'rgba(0,0,0,.35)', 'rgba(0,0,0,0)'); c.fillRect(0, gt, w, sy - gt);
+    c.fillStyle = opts.rim; c.fillRect(0, gt, w, 1.5);
+    opts.near(c, e, R, items, sy);
+  }));
+  for (const l of (opts.live || [])) L.push({ live: l });
+  return L;
+}
+const sideX = (e, k) => e.w * k;              // a position along the width
+const pScale = e => Math.min(1, e.w / 900);   // props shrink on narrow screens
+
+SCENES.eve_hollow = { sky: eveSky, layers: env => sceneLayers(env, { sky: 'eve', ground: ['#18201c', '#05080a'], rim: 'rgba(170,210,190,.35)',
+  near(c, e, R, items, sy) {
+    const k = pScale(e);
+    // grassy banks of the hollow closing in at both sides
+    for (const s of [-1, 1]) { c.fillStyle = '#0e1612'; const x0 = s < 0 ? 0 : e.w; c.beginPath(); c.moveTo(x0, sy); c.lineTo(x0, sy - 110 * k - 40); c.quadraticCurveTo(e.w / 2 + s * e.w * 0.36, sy - 60 * k, e.w / 2 + s * e.w * 0.26, sy); c.fill();
+      c.strokeStyle = '#22342a'; c.lineWidth = 1.5; for (let i = 0; i < 30; i++) { const x = x0 - s * R() * e.w * 0.24, yb = sy - R() * 70 * k; c.beginPath(); c.moveTo(x, yb); c.quadraticCurveTo(x + 2, yb - 8, x + (R() - 0.5) * 8, yb - 14 - R() * 10); c.stroke(); } }
+    // two bedrolls, one each side, on the hollow floor
+    bedroll(c, sideX(e, 0.14), sy + 4, 130 * k, '#4a3a3a', '#5a4848');
+    bedroll(c, sideX(e, 0.86), sy + 4, 130 * k, '#3a4448', '#4a5458');
+    // the reed-lamp hung off a stick, right side, at figure height
+    reedLamp(c, sideX(e, 0.78), sy, items);
+  } }) };
+
+SCENES.eve_rocks = { sky: eveSky, layers: env => sceneLayers(env, { sky: 'eve', ground: ['#1a1e28', '#05060a'], rim: 'rgba(170,200,230,.35)',
+  near(c, e, R, items, sy) {
+    const k = pScale(e);
+    // flat rocks the pair sits among: one slab left with the rubbing weighted by a stone, one right with the candle
+    const slab = (x, wd, hh) => { c.fillStyle = '#232836'; c.beginPath(); c.moveTo(x - wd / 2, sy + 2); c.lineTo(x - wd / 2 + 8, sy - hh); c.lineTo(x + wd / 2 - 6, sy - hh - 4); c.lineTo(x + wd / 2, sy + 2); c.fill(); c.fillStyle = 'rgba(190,210,240,.22)'; c.fillRect(x - wd / 2 + 8, sy - hh - 2, wd - 16, 3); };
+    const lx = sideX(e, 0.15), rx = sideX(e, 0.85);
+    slab(lx, 170 * k, 44 * k); slab(rx, 120 * k, 56 * k);
+    c.save(); c.translate(lx, sy - 46 * k); c.rotate(-0.05); c.fillStyle = '#e4d8bc'; c.fillRect(-56 * k, -6 * k, 112 * k, 9 * k);
+    c.strokeStyle = 'rgba(50,50,60,.6)'; c.lineWidth = 1; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-48 * k, -3 * k + i * 2.4 * k); c.lineTo(30 * k, -3 * k + i * 2.4 * k); c.stroke(); } c.restore();
+    c.fillStyle = '#4a4e5a'; c.beginPath(); c.ellipse(lx + 44 * k, sy - 50 * k, 12 * k, 8 * k, 0, 0, TAU); c.fill();
+    const cx = rx - 10 * k, cy = sy - 60 * k;
+    c.fillStyle = '#ece0c6'; c.fillRect(cx - 5 * k, cy - 18 * k, 10 * k, 18 * k);
+    c.fillStyle = '#fff2c0'; c.beginPath(); c.ellipse(cx, cy - 23 * k, 3 * k, 6 * k, 0, 0, TAU); c.fill();
+    items.push({ type: 'lamp', x: cx, y: cy - 22 * k, r: 70 * k, col: '#ffb060', ph: 7 });
+  } }) };
+
+SCENES.eve_grass = { sky: eveSky, layers: env => sceneLayers(env, { sky: 'eve', ground: ['#16201a', '#040706'], rim: 'rgba(180,220,190,.3)',
+  near(c, e, R, items, sy) {
+    const k = pScale(e);
+    c.strokeStyle = '#22322a'; c.lineWidth = 1.5;
+    for (let i = 0; i < 120; i++) { const x = R() * e.w, yb = sy - 4 + R() * 16; c.beginPath(); c.moveTo(x, yb); c.quadraticCurveTo(x + 2, yb - 7, x + (R() - 0.5) * 6, yb - 10 - R() * 8); c.stroke(); }
+    // the blanket's edge across the middle, the plate laid carefully at the left, the hammer at the right
+    c.fillStyle = '#44445a'; c.beginPath(); c.moveTo(sideX(e, 0.32), sy - 22 * pScale(e)); c.lineTo(sideX(e, 0.7), sy - 24 * pScale(e)); c.lineTo(sideX(e, 0.74), sy + 10); c.lineTo(sideX(e, 0.28), sy + 12); c.fill();
+    c.fillStyle = 'rgba(190,200,240,.3)'; c.fillRect(sideX(e, 0.32), sy - 23 * pScale(e), e.w * 0.38, 2);
+    const ax = sideX(e, 0.15), ay = sy - 4;
+    c.save(); c.translate(ax, ay); c.scale(k, k);
+    c.fillStyle = '#7a8aa4'; c.beginPath(); c.ellipse(0, -16, 38, 20, -0.08, Math.PI, 0); c.fill(); c.fillRect(-38, -18, 76, 14);
+    c.fillStyle = '#b8c8e0'; c.fillRect(-34, -34, 68, 3); c.strokeStyle = 'rgba(30,40,60,.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-34, -10); c.quadraticCurveTo(0, -4, 34, -10); c.stroke();
+    c.fillStyle = '#6a7a94'; c.beginPath(); c.ellipse(56, -8, 22, 12, 0.3, Math.PI, 0); c.fill(); c.fillStyle = '#b8c8e0'; c.fillRect(40, -18, 26, 2);
+    c.fillStyle = '#8a9ab4'; c.fillRect(-72, -12, 28, 10); c.fillRect(-72, -12, 28, 2);
+    c.restore();
+    c.save(); c.translate(sideX(e, 0.86), sy - 6); c.rotate(-1.35); c.scale(k * 1.2, k * 1.2); warhammerBD(c); c.restore();
+  } }) };
+function warhammerBD(c) {
+  c.fillStyle = '#6a4a2e'; c.fillRect(-2.4, -60, 4.8, 64); c.fillStyle = '#3a2418'; c.fillRect(-3, -60, 6, 22);
+  c.fillStyle = '#8a97ab'; c.fillRect(-24, 0, 48, 16); c.fillStyle = '#c8d4e6'; c.fillRect(-24, 0, 48, 3); c.fillStyle = '#b8902e'; c.fillRect(-6, -2, 12, 20);
+}
+
+SCENES.eve_ledge = { sky: eveSky, layers: env => sceneLayers(env, { sky: 'eve', ground: ['#1a1e2c', '#04050a'], rim: 'rgba(170,200,240,.4)',
+  near(c, e, R, items, sy) {
+    const k = pScale(e);
+    // the ledge's edge runs out at the right into the drop: beyond, the gate far below and the Vergers' fires
+    const dx = sideX(e, 0.74);
+    const gt = groundTop(e); c.fillStyle = '#03040a'; c.beginPath(); c.moveTo(dx, gt); c.lineTo(e.w, gt); c.lineTo(e.w, e.h); c.lineTo(dx + 60, e.h); c.fill();
+    c.strokeStyle = 'rgba(170,200,240,.5)'; c.lineWidth = 2; c.beginPath(); c.moveTo(dx - 4, gt); c.lineTo(dx + 60, e.h); c.stroke();
+    const gx = sideX(e, 0.88), gb = groundTop(e) + 30 * k;
+    c.save(); c.translate(gx, gb); c.scale(k, k);
+    c.fillStyle = '#1c2436'; c.beginPath(); c.moveTo(-46, 0); c.lineTo(-44, -36); c.quadraticCurveTo(0, -62, 44, -36); c.lineTo(46, 0); c.lineTo(30, 0); c.lineTo(28, -28); c.quadraticCurveTo(0, -44, -28, -28); c.lineTo(-30, 0); c.fill();
+    c.fillStyle = 'rgba(190,220,255,.25)'; c.fillRect(-28, -20, 56, 20);
+    c.restore();
+    for (let i = 0; i < 7; i++) { const fx = gx - 90 * k + i * 28 * k, fy = gb + 6 + (i % 3) * 4; c.fillStyle = '#ffa040'; c.fillRect(fx, fy, 3, 3); items.push({ type: 'lamp', x: fx + 1.5, y: fy + 1, r: 14, col: '#ff8a30', ph: i, soft: 1 }); }
+    // two blankets with the corners squared, at the left
+    for (const [x, col] of [[0.11, '#4a4a68'], [0.24, '#5a4856']]) { const bx = sideX(e, x), bw = 50 * k; c.fillStyle = col; c.beginPath(); c.moveTo(bx - bw + 6, sy - 26 * k); c.lineTo(bx + bw - 6, sy - 26 * k); c.lineTo(bx + bw, sy - 2); c.lineTo(bx - bw, sy - 2); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1; c.stroke(); }
+  } }) };
+
+// CAMP DAWN — the Hushed camp at grey first light, scene-framed: ruin and dead tree at the sides, cold ashes at centre
+SCENES.camp_dawn = {
+  sky(c, env) {
+    skyGrad(c, env, [[0, '#5a5a5e'], [0.55, '#8a8a8c'], [0.8, '#b4b0aa'], [0.9, '#d0c4b4'], [1, '#d8c8b0']]);
+    const sy = seatY(env);
+    c.fillStyle = rad(c, env.w * 0.66, sy - 20, 0, env.w * 0.6, [[0, 'rgba(232,206,170,.35)'], [1, 'rgba(232,206,170,0)']]); c.fillRect(0, 0, env.w, env.h);
+  },
+  layers: env => sceneLayers(env, { sky: 'dawn', ground: ['#6a6a6c', '#2a2a2c'], rim: 'rgba(240,236,228,.35)',
+    near(c, e, R, items, sy) {
+      const k = pScale(e);
+      // the ruined wall and broken arch at the left; a dead tree at the right
+      const lx = sideX(e, 0.1);
+      c.fillStyle = '#5a5a5c'; c.beginPath(); c.moveTo(lx - 80 * k, sy); c.lineTo(lx - 80 * k, sy - 120 * k); c.lineTo(lx - 30 * k, sy - 160 * k); c.lineTo(lx, sy - 130 * k); c.lineTo(lx + 30 * k, sy - 140 * k); c.lineTo(lx + 70 * k, sy - 70 * k); c.lineTo(lx + 70 * k, sy); c.fill();
+      c.fillStyle = '#3e3e40'; c.beginPath(); c.moveTo(lx - 30 * k, sy); c.lineTo(lx - 30 * k, sy - 50 * k); c.arc(lx - 6 * k, sy - 50 * k, 24 * k, Math.PI, 0); c.lineTo(lx + 18 * k, sy); c.fill();
+      bareTree(c, sideX(e, 0.9), sy, 220 * k, '#3a3a3c', R, 7 * k);
+      // the cold ashes inside a ring of stones, at centre where the fire was
+      const ax = e.w / 2, ay = sy + 2;
+      c.fillStyle = '#5a5a5e'; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; c.beginPath(); c.ellipse(ax + Math.cos(a) * 24 * k, ay + Math.sin(a) * 6 * k - 2, 7 * k, 4 * k, 0, 0, TAU); c.fill(); }
+      c.fillStyle = '#8a8884'; c.beginPath(); c.ellipse(ax, ay - 3, 18 * k, 5 * k, 0, 0, TAU); c.fill();
+      c.strokeStyle = '#2e2a28'; c.lineWidth = 4 * k; c.lineCap = 'round'; c.beginPath(); c.moveTo(ax - 14 * k, ay - 3); c.lineTo(ax + 10 * k, ay - 8 * k); c.stroke();
+    },
+    live: [
+      (ctx, camX, e, t) => { // a thread of smoke off the ashes, and one last ember
+        const sy = seatY(e), x = e.w / 2, y = sy - 4;
+        const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; glow(ctx, x + 2, y - 2, 6, '#ff7a3a', 0.3 + 0.15 * Math.sin(t * 3)); ctx.globalCompositeOperation = pc;
+        for (let i = 0; i < 9; i++) { const q = (t * 0.08 + i / 9) % 1; ctx.fillStyle = `rgba(200,198,194,${0.28 * (1 - q) * Math.min(1, q * 5)})`; circle(ctx, x + Math.sin(q * 6 + i) * 4 + q * 26, y - 6 - q * 150, 3 + q * 14); ctx.fill(); }
+      },
+      liveParticles({ n: 16, vx: 1, vy: 4, col: '#e8e6e2', r: 1.1, p: 0.8, sway: 6, swayF: 0.3, a: 0.3 }),
+    ] }),
 };

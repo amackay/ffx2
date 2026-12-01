@@ -65,17 +65,26 @@ function installMoments(route) {
     ['hush_edric', s => s.scene === 'hush_edric' && s.dialogue && !s.dialogue.typing && (s.bg === 'farmhouse' || (lines.hush_edric || 0) >= 8)],
     ['camp4_card', s => s.scene === 'camp4' && !!document.querySelector('.card-layer.in')],
     ['camp4_choice', s => s.scene === 'camp4' && !!(s.choices && s.choices.some(o => o.route))],
+    ['morning_' + route + '_cg', s => s.inner === 'morning_' + route && document.body.classList.contains('cg-on') && s.dialogue && !s.dialogue.typing],
     ['night_' + route, s => s.inner === 'night_' + route && (lines[s.inner] || 0) >= 6 && s.dialogue && !s.dialogue.typing],
     ['hush_bell', s => s.scene === 'hush_bell' && s.dialogue && !s.dialogue.typing && (lines.hush_bell || 0) >= 3],
     ['mouth_road', s => s.mode === 'road' && s.area === 'mouth_road' && !s.road.busy && s.road.x > 900],
     ['eve_' + route, s => (s.inner === 'eve_' + route || (s.scene === 'camp5' && s.inner && s.inner !== 'camp5')) && (lines[s.inner] || 0) >= 6 && s.dialogue && !s.dialogue.typing],
+    ['eve_cg', s => s.inner && s.inner.startsWith('eve_') && document.body.classList.contains('cg-on') && s.dialogue && !s.dialogue.typing],
     ['mouth_gate', s => s.scene === 'mouth_gate' && s.dialogue && !s.dialogue.typing && (lines.mouth_gate || 0) >= 3],
     ['boss_ossian', s => s.mode === 'battle' && bat().enc === 'boss_ossian' && (bat().turn || 0) >= 4],
-    ['boss_firstringer_p2', s => s.mode === 'battle' && bat().enc === 'boss_firstringer' && (bat().turn || 0) >= 10],
+    ['ringer_on_stage', s => s.scene === 'last_bell' && s.dialogue && /speaks in his voice/.test(s.dialogue.text || '')],
+    ['boss_firstringer', s => s.mode === 'battle' && bat().enc === 'boss_firstringer' && (bat().turn || 0) >= 4],
     ['anchor_' + route, s => s.inner && s.inner.startsWith('anchor_') && (lines[s.inner] || 0) >= 4 && s.dialogue && !s.dialogue.typing],
-    ['epi_a', s => s.inner && s.inner.startsWith('epi_') && (lines[s.inner] || 0) >= 2 && s.dialogue && !s.dialogue.typing],
+    ['bell_open_cg', s => s.scene === 'last_bell' && document.body.classList.contains('cg-on') && s.dialogue && /one note, held/.test(s.dialogue.text || '')],
+    ['names_roll', s => s.inner === 'names_roll' && (lines.names_roll || 0) >= 3 && s.dialogue && !s.dialogue.typing],
+    ['company_dawn', s => s.dialogue && /Everyone is looking at you/.test(s.dialogue.text || '')],
+    ['epi_first_line', s => s.inner && s.inner.startsWith('epi_') && (lines[s.inner] || 0) >= 1 && s.dialogue && !s.dialogue.typing],
+    ['epi_a', s => s.inner && s.inner.startsWith('epi_') && (lines[s.inner] || 0) >= 4 && s.dialogue && !s.dialogue.typing],
     ['epi_b', s => s.inner && s.inner.startsWith('epi_') && (lines[s.inner] || 0) >= 10 && s.dialogue && !s.dialogue.typing],
+    ['ending_card', s => !!document.querySelector('.card-layer.hold.ready') && /ending/.test(document.querySelector('.card-layer').textContent)],
     ['credits', s => s.mode === 'credits' && creditsAt && performance.now() - creditsAt > 7000],
+    ['final_card', s => !!document.querySelector('.final-card')],
   ];
   const taken = new Set();
   Promise.all([import('/js/data/chars.js'), import('/js/data/carillon.js')]).then(([chars, car]) => { D.mods = { chars, car }; });
@@ -84,6 +93,7 @@ function installMoments(route) {
     const text = s.dialogue && s.dialogue.text;
     if (text && text !== lastText) { lastText = text; const k = s.inner || s.scene; lines[k] = (lines[k] || 0) + 1; }
     if (s.mode === 'credits' && !creditsAt) creditsAt = performance.now();
+    if (taken.has('final_card') && document.querySelector('.final-card') && T.S.advanceFn) T.S.advanceFn();
     if (s.mode === 'road' && D.retries) { D.retries = 0; T.S.retryHook = null; }
     // bell scenes (bosses) play at normal speed so they can be photographed; road foes stay fast
     // Road battles run in the battle module's fast mode; the tutorial and the bell bosses at normal speed
@@ -193,6 +203,17 @@ async function main() {
     if (res.status === 'ended' || res.status === 'fail') { if (res.status === 'fail') console.log('driver stopped: ' + res.msg); break; }
     if (Date.now() - t0 > 60 * 60000) { console.log('timeout'); break; }
   }
+  // keepsakes from the title after the credits: the grid, then one unlocked illustration in the viewer
+  try {
+    await page.waitForFunction(() => __t.state().mode === 'title', null, { timeout: 30000 });
+    await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: 'Keepsakes' }).click();
+    await page.locator('.keep-box').waitFor({ timeout: 5000 }); await page.waitForTimeout(700);
+    await shot('keepsakes_grid');
+    await page.locator('.cg-tile:not(.locked)').first().click(); await page.waitForTimeout(1000);
+    await shot('keepsakes_viewer');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300); await page.keyboard.press('Escape');
+  } catch (e) { console.log('keepsakes shots: ' + e.message.split('\n')[0]); }
   const missing = await page.evaluate(() => window.__drv.missing ? window.__drv.missing() : []).catch(() => []);
   if (missing.length) console.log('not captured: ' + missing.join(', '));
   const assisted = await page.evaluate(() => window.__drv.assisted || []).catch(() => []);
