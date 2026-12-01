@@ -123,9 +123,11 @@ export function latestSlot() {
   for (const s of SLOTS) { const d = readSlot(s); if (d && d.meta.time > t) { t = d.meta.time; best = s; } }
   return best;
 }
+// "12 min", "1 h 05 min"; empty under a minute (callers drop empty fields)
 export function fmtTime(ms) {
-  const m = Math.floor(ms / 60000), h = Math.floor(m / 60);
-  return `${h}:${String(m % 60).padStart(2, '0')}`;
+  const m = Math.floor((ms || 0) / 60000), h = Math.floor(m / 60);
+  if (m < 1) return '';
+  return h ? `${h} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`;
 }
 export function snapshot() { return JSON.stringify(G); }
 export function restore(snap) {

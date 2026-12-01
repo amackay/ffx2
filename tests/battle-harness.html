@@ -88,10 +88,13 @@ if (qs.get('selftest') === 'duet') (async () => {
     if (cur && cur.side === 'hero' && g) { if (['orrin', qs.get('route')].includes(cur.id)) break; await sleep(350); g.click(); }
   }
   await sleep(300);
-  const btn = [...document.querySelectorAll('.bt-cbtn')].find(x => x.textContent.includes('Resonance')); btn.click(); await sleep(400);
+  const btn = [...document.querySelectorAll('.bt-cbtn')].find(x => /Resonance|Duet/.test(x.textContent));
+  window.__duetSeen = (document.querySelector('.bt-hintbar')?.textContent || '') + (document.querySelector('.bt-banner')?.textContent || '');
+  btn.click(); await sleep(400);
   const names = [...document.querySelectorAll('.bt-clist .bt-cbtn')].map(x => x.textContent);
-  const partner = { hal: 'Hal', jas: 'Jas', ilyas: 'Ilyas', lucan: 'Lucan' }[qs.get('route')];
-  window.__selftest = names.some(t => t.includes('Duet') && t.includes('Orrin') && t.includes(partner)) ? 'PASS' : 'FAIL ' + names.join(' | ');
+  const partner = { hal: 'Hal', jas: 'Jas', ilyas: 'Ilyas', lucan: 'Lucan', none: 'company' }[qs.get('route')];
+  const announced = /Duet|All Together/.test((document.querySelector('.bt-hintbar')?.textContent || '') + (document.querySelector('.bt-banner')?.textContent || '') + (window.__duetSeen || ''));
+  window.__selftest = names.some(t => t.includes('Duet') && t.includes('Orrin') && t.includes(partner)) ? (announced ? 'PASS' : 'FAIL no Duet-ready banner/hint') : 'FAIL ' + names.join(' | ');
   console.log('[selftest duet]', window.__selftest);
 })();
 // ?selftest=swapdown : first knock a line man down, then swap him out for a reserve.

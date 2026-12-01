@@ -661,3 +661,26 @@ body[data-mode="menu"] .toasts { bottom: 8%; }
 .btn.cg-nav.prev { left: 14px; } .btn.cg-nav.next { right: 14px; }
 .cg-viewer canvas { touch-action: none; }
 .cg-caption { pointer-events: none; }
+
+/* settings: label above control on narrow screens, generous spacing, divider between whole groups only */
+.set-row { flex-wrap: wrap; row-gap: 8px; padding: 12px 4px; }
+.set-desc.row-desc { flex-basis: 100%; margin: -2px 0 0; font-style: italic; }
+body.portrait .set-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px 12px; padding: 14px 2px 16px; }
+body.portrait .set-row .set-k { grid-column: 1 / -1; width: auto; margin: 0; }
+body.portrait .set-row .seg { grid-column: 1 / -1; justify-self: start; flex-wrap: nowrap; max-width: 100%; }
+body.portrait .set-row .seg .btn.seg-b { padding: 4px 14px; }
+body.portrait .set-row input.range { grid-column: 1; width: 100%; min-width: 0; }
+body.portrait .set-row .set-v { grid-column: 2; }
+body.portrait .set-row .btn.toggle { grid-column: 1; justify-self: start; }
+body.portrait .set-row .row-desc { grid-column: 1 / -1; }
+
+/* route lock: locked options opaque and dim, note readable */
+.btn.choice.locked { opacity: 1 !important; background: #14162c !important; border-color: rgba(241,230,204,.14) !important; color: #8f889e; }
+.btn.choice.locked .ct { color: #8f889e; }
+.lock-note { font-size: max(15px, var(--fmin2, 15px)) !important; color: #b4abc2 !important; font-style: italic; }
+/* held card cue: at least ~13 CSS px */
+.card-cue { font-size: max(17px, var(--fmin2, 15px)) !important; letter-spacing: .12em; color: var(--parch-dim); }
+/* title ending pips: bigger, unmistakable lit state */
+.end-pips { gap: 12px; }
+.end-pips i { width: 14px; height: 14px; border: 1.5px solid rgba(216,168,91,.4); background: rgba(8,8,22,.4); }
+.end-pips i.on { width: 16px; height: 16px; margin: -1px; background: radial-gradient(circle at 40% 35%, #fff2c4, #e0a548 60%, #9a6424); border-color: #ffe7a8; box-shadow: 0 0 12px rgba(255,214,140,.9), 0 0 3px #fff4d8; }

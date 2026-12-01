@@ -145,8 +145,9 @@ export function drawStage(c, bg, w, h, t) {
   const portrait = view.portrait;
   const gy = A.GROUND_Y(h);
   // feet stand on the ground line, but never under the dialogue box
-  const feet = Math.min(gy + 6, measureBox(h) - 8);
-  const avail = feet - h * (portrait ? 0.2 : 0.1);
+  // portrait: the box is tall, so the ground line rises well clear of it (feet never touch the box)
+  const feet = view.portrait ? Math.min(gy, measureBox(h) - 34) : Math.min(gy + 6, measureBox(h) - 8);
+  const avail = feet - h * (portrait ? 0.12 : 0.1);
   // camps (outside the two-handers): the whole company sits in a ring, in a stable order, whoever speaks
   const ring = camp && intimate === 0;
   let others;

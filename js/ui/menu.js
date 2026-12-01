@@ -42,7 +42,7 @@ export function openMenu(startTab = 'party') {
       tabBtns[id] = b; nav.append(b);
     }
     nav.append(foot);
-    const refreshFoot = () => { foot.innerHTML = `<div class="mf-line"><span class="coin-dot"></span>${G.coin || 0} coin</div><div class="mf-line muted">${fmtTime(G.playMs)} played</div>`; };
+    const refreshFoot = () => { foot.innerHTML = `<div class="mf-line"><span class="coin-dot"></span>${G.coin || 0} coin</div>${fmtTime(G.playMs) ? `<div class="mf-line muted">${fmtTime(G.playMs)} played</div>` : ''}`; };
     function show(id) {
       tab = id;
       for (const k in tabBtns) tabBtns[k].classList.toggle('on', k === id);
@@ -349,7 +349,7 @@ function slotList(mode, onLoad, rerender) {
     const label = slot === 'auto' ? 'Autosave' : `Slot ${slot}`;
     const m = d && d.meta;
     row.innerHTML = `<div class="slot-k sc">${label}</div>` + (m
-      ? `<div class="slot-main"><div class="slot-place">${escapeHtml(m.areaName || m.area)}</div><div class="slot-sub">${CHAPTERS[m.chapter] || ''} · Lv ${m.lv || 1} · ${fmtTime(m.playMs || 0)}</div><div class="slot-date muted">${new Date(m.time).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div></div>`
+      ? `<div class="slot-main"><div class="slot-place">${escapeHtml(m.areaName || m.area)}</div><div class="slot-sub">${[CHAPTERS[m.chapter] || '', 'Lv ' + (m.lv || 1), fmtTime(m.playMs)].filter(Boolean).join(' · ')}</div><div class="slot-date muted">${new Date(m.time).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div></div>`
       : `<div class="slot-main muted">— empty —</div>`);
     const acts = el('div', 'slot-acts');
     if ((mode === 'save' || mode === 'both') && slot !== 'auto') acts.append(button('Save', 'mini primary', () => {
@@ -391,13 +391,12 @@ export function settingsPanel() {
     const k = el('div', 'set-k', label);
     row.append(k);
     const g = el('div', 'seg');
-    const d = descs ? el('small', 'set-desc', descs[settings[key]] || '') : null;
-    if (d) k.append(d);
+    const d = descs ? el('small', 'set-desc row-desc', descs[settings[key]] || '') : null;
     opts.forEach(([v, t]) => {
       const b = button(t, 'seg-b' + (settings[key] === v ? ' on' : ''), () => { settings[key] = v; saveSettings(); g.querySelectorAll('.seg-b').forEach(x => x.classList.remove('on')); b.classList.add('on'); if (d) d.textContent = descs[v] || ''; audio.sfx('cursor'); });
       g.append(b);
     });
-    row.append(g); return row;
+    row.append(g); if (d) row.append(d); return row;
   };
   const slider = (label, key) => {
     const row = el('div', 'set-row');

@@ -69,7 +69,7 @@ export function runTitle() {
     });
     if (latest) {
       const m = readSlot(latest).meta;
-      items.push(button(`Continue<small>${escapeHtml(m.areaName || m.area)} · ${CHAPTERS[m.chapter] || ''} · ${fmtTime(m.playMs || 0)}</small>`, 'tbtn primary', () => go({ load: latest })));
+      items.push(button(`Continue<small>${[escapeHtml(m.areaName || m.area), CHAPTERS[m.chapter] || '', fmtTime(m.playMs)].filter(Boolean).join(' · ')}</small>`, 'tbtn primary', () => go({ load: latest })));
       items.push(newGame);
       items.push(button('Load', 'tbtn', async () => { const s = await openSaveMenu('load'); if (s) go({ load: s }); }));
     } else items.push(newGame);

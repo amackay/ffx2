@@ -16,7 +16,7 @@ const SPEED = 290;          // logical px / s (walking); running is RUN x this
 const RUN = 1.8;
 const SPACING_MAX = 78;     // between party members
 // portrait phones: the whole line must fit on screen, so the spacing tightens with party size
-const spacingFor = n => view.portrait ? Math.min(SPACING_MAX, Math.max(52, (view.W * 0.6) / Math.max(1, n - 1))) : SPACING_MAX;
+const spacingFor = n => view.portrait ? Math.min(SPACING_MAX, Math.max(46, (view.W * 0.5) / Math.max(1, n - 1))) : SPACING_MAX;
 const NEAR = 78;            // interaction radius
 const PROMPT = { trace: 'Something by the road', heart: 'A quiet word', npc: 'Talk', echo: 'Fight the echo', chest: 'Open', camp: 'Rest', save: 'Ring the save-bell', shop: 'Browse', exit: 'Go' };
 
@@ -64,7 +64,7 @@ export function runRoad(areaId, startX) {
     syncFollowers();
     let camX = clamp(P.x - view.W * 0.42, 0, Math.max(0, len - view.W));
     let target = null;      // {x, obj}
-    let busy = false, ended = false, near = null, padDir = 0, edgeFired = false;
+    let busy = false, ended = false, near = null, padDir = 0, edgeFired = false, snapCam = false;
     S.mode = 'road'; S.bg = null;
 
     audio.music(area.music || null);
@@ -172,7 +172,7 @@ export function runRoad(areaId, startX) {
       catch (e) { if (!ended) { ended = true; cleanup(); reject(e); } return; }
       finally {
         busy = false;
-        if (!ended) { hud.classList.remove('dim'); S.mode = 'road'; refreshHud(); audio.music(area.music || null); audio.hush(area.hush ? 1 : 0); G.x = P.x; autosave(); }
+        if (!ended) { hud.classList.remove('dim'); S.mode = 'road'; document.body.dataset.mode = 'road'; snapCam = true; refreshHud(); audio.music(area.music || null); audio.hush(area.hush ? 1 : 0); G.x = P.x; autosave(); }
       }
     }
     async function sceneFrom(id) {
@@ -328,9 +328,10 @@ export function runRoad(areaId, startX) {
       const gy = A.GROUND_Y(h);
       const fs = clamp(h / 610, 0.82, 1.08);
       // portrait: the leader stays well ahead of centre so the line behind him fits on screen
-      const lead = view.portrait ? (P.facing > 0 ? 0.74 : 0.26) : 0.42 - P.facing * 0.06;
+      const lead = view.portrait ? (P.facing > 0 ? 0.8 : 0.2) : 0.42 - P.facing * 0.06;
       const want = clamp(P.x - w * lead, 0, Math.max(0, len - w));
-      if (!hoverPrompt) camX += (want - camX) * Math.min(1, dt * 4 * Math.min(TS, 5));
+      if (snapCam) { camX = want; snapCam = false; fol.forEach((f, i) => { f.x = trailAt((i + 1) * SPACING); }); }   // back from a scene: whole party in view at once
+      else if (!hoverPrompt) camX += (want - camX) * Math.min(1, dt * 4 * Math.min(TS, 5));
       // lets the main loop paint at half rate on phones while nothing on the road is moving
       S.roadIdle = !busy && !P.walking && !fol.some(f => f.walking) && Math.abs(want - camX) < 0.5;
       try { A.drawBackdrop(c, area.backdrop, camX, w, h, t); } catch (e) { c.fillStyle = '#141832'; c.fillRect(0, 0, w, h); }
