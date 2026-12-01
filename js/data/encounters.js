@@ -50,7 +50,7 @@ export const ENCOUNTERS = {
   mouth_3: { chapter: 5, enemies: ['verger', 'censer', 'cantor'], backdrop: 'mouth', music: 'battle', teach: 'mixed' },
   mouth_echo: { chapter: 5, enemies: ['wisp', 'censer'], backdrop: 'mouth', music: 'battle', echo: true },
   boss_ossian: { chapter: 5, enemies: ['ossian'], backdrop: 'lastbell', music: 'boss', boss: true, bonusChimes: 2,
-    intro: '"Forgetting is mercy, child. Let me show you mercy."',
+    intro: '"Forgetting is mercy, my son. Let me show you mercy."',
     outro: 'Ossian falls to his knees. Something grey rises out of him, and keeps rising.' },
   boss_firstringer: { chapter: 5, enemies: ['firstringer'], backdrop: 'lastbell', music: 'final', boss: true, final: true, bonusChimes: 0,
     intro: 'The First Ringer. It Unnames — cleanse the mark, or have Hal stand before him, before it tolls.',

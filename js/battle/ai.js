@@ -20,12 +20,12 @@ function act(b, u, skill, extra = {}) {
 }
 
 const OSSIAN_LINES = [
-  '"I remember every one of them, child, so that you need not."',
+  '"I remember every one of them, my son, so that you need not."',
   '"Aldo sang off-key. Tobiah was afraid of horses. I carry them all. Let me carry you."',
   '"I am not angry with you. I was never angry with any of them."',
-  '"Forgetting is a mercy. I have watched what remembering does to mothers."',
-  '"Put down the rope, child. I will hold your name. I always have."',
-  '"I chose Edric for his laugh. I can still hear it. That is my burden, not yours."',
+  '"Forgetting is a mercy. I have watched what remembering does to fathers."',
+  '"Put down the rope, my son. I will hold your name. I always have."',
+  '"After the Grey Summer, this country could not stand for grief. I will not let it fall again."',
 ]
 
 export function chooseEnemyAction(b, u) {

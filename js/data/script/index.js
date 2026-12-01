@@ -35,7 +35,7 @@ export const PLACEHOLDERS = {
     { bg: 'caldmere_square' }, { music: 'caldmere' },
     { card: ['Seven Bells North', 'Prologue — Caldmere'] },
     { nar: 'Every thirty years the Hush comes down the Bell Road, and every thirty years the Order sends a man north to meet it.' },
-    { say: 'tam', e: 'sad', t: 'They drew your name, lad. I\'m sorry. I\'d have drawn mine if they let me.' },
+    { say: 'tam', e: 'sad', t: 'They drew your name, Orrin. I\'m sorry. I\'d have drawn mine if they let me.' },
     { say: 'orrin', e: 'wry', t: 'You\'d have rigged it. That\'s what worries me. *Somebody* did.' },
     { say: 'hal', e: 'neutral', t: 'Haldane Brandt, Warden of the Order. I\'m to walk you north, Toll.' },
     { choice: [

@@ -17,7 +17,7 @@ come home. The Order teaches that he "becomes the note": a holy death.
 **The lie.** The Toll does not die. Ringing the Last Bell feeds the Hush one whole man: everyone who
 ever knew him forgets him — name, face, the shape he left. That is why no Toll's name is recorded
 ("the Nameless"), and why every family in Aurel has an empty chair nobody can explain. The first
-Precentor rang the Last Bell centuries ago, on purpose, to make a grieving country forget its war dead.
+Precentor rang the Last Bell centuries ago, on purpose, to make a grieving country forget the dead of the Grey Summer (a fever that took every third man in one season).
 The Hush is that forgetting, grown hungry; it returns each generation for more. The bells don't drive
 it back. They are its dinner bell.
 
@@ -31,7 +31,7 @@ apology. Nobody is punished for being gay; in Aurel nobody thinks it worth remar
 every route ends alive and hopeful.**
 
 ## Cast (all adult men)
-Player character — **Orrin Vael**, 26. Bell-founder's apprentice from Caldmere; hands scarred from
+Player character — **Orrin Vael**, 26. Journeyman bell-founder from Caldmere (apprenticed to Tam, finished years ago); hands scarred from
 casting. Chosen as Toll by lot (he suspects, rightly, the lot was fixed: he has no family to miss him).
 Dry, observant, kinder than he lets on, afraid of being nobody. Battle: **Tones** — bell-magic:
 support, and the only clean damage against Hollows; learns a **Peal** (big strike) at each bell.
@@ -51,8 +51,8 @@ Love interests / party:
    Precise, sarcastic, spectacles, ink on his cuffs, forgets to eat. Arc: needing to be right →
    letting himself be cared for. Romance: intellectual sparring, then startling softness.
    Battle: **mage** — flame/frost/storm, cracks **warded** foes.
-4. **Lucan Ashby**, 28 — First Voice of the Highchoir and its best archer; he trained all his life to
-   be the Toll and was passed over for a foundry boy. Proud, beautiful, lonely, carries secret orders
+4. **Lucan Ashby**, 27 — First Voice of the Highchoir and its best archer; he trained all his life to
+   be the Toll and was passed over for a journeyman founder. Proud, beautiful, lonely, carries secret orders
    to take the rope if Orrin falters. Arc: wanting to be chosen → choosing. Romance: rivals to lovers.
    Battle: **archer-chorister** — healing hymns, bow drops **airborne** foes.
 

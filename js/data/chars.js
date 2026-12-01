@@ -7,7 +7,7 @@ export const HERO_IDS = ['orrin', 'hal', 'jas', 'ilyas', 'lucan'];
 
 export const CHARS = {
   orrin: {
-    name: 'Orrin', role: 'The Toll — Tones & support', color: '#d08a4a',
+    name: 'Orrin', age: 26, role: 'The Toll — Tones & support · 26', color: '#d08a4a',
     blurb: 'Rings pure Tones: the only clean damage against Hollows. Buffs and heals the line. Learns a Peal at every bell.',
     base: { hp: 112, mp: 24, str: 9, mag: 11, def: 7, res: 8, spd: 11 },
     growth: { hp: 17, mp: 3, str: 1.3, mag: 1.9, def: 1.1, res: 1.3, spd: 0.45 },
@@ -15,7 +15,7 @@ export const CHARS = {
     resName: 'Carry the Note', resMove: 'res_orrin', resRule: 'Fills when his companions act, and when he sings for them.',
   },
   hal: {
-    name: 'Hal', role: 'Warden — vanguard', color: '#8ea3c0',
+    name: 'Hal', age: 34, role: 'Warden — vanguard · 34', color: '#8ea3c0',
     blurb: 'The wall. Sunder breaks armored foes; Stand Before takes blows meant for others.',
     base: { hp: 165, mp: 10, str: 12, mag: 4, def: 12, res: 6, spd: 8 },
     growth: { hp: 25, mp: 1.2, str: 1.9, mag: 0.4, def: 1.6, res: 0.9, spd: 0.35 },
@@ -23,7 +23,7 @@ export const CHARS = {
     resName: 'Anvil Fall', resMove: 'res_hal', resRule: 'Fills when he takes damage — faster while he stands before others.',
   },
   jas: {
-    name: 'Jas', role: 'Smuggler — knives', color: '#d0493b',
+    name: 'Jas', age: 27, role: 'Smuggler — knives · 27', color: '#d0493b',
     blurb: 'Fastest man on the road. His knives never miss swift foes. Steals, and Trips enemies back down the queue.',
     base: { hp: 104, mp: 14, str: 11, mag: 5, def: 7, res: 6, spd: 16 },
     growth: { hp: 15, mp: 1.6, str: 1.7, mag: 0.5, def: 1.0, res: 0.9, spd: 0.7 },
@@ -31,7 +31,7 @@ export const CHARS = {
     resName: 'Ledger Closed', resMove: 'res_jas', resRule: 'Fills every time he acts, dodges, or lifts something.',
   },
   ilyas: {
-    name: 'Ilyas', role: 'Archivist — elements', color: '#6a6fd0',
+    name: 'Ilyas', age: 30, role: 'Archivist — elements · 30', color: '#6a6fd0',
     blurb: 'Flame, frost and storm. Cracks warded foes; finds every weakness.',
     base: { hp: 92, mp: 34, str: 6, mag: 14, def: 5, res: 11, spd: 10 },
     growth: { hp: 13, mp: 3.6, str: 0.6, mag: 2.3, def: 0.8, res: 1.6, spd: 0.45 },
@@ -39,7 +39,7 @@ export const CHARS = {
     resName: 'Errata', resMove: 'res_ilyas', resRule: 'Fills when he hits a weakness.',
   },
   lucan: {
-    name: 'Lucan', role: 'First Voice — bow & hymns', color: '#e8d48a',
+    name: 'Lucan', age: 27, role: 'First Voice — bow & hymns · 27', color: '#e8d48a',
     blurb: 'Heals, revives and cleanses. His bow drops airborne foes and grounds them.',
     base: { hp: 112, mp: 28, str: 11, mag: 10, def: 8, res: 10, spd: 12 },
     growth: { hp: 16, mp: 2.8, str: 1.6, mag: 1.6, def: 1.1, res: 1.4, spd: 0.5 },

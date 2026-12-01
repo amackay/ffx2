@@ -1,5 +1,5 @@
 // Seven Bells North — battle engine. Pure logic: no DOM, importable from node.
-// CTB: every unit has a counter (ctr). The lowest counter acts; acting adds a delay that depends on the
+// Turn-queue engine: every unit has a counter (ctr). The lowest counter acts; acting adds a delay that depends on the
 // action's rank and the unit's speed. queue(n, hypotheticalAction) forecasts the order for the UI.
 import { SKILLS } from '../data/skills.js';
 import { ITEMS } from '../data/items.js';

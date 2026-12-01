@@ -17,11 +17,11 @@ export const CARILLON = {
     { name: 'The Rope Strand', desc: 'The ringer\'s rope binds the line together: songs that shelter and quicken.', nodes: [
       K('o_b1', 'Steady Note', 1, 'steady', 'Learn Steady Note: Ward on one ally.'),
       S('o_b2', 'Rope-Burned Palms', 1, { res: 3, mp: 4 }),
-      K('o_b3', 'Round', 2, 'chorus', 'Learn Round: Mending on the whole line.'),
+      K('o_b3', 'Round', 2, 'chorus', 'Learn Round: the whole line is Mending.'),
       S('o_b4', 'Change-Ringing', 2, { spd: 2 }),
-      K('o_b5', 'Dampen', 3, 'dampen', 'Learn Dampen: Dragging one foe.'),
+      K('o_b5', 'Dampen', 3, 'dampen', 'Learn Dampen: leave one foe Dragging.'),
       S('o_b6', 'Full Circle', 3, { res: 5, spd: 2 }) ] },
-    { name: 'The Apprentice\'s Strand', desc: 'Scarred hands from the casting-pit: the body that has to carry the note north.', nodes: [
+    { name: 'The Journeyman\'s Strand', desc: 'A journeyman\'s scarred hands from the casting-pit: the body that has to carry the note north.', nodes: [
       S('o_c1', 'Calloused', 1, { hp: 25 }),
       S('o_c2', 'Foundry Heat', 1, { def: 2, str: 2 }),
       S('o_c3', 'Old Tam\'s Lessons', 2, { hp: 35 }),
@@ -57,13 +57,13 @@ export const CARILLON = {
       S('j_a1', 'Light Fingers', 1, { spd: 2 }),
       K('j_a2', 'Bog-Rust', 1, 'rust_blade', 'Learn Bog-Rust: damage and Rust.'),
       S('j_a3', 'Quick Hands', 2, { str: 3, spd: 1 }),
-      K('j_a4', 'Hamstring', 2, 'hamstring', 'Learn Hamstring: damage and Dragging.'),
+      K('j_a4', 'Hamstring', 2, 'hamstring', 'Learn Hamstring: damage, and the foe is left Dragging.'),
       S('j_a5', 'Double Entry', 3, { crit: 10 }),
       S('j_a6', 'Balanced Books', 3, { str: 5, spd: 2 }) ] },
     { name: 'The Current Strand', desc: 'Never fight the river. Go where it goes, faster.', nodes: [
       K('j_b1', 'Fan of Knives', 1, 'fan', 'Learn Fan of Knives: sure hits on all foes.'),
       S('j_b2', 'Riverlegs', 1, { spd: 2 }),
-      K('j_b3', 'Light Feet', 2, 'shadowstep', 'Learn Light Feet: Quickened on himself.'),
+      K('j_b3', 'Light Feet', 2, 'shadowstep', 'Learn Light Feet: he is Quickened.'),
       S('j_b4', 'Undertow', 2, { str: 4 }),
       S('j_b5', 'Slipstream', 3, { spd: 3 }),
       S('j_b6', 'Floodwater', 3, { str: 6 }) ] },
@@ -101,7 +101,7 @@ export const CARILLON = {
   lucan: { strands: [
     { name: 'The Hymn Strand', desc: 'The First Voice of the Highchoir. He was born for this.', nodes: [
       S('l_a1', 'Clear Voice', 1, { mag: 3 }),
-      K('l_a2', 'Grace', 1, 'grace', 'Learn Grace: Mending and Ward on one ally.'),
+      K('l_a2', 'Grace', 1, 'grace', 'Learn Grace: one ally Mending and Warded.'),
       S('l_a3', 'Long Breath', 2, { mp: 8 }),
       S('l_a4', 'Antiphonal', 2, { mag: 3, res: 3 }),
       S('l_a5', 'Descant', 3, { mag: 5 }),

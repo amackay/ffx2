@@ -1,7 +1,7 @@
 // Seven Bells North — the score, composed as data.
 // Lines are built with the notation helpers in theory.js; parts name a voice from voices.js.
 // Beat = quarter note unless a track says otherwise (camp: eighths in 12/8; battle: eighths in 7/8).
-import { N, cat, rep, tr, vel, aug, par, rest, slice, motif, prog, padLine, bassLine, arpLine, hits, trProg, catProg, compLine } from './theory.js';
+import { N, cat, rep, tr, vel, aug, par, rest, slice, motif, prog, padLine, bassLine, arpLine, hits, trProg, catProg, compLine, ringing, BELLS } from './theory.js';
 
 const D4 = 62;
 const P = (v, line, vol, o = {}) => ({ v, line, vol, ...o });
@@ -31,7 +31,7 @@ function title() {
       P('bell', bells, 0.9, { rev: 0.55, dly: 0.2, lead: 1 }),
       P('flute', flute, 0.85, { rev: 0.45, dly: 0.12, lead: 1 }),
       P('pad', cat(padLine(pA, { lo: 50, hi: 64 }), padLine(pB, { lo: 55, hi: 71 })), 0.7, { rev: 0.5, o: { cut: 1100 } }),
-      P('harp', cat(rest(32), arpLine(pB, '0 2 3 4 5 4 3 2', 0.5, { lo: 50, v: 0.8 })), 0.6, { rev: 0.4, pan: -0.25 }),
+      P('harp', cat(rest(32), arpLine(pB, '0 2 1 3 2 4 3 1', 0.5, { lo: 50, v: 0.8 })), 0.6, { rev: 0.4, pan: -0.25 }),
       P('bass', cat(N('D2:16 D2:16', 0.6), bassLine(pB, 'R:4', { lo: 35, v: 0.8 })), 0.68, { rev: 0.1 }),
     ],
   };
@@ -56,7 +56,7 @@ function road_fens() {
       P('flute', cat(rest(64), high), 0.5, { rev: 0.5, pan: 0.3, o: { vib: 0.004 } }),
       P('bell', cat(rest(32), bellsB, rest(32)), 0.75, { rev: 0.55, dly: 0.2, lead: 1 }),
       P('harp', cat(rest(64), tune), 0.9, { rev: 0.35, pan: -0.15, o: { decay: 1.6 } }),
-      P('harp', arpLine(p3, '0 - 2 - 3 - 2 -', 0.5, { lo: 52, v: 0.7 }), 0.45, { rev: 0.35, pan: -0.35 }),
+      P('harp', arpLine(p3, '0 - 3 - 1 - 2 -', 0.5, { lo: 52, v: 0.7 }), 0.45, { rev: 0.35, pan: -0.35 }),
       P('pad', padLine(p3, { lo: 55, hi: 69 }), 0.55, { rev: 0.5, o: { cut: 900, att: 1.2 } }),
       P('bass', bassLine(p3, 'R:1.5 R:.5 5:2', { lo: 36, v: 0.75 }), 0.75, { rev: 0.05, o: { pluck: 1.2 } }),
       P('drum', rep(hits('X.......o.......', 0.25), 24), 0.5, { rev: 0.2 }),
@@ -80,7 +80,7 @@ function camp() {
     parts: [
       P('voice', cat(tr(hum, -12), rest(96)), 1.0, { rev: 0.5, lead: 1, o: { cut: 800 } }),
       P('flute', cat(rest(96), fl), 0.75, { rev: 0.5, dly: 0.15, lead: 1 }),
-      P('harp', arpLine(p, '0 2 3 4 3 2 1 2 3 5 3 2', 1, { lo: 48, v: 0.85 }), 0.65, { rev: 0.35, pan: -0.2, o: { guitar: 1, decay: 1.4 } }),
+      P('harp', arpLine(p, '0 3 2 4 1 3 0 3 2 4 1 3', 1, { lo: 48, v: 0.85 }), 0.65, { rev: 0.35, pan: -0.2, o: { guitar: 1, decay: 1.4 } }),
       P('bass', bassLine(p, 'R:6 5:6', { lo: 36, v: 0.7 }), 0.7, { rev: 0.1, o: { pluck: 2 } }),
       P('pad', padLine(p, { lo: 57, hi: 72 }), 0.35, { rev: 0.6, o: { wave: 'triangle', cut: 1200 } }),
     ],
@@ -126,7 +126,7 @@ function battle() {
       P('brass', cat(stabs(pA), stabs(pB), rest(56), stabs(pA), rest(112), ramp), 0.55, { rev: 0.3, pan: -0.2 }),
       P('pad', padLine(all, { lo: 50, hi: 64 }), 0.35, { rev: 0.4, o: { cut: 900, att: 0.3 } }),
       P('bass', cat(bassLine(catProg(pA, pB, pC, pA), 'R:1 R:1 8:1 R:1 R:1 5:1 8:1', { lo: 38 }), bassLine(pD, 'R:4 5:3', { lo: 38 }), bassLine(pT, 'R:1', { lo: 38 })), 0.85, { rev: 0.05, o: { pluck: 0.5, cut: 900 } }),
-      P('harp', cat(rest(112), arpLine(pC, '0 2 3 4 3 2 1', 1, { lo: 62, v: 0.7 }), rest(56), arpLine(pD, '0 2 3 4 5 4 3', 1, { lo: 57, v: 0.75 }), rest(28)), 0.45, { rev: 0.35, pan: -0.3, o: { decay: 0.9 } }),
+      P('harp', cat(rest(112), arpLine(pC, '0 2 1 3 2 4 1', 1, { lo: 62, v: 0.7 }), rest(56), arpLine(pD, '0 3 1 4 2 3 1', 1, { lo: 57, v: 0.75 }), rest(28)), 0.45, { rev: 0.35, pan: -0.3, o: { decay: 0.9 } }),
       P('kick', dr('kick'), 0.75, { rev: 0.05 }),
       P('snare', dr('snare'), 0.55, { rev: 0.15 }),
       P('hat', dr('hat'), 0.3, { rev: 0.05, pan: 0.2 }),
@@ -152,7 +152,7 @@ function caldmere() {
     parts: [
       P('flute', cat(a, a2, bAns, a2), 0.85, { rev: 0.35, dly: 0.1, lead: 1, o: { vib: 0.005 } }),
       P('bell', bells, 0.8, { rev: 0.5, dly: 0.2, lead: 1, o: { decay: 3 } }),
-      P('harp', arpLine(p, '0 2 3 4 3 2', 0.5, { lo: 50, v: 0.75 }), 0.55, { rev: 0.3, pan: -0.25 }),
+      P('harp', arpLine(p, '0 2 1 3 2 1', 0.5, { lo: 50, v: 0.75 }), 0.55, { rev: 0.3, pan: -0.25 }),
       P('bass', bassLine(p, 'R:2 5:1', { lo: 36, v: 0.8 }), 0.75, { rev: 0.05, o: { pluck: 1.2 } }),
       P('pad', padLine(p, { lo: 55, hi: 69 }), 0.35, { rev: 0.5, o: { wave: 'triangle', cut: 1500 } }),
       P('shaker', rep(hits('o.x.x.', 0.5), 32), 0.3, { rev: 0.1, pan: 0.3 }),
@@ -269,7 +269,7 @@ function love() {
     parts: [
       P('flute', cat(tune, rest(32)), 0.9, { rev: 0.45, dly: 0.15, lead: 1, o: { vib: 0.007 } }),
       P('voice', cat(rest(64), hum), 1.0, { rev: 0.55, lead: 1 }),
-      P('harp', arpLine(p, '0 2 4 3 5 4 3 2', 0.5, { lo: 48, v: 0.75 }), 0.55, { rev: 0.4, pan: -0.2 }),
+      P('harp', arpLine(p, '0 2 1 3 2 4 1 3', 0.5, { lo: 48, v: 0.75 }), 0.55, { rev: 0.4, pan: -0.2 }),
       P('pad', padLine(p, { lo: 53, hi: 69 }), 0.4, { rev: 0.6, o: { wave: 'triangle', cut: 1400, att: 1.5 } }),
       P('bass', bassLine(p, 'R:2 5:2', { lo: 36, v: 0.7 }), 0.7, { rev: 0.1 }),
       P('bell', cat(rest(64), N('F5:16@0.35 A5:16@0.3'), ), 0.6, { rev: 0.7, dly: 0.3 }),
@@ -311,7 +311,7 @@ function boss() {
       P('bell', cat(rest(64), mc, mc2, N('Ab2:16@0.6 Ab2:16@0.55 Ab2:16@0.6 F2:16@0.6'), whirl), 0.85, { rev: 0.4, dly: 0.1, lead: 1, o: { decay: 2.4, bright: 1.1 } }),
       P('pad', padLine(p, { lo: 48, hi: 63 }), 0.45, { rev: 0.4, o: { cut: 900, att: 0.2 } }),
       P('bass', cat(bassLine(drive, 'R:.5 R:.5 8:.5 R:.5 5:.5 R:.5 8:.5 5:.5', { lo: 36 }), bassLine(pD, 'R:3 5:1', { lo: 36 }), bassLine(pT, 'R:.5', { lo: 36 })), 0.7, { o: { pluck: 0.4, cut: 900, wave: 'sawtooth', edge: 0.25 } }),
-      P('harp', cat(rest(128), arpLine(pD, '0 2 3 4 5 4 3 2', 0.5, { lo: 55, v: 0.7 }), rest(16)), 0.4, { rev: 0.4, pan: -0.3, o: { decay: 1 } }),
+      P('harp', cat(rest(128), arpLine(pD, '0 3 1 4 2 3 1 2', 0.5, { lo: 55, v: 0.7 }), rest(16)), 0.4, { rev: 0.4, pan: -0.3, o: { decay: 1 } }),
       P('kick', kick, 0.75, { rev: 0.05 }),
       P('snare', snare, 0.55, { rev: 0.15 }),
       P('hat', cat(q('x.x.x.x.x.x.x.x.', 32), q('x...x...x...x...', 16), q('xxxxxxxxxxxxxxxx', 4)), 0.3, { pan: 0.25 }),
@@ -323,12 +323,12 @@ function boss() {
 // ============================================================== FINAL — D minor -> D major, 4/4, 132 bpm, 48 bars
 // Phase one (24 bars, D minor): the motif at full power in brass, bells and octaves over a driving
 // bass; a heroic counter-tune; the motif again higher. Phase two (24 bars, D major): transcendence —
-// the motif in its true major form with choir and cascading harp, a new soaring line, the motif once
+// the motif in its true major form over D – G/D, with choir and the harp ringing changes on the seven bells, a new soaring line, the motif once
 // more in octaves. It still ends on G, unresolved; only the ending lets it come home.
 function final() {
   const p1a = prog('Dm:8 Bb:8 C:4 Gm:4 A7:8');
   const p1b = prog('Dm:4 C:4 Bb:4 A:4 Gm:4 Bb:4 A:8');
-  const p2a = prog('D:8 Bm:8 A:4 Em:4 G:8');
+  const p2a = prog('D:8 G/D:8 A:4 Em:4 G:8');
   const p2b = prog('Bm:4 G:4 D:4 A:4 Bm:4 G:4 Em7:4 A:4');
   const p1 = catProg(p1a, p1b, p1a), p2 = catProg(p2a, p2b, p2a);
   const p = catProg(p1, p2);
@@ -345,7 +345,7 @@ function final() {
       P('flute', cat(rest(32), tr(cA, 12), rest(32), rest(32), soar, rest(32)), 0.55, { rev: 0.4, lead: 1 }),
       P('voice', cat(rest(96), padLine(p2, { lo: 57, hi: 74 })), 0.8, { rev: 0.6 }),
       P('pad', padLine(p, { lo: 48, hi: 64 }), 0.45, { rev: 0.45, o: { cut: 1100, att: 0.4 } }),
-      P('harp', cat(rest(96), arpLine(p2, '0 2 3 4 5 6 7 6 5 4 3 2 4 3 2 1', 0.25, { lo: 50, v: 0.65 })), 0.45, { rev: 0.4, pan: -0.3, o: { decay: 1 } }),
+      P('harp', cat(rest(96), ringing(BELLS, 96, 0.5, { v: 0.6 })), 0.4, { rev: 0.45, pan: -0.3, o: { decay: 0.9, bright: 4 } }),
       P('bass', cat(bassLine(p1, 'R:.5 R:.5 8:.5 R:.5 R:.5 5:.5 8:.5 R:.5', { lo: 36 }), bassLine(p2, 'R:1.5 5:.5 8:2', { lo: 36 })), 0.8, { o: { pluck: 0.5, cut: 900 } }),
       P('kick', cat(half('X.......X.x.....'), half('X.........x.....')), 0.7),
       P('snare', cat(half('....X.......X...'), half('........X.......')), 0.5, { rev: 0.25 }),
@@ -357,13 +357,13 @@ function final() {
 
 // ============================================================== FINAL2 — D major, 4/4, 132 bpm, 34 bars
 // Phase two on its own: transcendence. The motif in its true major form in octaves (bells + brass)
-// over choir and cascading harp; the soaring line sung by the choir, then by the flute with a brass
+// over choir, D – G/D (not I–vi), the harp ringing plain-hunt changes on the motif; the soaring line sung by the choir, then by the flute with a brass
 // counter-line; then the motif once more — and this time it does not stop on G: G -> F# -> E -> D.
 // The loop returns to D, so the resolution holds every time round.
 function final2() {
-  const pa = prog('D:8 Bm:8 A:4 Em:4 G:8');
+  const pa = prog('D:8 G/D:8 A:4 Em:4 G:8');
   const pb = prog('Bm:4 G:4 D:4 A:4 Bm:4 G:4 Em7:4 A:4');
-  const pr = prog('D:8 Bm:8 A:4 Em:4 G:4 D/F#:4 A:2 D:6');
+  const pr = prog('D:8 G/D:8 A:4 Em:4 G:4 D/F#:4 A:2 D:6');
   const p = catProg(pa, pb, pb, pr);
   const mM = motif(D4, 'major', [4, 4, 4, 4, 4, 4, 8], { dbl: -12 });
   const res = cat(motif(D4, 'major', [4, 4, 4, 4, 4, 4, 4], { dbl: -12 }), N('F#5+F#4:4 E5+E4:2 D5+D4:6'));
@@ -379,7 +379,7 @@ function final2() {
       P('flute', cat(rest(64), soar, rest(40)), 0.85, { rev: 0.45, dly: 0.12, lead: 1 }),
       P('voice', padLine(p, { lo: 57, hi: 74, v: 0.7 }), 0.6, { rev: 0.6 }),
       P('pad', padLine(p, { lo: 48, hi: 64 }), 0.4, { rev: 0.45, o: { cut: 1200, att: 0.6 } }),
-      P('harp', arpLine(p, '0 2 3 4 5 6 7 6 5 4 3 2 4 3 2 1', 0.25, { lo: 50, v: 0.6 }), 0.42, { rev: 0.4, pan: -0.3, o: { decay: 1 } }),
+      P('harp', ringing(BELLS, 136, 0.5, { v: 0.6 }), 0.4, { rev: 0.45, pan: -0.3, o: { decay: 0.9, bright: 4 } }),
       P('bass', bassLine(p, 'R:1.5 5:.5 8:2', { lo: 36 }), 0.75, { o: { pluck: 0.8, cut: 800 } }),
       P('kick', cat(q('X.........x.....', 16), q('X.......X.x.....', 18)), 0.6),
       P('snare', cat(q('........X.......', 16), q('....X.......X...', 18)), 0.45, { rev: 0.3 }),
@@ -427,7 +427,7 @@ function victory() {
     parts: [
       P('flute', cat(tune, t2), 0.8, { rev: 0.4, dly: 0.12, lead: 1 }),
       P('bell', cat(rest(32), motif(D4, 'major', [2, 2, 4, 4, 4, 4, 4]), rest(8), rest(16)), 0.75, { rev: 0.5, dly: 0.2, lead: 1, o: { decay: 3 } }),
-      P('harp', arpLine(p, '0 2 3 4 3 2 3 4', 0.5, { lo: 50, v: 0.75 }), 0.5, { rev: 0.35, pan: -0.25 }),
+      P('harp', arpLine(p, '0 3 1 4 2 3 1 4', 0.5, { lo: 50, v: 0.75 }), 0.5, { rev: 0.35, pan: -0.25 }),
       P('pad', padLine(p, { lo: 55, hi: 69 }), 0.35, { rev: 0.5, o: { wave: 'triangle', cut: 1500 } }),
       P('bass', bassLine(p, 'R:2 5:2', { lo: 36, v: 0.75 }), 0.7, { o: { pluck: 1.5 } }),
       P('shaker', rep(hits('x.o.x.o.', 0.5), 20), 0.25, { pan: 0.3 }),
@@ -449,7 +449,7 @@ function sorrow() {
     bpm: 60, delay: 1,
     parts: [
       P('flute', tune, 0.85, { rev: 0.5, dly: 0.15, lead: 1, o: { vib: 0.007 } }),
-      P('harp', arpLine(p, '0 2 3 4 3 2 3 2', 0.5, { lo: 47, v: 0.7 }), 0.5, { rev: 0.45, pan: -0.25 }),
+      P('harp', arpLine(p, '0 2 1 3 0 2 1 3', 0.5, { lo: 47, v: 0.7 }), 0.5, { rev: 0.45, pan: -0.25 }),
       P('pad', padLine(p, { lo: 52, hi: 67 }), 0.45, { rev: 0.6, o: { cut: 1000, att: 1.5 } }),
       P('voice', cat(rest(32), padLine(prog('G:4 D/F#:4 Em:4 Bm/D:4 C:4 Em7:4 F#sus4:4 F#:4'), { lo: 50, hi: 62, v: 0.6 })), 0.6, { rev: 0.6 }),
       P('bass', bassLine(p, 'R:4', { lo: 35, v: 0.7 }), 0.7, { rev: 0.1 }),
@@ -475,7 +475,7 @@ function ending() {
       P('bell', cat(motif(D4, 'major', [2, 2, 2, 2, 2, 2, 4]), rest(64), bellsBraid), 0.85, { rev: 0.6, dly: 0.2, lead: 1, o: { decay: 5 } }),
       P('flute', cat(rest(16), loveD, braidTune), 0.85, { rev: 0.5, dly: 0.12, lead: 1, o: { vib: 0.007 } }),
       P('voice', cat(rest(80), N('A3:4 B3:4 B3:4 C#4:4 D4:8', 0.8)), 0.8, { rev: 0.6 }),
-      P('harp', cat(rest(16), arpLine(catProg(lp, braidP), '0 2 4 3 5 4 3 2', 0.5, { lo: 48, v: 0.7 })), 0.5, { rev: 0.4, pan: -0.2 }),
+      P('harp', cat(rest(16), arpLine(catProg(lp, braidP), '0 2 1 3 2 4 1 3', 0.5, { lo: 48, v: 0.7 })), 0.5, { rev: 0.4, pan: -0.2 }),
       P('pad', padLine(p, { lo: 50, hi: 67 }), 0.45, { rev: 0.6, o: { wave: 'triangle', cut: 1300, att: 1.5 } }),
       P('bass', cat(N('D2:16', 0.6), bassLine(catProg(lp, braidP), 'R:2 5:2', { lo: 36, v: 0.7 })), 0.7, { rev: 0.1 }),
     ],
@@ -527,7 +527,7 @@ function theme_jas() {
       P('harp', cat(a, rest(48), a, rest(48)), 0.9, { rev: 0.3, dly: 0.12, lead: 1, o: { guitar: 1, decay: 0.7 } }),
       P('flute', cat(rest(48), b, vel(a, 0.6), b), 0.75, { rev: 0.4, lead: 1, o: { vib: 0.006 } }),
       P('voice', cat(rest(144), tr(b, -12)), 0.55, { rev: 0.5 }),
-      P('harp', cat(compLine(pA, '- x x - x -', 1, { lo: 57, hi: 70, len: 0.3, v: 0.55 }), arpLine(pB, '0 2 3 4 3 2', 1, { lo: 53, v: 0.6 }), compLine(pA, '- x x - x -', 1, { lo: 57, hi: 70, len: 0.3, v: 0.55 }), arpLine(pB, '0 2 3 4 3 2', 1, { lo: 53, v: 0.6 })), 0.45, { rev: 0.3, pan: -0.3, o: { decay: 0.8 } }),
+      P('harp', cat(compLine(pA, '- x x - x -', 1, { lo: 57, hi: 70, len: 0.3, v: 0.55 }), arpLine(pB, '0 2 1 3 1 2', 1, { lo: 53, v: 0.6 }), compLine(pA, '- x x - x -', 1, { lo: 57, hi: 70, len: 0.3, v: 0.55 }), arpLine(pB, '0 2 1 3 1 2', 1, { lo: 53, v: 0.6 })), 0.45, { rev: 0.3, pan: -0.3, o: { decay: 0.8 } }),
       P('bass', cat(bassLine(pA, 'R:2 R:1 5:3', { lo: 36 }), bassLine(pB, 'R:3 5:3', { lo: 36 }), bassLine(pA, 'R:2 R:1 5:3', { lo: 36 }), bassLine(pB, 'R:3 5:3', { lo: 36 })), 0.75, { o: { pluck: 0.9 } }),
       P('pad', cat(rest(48), padLine(pB, { lo: 55, hi: 69 }), rest(48), padLine(pB, { lo: 55, hi: 69 })), 0.35, { rev: 0.5, o: { wave: 'triangle', cut: 1300 } }),
       P('shaker', cat(rep(hits('x.ox.o', 1), 8), rest(48), rep(hits('x.ox.o', 1), 8), rest(48)), 0.3, { pan: 0.3 }),
@@ -564,7 +564,7 @@ function theme_ilyas() {
       P('flute', cat(rest(64), soft), 0.85, { rev: 0.45, dly: 0.12, lead: 1, o: { vib: 0.006 } }),
       P('bell', cat(rest(32), entries, rest(32)), 0.6, { rev: 0.5, o: { decay: 2 } }),
       P('pad', cat(rest(32), padLine(pInv2, { lo: 53, hi: 67, v: 0.6 }), padLine(pS, { lo: 53, hi: 69 })), 0.3, { rev: 0.5, o: { wave: 'triangle', cut: 1200, att: 1.2 } }),
-      P('harp', cat(rest(64), arpLine(pS, '0 2 4 3 5 4 3 2', 0.5, { lo: 48, v: 0.65 })), 0.5, { rev: 0.4, pan: -0.2 }),
+      P('harp', cat(rest(64), arpLine(pS, '0 2 1 3 2 4 1 3', 0.5, { lo: 48, v: 0.65 })), 0.5, { rev: 0.4, pan: -0.2 }),
       P('bass', cat(rest(64), bassLine(pS, 'R:2 5:2', { lo: 36, v: 0.7 })), 0.6, { rev: 0.1 }),
       P('pad', cat(padLine(pInv, { lo: 50, hi: 62, v: 0.4 }), rest(64)), 0.15, { rev: 0.4, o: { wave: 'triangle', cut: 800 } }),
     ],
@@ -589,7 +589,7 @@ function theme_lucan() {
       P('bell', cat(rest(64), motif(53, 'major', [2, 2, 2, 2, 2, 2, 4], { oct: 1, v: 0.7 })), 0.75, { rev: 0.6, dly: 0.2, lead: 1, o: { decay: 3.5 } }),
       P('brass', cat(padLine(pP, { lo: 41, hi: 57, v: 0.8 }), rest(48)), 0.45, { rev: 0.5, o: { att: 0.6, rel: 1, open: 3 } }),
       P('pad', padLine(p, { lo: 45, hi: 62 }), 0.55, { rev: 0.6, o: { cut: 900, att: 1.5, rel: 2 } }),
-      P('harp', cat(rest(32), arpLine(pT, '0 2 4 3 5 4 3 2', 0.5, { lo: 48, v: 0.6 }), rest(16)), 0.45, { rev: 0.4, pan: -0.25 }),
+      P('harp', cat(rest(32), arpLine(pT, '0 2 1 3 2 4 1 3', 0.5, { lo: 48, v: 0.6 }), rest(16)), 0.45, { rev: 0.4, pan: -0.25 }),
       P('wind', N('C6:16 G5:16 r:32 F5:16', 0.5), 0.3, { rev: 0.4, pan: 0.3 }),
       P('bass', bassLine(p, 'R:4', { lo: 33, v: 0.7 }), 0.65, { rev: 0.15 }),
     ],
@@ -611,7 +611,7 @@ function morning() {
     parts: [
       P('bell', bell, 0.75, { rev: 0.7, dly: 0.25, lead: 1, o: { decay: 5, bright: 0.7 } }),
       P('flute', fl, 0.7, { rev: 0.6, dly: 0.15, lead: 1, o: { vib: 0.005, breath: 1.5, att: 0.15, rel: 0.6 } }),
-      P('harp', arpLine(p, '0 - 2 - 4 - - -', 1, { lo: 48, v: 0.5 }), 0.45, { rev: 0.55, pan: -0.25, o: { decay: 2.4 } }),
+      P('harp', arpLine(p, '0 - 4 - 2 - - -', 1, { lo: 48, v: 0.5 }), 0.45, { rev: 0.55, pan: -0.25, o: { decay: 2.4 } }),
       P('pad', padLine(p, { lo: 53, hi: 69, v: 0.7 }), 0.3, { rev: 0.7, o: { wave: 'triangle', cut: 900, att: 3, rel: 3 } }),
       P('bass', bassLine(p, 'R:8', { lo: 36, v: 0.5 }), 0.5, { rev: 0.2 }),
       P('wind', N('C5:28@0.3 G4:28@0.25'), 0.2, { rev: 0.4, pan: 0.3, o: { q: 3 } }),

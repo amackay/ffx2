@@ -223,3 +223,22 @@ export function compLine(p, pattern, step, o = {}) {
   }
   return { ev, len: p.len };
 }
+
+// Change-ringing: "plain hunt" on the bells (as a tower rings them). Starting from `rounds` (the motif
+// order), each row is rung in full; between rows, adjacent pairs swap — alternately (1-2, 3-4, 5-6)
+// and (2-3, 4-5, 6-7) — so every bell "hunts" up and down the row. Fills `len` beats at `step`.
+export function ringing(rounds, len, step, o = {}) {
+  let row = rounds.slice(); const ev = []; let t = 0, k = 0, swap = 0;
+  while (t < len - 1e-6) {
+    const n = row[k];
+    ev.push({ t, n: [n + (o.tr || 0)], d: step * (o.hold ?? 1), v: (o.v ?? 1) * (k === 0 ? 1.15 : 0.85 + 0.1 * ((k + 1) % 2)) });
+    t += step; k++;
+    if (k === row.length) {
+      k = 0; const r = row.slice();
+      for (let i = swap; i + 1 < r.length; i += 2) [r[i], r[i + 1]] = [r[i + 1], r[i]];
+      row = r; swap = 1 - swap;
+      if (o.gap) t += o.gap; // optional pause between rows ("handstroke gap")
+    }
+  }
+  return { ev: ev.filter((e) => e.t < len - 1e-6), len };
+}

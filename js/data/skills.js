@@ -15,14 +15,14 @@ export const SKILLS = {
   // ---- Orrin: Tones ----
   tone_strike: { name: 'Tone', desc: 'Strike a pure note that rings through a foe. Tone damage.', mp: 3, rank: 3, target: 'foe', kind: 'mag', power: 1.15, elem: 'tone', hint: 'Bites Hollows', fx: 'tone', sfx: 'tone' },
   mend: { name: 'Mending Hum', desc: 'A low hum that knits wounds. Small heal.', mp: 4, rank: 3, target: 'ally', kind: 'heal', power: 0.9, fx: 'heal', sfx: 'heal' },
-  quicken: { name: 'Quicken', desc: 'A bright, fast peal: Quickened on one ally (acts sooner).', mp: 5, rank: 2, target: 'ally', kind: 'buff', status: [{ id: 'haste', turns: 4 }], fx: 'sparkle', sfx: 'buff' },
+  quicken: { name: 'Quicken', desc: 'A bright, fast peal: one ally is Quickened (acts sooner).', mp: 5, rank: 2, target: 'ally', kind: 'buff', status: [{ id: 'haste', turns: 4 }], fx: 'sparkle', sfx: 'buff' },
   steady: { name: 'Steady Note', desc: 'A held note that shelters: Ward on one ally (takes 40% less).', mp: 4, rank: 2, target: 'ally', kind: 'buff', status: [{ id: 'ward', turns: 4 }], fx: 'sparkle', sfx: 'buff' },
   toll_wave: { name: 'Tolling Wave', desc: 'A rolling toll over every foe. Tone damage to all.', mp: 8, rank: 4, target: 'foes', kind: 'mag', power: 0.8, elem: 'tone', hint: 'Bites Hollows', fx: 'tone', sfx: 'tone' },
-  chorus: { name: 'Round', desc: 'Sing a round: Mending on the whole line.', mp: 9, rank: 3, target: 'allies', kind: 'buff', status: [{ id: 'regen', turns: 4 }], fx: 'heal', sfx: 'buff' },
-  dampen: { name: 'Dampen', desc: 'A dead, flat note: Dragging one foe.', mp: 5, rank: 2, target: 'foe', kind: 'util', status: [{ id: 'slow', turns: 3 }], sure: true, fx: 'hush', sfx: 'debuff', hint: 'Slows a foe' },
+  chorus: { name: 'Round', desc: 'Sing a round: the whole line is Mending.', mp: 9, rank: 3, target: 'allies', kind: 'buff', status: [{ id: 'regen', turns: 4 }], fx: 'heal', sfx: 'buff' },
+  dampen: { name: 'Dampen', desc: 'A dead, flat note: one foe is left Dragging (its turns come slowly).', mp: 5, rank: 2, target: 'foe', kind: 'util', status: [{ id: 'slow', turns: 3 }], sure: true, fx: 'hush', sfx: 'debuff', hint: 'Slows a foe' },
   peal_ember: { name: 'Ember Peal', desc: 'The Second Bell\'s note: a great ringing of fire on one foe.', mp: 10, rank: 4, target: 'foe', kind: 'mag', power: 2.3, elem: 'flame', fx: 'peal', sfx: 'peal' },
   peal_rime: { name: 'Rime Peal', desc: 'The Third Bell\'s note: frost rings out over every foe.', mp: 12, rank: 4, target: 'foes', kind: 'mag', power: 1.35, elem: 'frost', fx: 'peal', sfx: 'peal' },
-  peal_gale: { name: 'Gale Peal', desc: 'The Fourth Bell\'s note: storm over every foe, and Dragging.', mp: 14, rank: 4, target: 'foes', kind: 'mag', power: 1.35, elem: 'storm', status: [{ id: 'slow', turns: 2, chance: 0.6 }], fx: 'peal', sfx: 'peal' },
+  peal_gale: { name: 'Gale Peal', desc: 'The Fourth Bell\'s note: storm over every foe, leaving them Dragging.', mp: 14, rank: 4, target: 'foes', kind: 'mag', power: 1.35, elem: 'storm', status: [{ id: 'slow', turns: 2, chance: 0.6 }], fx: 'peal', sfx: 'peal' },
   peal_true: { name: 'True Peal', desc: 'The Fifth Bell\'s note: a perfectly true tone. Massive Tone damage to one foe.', mp: 14, rank: 4, target: 'foe', kind: 'mag', power: 3.0, elem: 'tone', hint: 'Bites Hollows', fx: 'peal', sfx: 'peal' },
   peal_open: { name: 'The Open Peal', desc: 'Free, once, when the Ringer cracks: ring the Last Bell open. Hold the note. Everything forgotten comes home.', mp: 0, rank: 2, target: 'foes', kind: 'mag', power: 9, elem: 'tone', finale: true, fx: 'peal', sfx: 'bigbell' },
 
@@ -39,8 +39,8 @@ export const SKILLS = {
   trip: { name: 'Trip', desc: 'A quick cut at the ankle: light damage and pushes the foe\'s turn back.', mp: 3, rank: 2, target: 'foe', kind: 'phys', power: 0.6, sure: true, delay: 40, fx: 'slash', sfx: 'slash', hint: 'Delays a foe' },
   fan: { name: 'Fan of Knives', desc: 'Knives for everyone. Never misses.', mp: 5, rank: 3, target: 'foes', kind: 'phys', power: 0.7, sure: true, fx: 'slash', sfx: 'slash', hint: 'Never misses swift foes' },
   rust_blade: { name: 'Bog-Rust', desc: 'A blade dipped in fen-water: damage and Rust (harm over time).', mp: 4, rank: 3, target: 'foe', kind: 'phys', power: 0.8, sure: true, status: [{ id: 'rust', turns: 4 }], fx: 'slash', sfx: 'slash' },
-  shadowstep: { name: 'Light Feet', desc: 'Quickened on himself, and a guard against the next blow.', mp: 3, rank: 1, target: 'self', kind: 'buff', status: [{ id: 'haste', turns: 3, self: true }], fx: 'sparkle', sfx: 'buff' },
-  hamstring: { name: 'Hamstring', desc: 'Damage and Dragging. Never misses.', mp: 5, rank: 3, target: 'foe', kind: 'phys', power: 0.9, sure: true, status: [{ id: 'slow', turns: 3 }], fx: 'slash', sfx: 'slash' },
+  shadowstep: { name: 'Light Feet', desc: 'He is Quickened, light enough to slip the next blow.', mp: 3, rank: 1, target: 'self', kind: 'buff', status: [{ id: 'haste', turns: 3, self: true }], fx: 'sparkle', sfx: 'buff' },
+  hamstring: { name: 'Hamstring', desc: 'Damage, and the foe is left Dragging. Never misses.', mp: 5, rank: 3, target: 'foe', kind: 'phys', power: 0.9, sure: true, status: [{ id: 'slow', turns: 3 }], fx: 'slash', sfx: 'slash' },
 
   // ---- Ilyas: elements ----
   cinder: { name: 'Cinder', desc: 'Flame on one foe.', mp: 4, rank: 3, target: 'foe', kind: 'mag', power: 1.25, elem: 'flame', hint: 'Cracks wards', fx: 'flame', sfx: 'flame' },
@@ -59,10 +59,10 @@ export const SKILLS = {
   pin: { name: 'Pinning Shot', desc: 'An arrow through the wing: grounds a flier for a while.', mp: 3, rank: 3, target: 'foe', kind: 'phys', power: 1.0, ranged: true, ground: 2, hint: 'Grounds fliers', fx: 'slash', sfx: 'slash' },
   psalm: { name: 'Psalm', desc: 'Heal the whole line.', mp: 10, rank: 3, target: 'allies', kind: 'heal', power: 1.0, fx: 'heal', sfx: 'heal' },
   volley: { name: 'Volley', desc: 'Arrows on all foes.', mp: 6, rank: 3, target: 'foes', kind: 'phys', power: 0.75, ranged: true, hint: 'Grounds fliers', fx: 'slash', sfx: 'slash' },
-  grace: { name: 'Grace', desc: 'Mending and Ward on one ally.', mp: 6, rank: 2, target: 'ally', kind: 'buff', status: [{ id: 'regen', turns: 4 }, { id: 'ward', turns: 3 }], fx: 'heal', sfx: 'buff' },
+  grace: { name: 'Grace', desc: 'One ally is Mending and Warded.', mp: 6, rank: 2, target: 'ally', kind: 'buff', status: [{ id: 'regen', turns: 4 }, { id: 'ward', turns: 3 }], fx: 'heal', sfx: 'buff' },
 
   // ---- Resonance moves (cost the full gauge) ----
-  res_orrin: { name: 'Carry the Note', desc: 'Orrin holds one note for all of them: Tone damage to every foe, then Quickened and Mending on the line.', res: true, rank: 3, target: 'foes', kind: 'mag', power: 1.6, elem: 'tone', allyStatus: [{ id: 'haste', turns: 3 }, { id: 'regen', turns: 3 }], fx: 'peal', sfx: 'resonance' },
+  res_orrin: { name: 'Carry the Note', desc: 'Orrin holds one note for all of them: Tone damage to every foe, then the line is Quickened and Mending.', res: true, rank: 3, target: 'foes', kind: 'mag', power: 1.6, elem: 'tone', allyStatus: [{ id: 'haste', turns: 3 }, { id: 'regen', turns: 3 }], fx: 'peal', sfx: 'resonance' },
   res_hal: { name: 'Anvil Fall', desc: 'Everything Hal has: a colossal armor-breaking blow, then Taunt and Ward on himself.', res: true, rank: 3, target: 'foe', kind: 'phys', power: 3.6, pierce: true, sure: true, selfStatus: [{ id: 'taunt', turns: 3 }, { id: 'ward', turns: 3 }], fx: 'peal', sfx: 'resonance' },
   res_jas: { name: 'Ledger Closed', desc: 'Seven knives, seven debts settled: sure hits at random foes, and every foe Staggers.', res: true, rank: 2, target: 'foes', kind: 'phys', power: 0.55, hits: 7, random: true, sure: true, delay: 30, fx: 'slash', sfx: 'resonance' },
   res_ilyas: { name: 'Errata', desc: 'Ilyas corrects the world: each foe is struck by whichever element it fears most.', res: true, rank: 3, target: 'foes', kind: 'mag', power: 1.7, elem: 'best', fx: 'flame', sfx: 'resonance' },
@@ -70,7 +70,7 @@ export const SKILLS = {
 
   // ---- Duets (Orrin + route partner; both gauges >= 50; consumes both) ----
   duet_hal: { name: 'Duet: Two Hands on the Rope', desc: 'Orrin and Hal pull the same rope. A toll that cracks the ground under every foe; the line is Warded.', duet: 'hal', rank: 3, target: 'foes', kind: 'mag', power: 3.0, elem: 'tone', pierce: true, allyStatus: [{ id: 'ward', turns: 4 }], fx: 'peal', sfx: 'peal' },
-  duet_jas: { name: 'Duet: Written Down', desc: 'Jas writes Orrin\'s name in the ledger as Orrin rings. Every foe is cut and struck dumb with Dragging; the line is Hasted.', duet: 'jas', rank: 3, target: 'foes', kind: 'mag', power: 2.8, elem: 'tone', sure: true, status: [{ id: 'slow', turns: 3 }], allyStatus: [{ id: 'haste', turns: 3 }], fx: 'peal', sfx: 'peal' },
+  duet_jas: { name: 'Duet: Written Down', desc: 'Jas writes Orrin\'s name in the ledger as Orrin rings. Every foe is cut and left Dragging; the line is Quickened.', duet: 'jas', rank: 3, target: 'foes', kind: 'mag', power: 2.8, elem: 'tone', sure: true, status: [{ id: 'slow', turns: 3 }], allyStatus: [{ id: 'haste', turns: 3 }], fx: 'peal', sfx: 'peal' },
   duet_ilyas: { name: 'Duet: Illumination', desc: 'Ilyas reads the note aloud while Orrin rings it. Every element at once, on every foe.', duet: 'ilyas', rank: 3, target: 'foes', kind: 'mag', power: 3.2, elem: 'best', fx: 'peal', sfx: 'peal' },
   duet_none: { name: 'Duet: All Together', desc: 'Orrin and the two beside him ring as one — the company\'s answer. Tone on every foe; the line is healed and Warded.', duet: 'none', rank: 3, target: 'foes', kind: 'mag', power: 2.8, elem: 'tone', healAll: 0.35, allyStatus: [{ id: 'ward', turns: 3 }], fx: 'peal', sfx: 'peal' },
   duet_lucan: { name: 'Duet: Antiphon', desc: 'Call and answer. Arrows of light on every foe; the line is healed and Regens.', duet: 'lucan', rank: 3, target: 'foes', kind: 'mag', power: 2.8, elem: 'tone', ranged: true, healAll: 0.5, allyStatus: [{ id: 'regen', turns: 4 }], fx: 'peal', sfx: 'peal' },

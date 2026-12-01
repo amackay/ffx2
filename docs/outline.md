@@ -75,8 +75,8 @@ Each ringing feeds the Hush a bite (someone nearby loses a name), escalating fro
 > "I have sung the Toll's office every morning for twenty years. You read it once. On a wall."
 > "They built me for this. Then they picked you. Do you know what that does to a spine?"
 
-**Ossian.** Gentle and grandfatherly. Calls everyone "child". He is never cruel.
-> "Grief is a debt, child. I only asked the world to stop paying it."
+**Ossian.** Gentle and grandfatherly. Calls the young men he loves "my son". He is never cruel.
+> "Grief is a debt, my son. I only asked the world to stop paying it."
 
 **Tam.** A gruff foundry-master. Love through work and food. "Don't stand in the door, you're letting the heat out."
 
