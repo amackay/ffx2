@@ -106,6 +106,8 @@ export function showLine(line, opts = {}) {
   if (G.log.length > 400) G.log.splice(0, G.log.length - 400);
 
   box.classList.toggle('nar', isNar);
+  // over an illustration, a short narration line gets a slim box so the art shows
+  box.classList.toggle('slim', isNar && text.length < 110 && document.body.classList.contains('cg-on'));
   const left = who === 'orrin';
   root.classList.toggle('left', !isNar && !!who && left);
   root.classList.toggle('right', !isNar && !!who && !left);

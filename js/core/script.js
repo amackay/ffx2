@@ -206,7 +206,7 @@ async function execInner(id) {
       continue;
     }
     if (c.card) { if (!skipping || c.hold) { skipping = false; hideBox(true); await showCard(c.card, 2600, { hold: !!c.hold }); } continue; }
-    if (c.fade) { if (!skipping) await fade(c.fade, c.ms || 700); else await fade(c.fade, 60); continue; }
+    if (c.fade) { if (c.fade === 'out') hideBox(true); /* the last line never lingers over the next backdrop */ if (!skipping) await fade(c.fade, c.ms || 700); else await fade(c.fade, 60); continue; }
     if (c.wait) { if (!skipping) { hideBox(true); await sleep(c.wait); } continue; }
     if (c.shake) { if (!skipping) shake(c.shake); continue; }
     if (c.call) {

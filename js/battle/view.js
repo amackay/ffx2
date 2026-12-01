@@ -331,7 +331,7 @@ export async function runBattle(encId, ctx = {}) {
     if (w.before == null) return `⚠ ${nm}`;
     if (w.before.length === 0) return `⚠ ${nm} · now`;
     if (w.before.length === 1) return `⚠ ${nm} · after ${w.before[0]}${w.nowHero === w.before[0] ? ' — guard!' : ''}`;
-    return `⚠ ${nm} · after ${w.before.length} of you`;
+    return `⚠ ${nm} · after ${w.before.join(', ')}`;
   }
   function refreshPlates() {
     refreshFoebar();

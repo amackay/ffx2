@@ -169,6 +169,7 @@ export default {
 
   anchor_hal: [
     { music: 'theme_hal' },   // under the slipping name; love comes in when it catches
+    { close: true },
     { nar: 'Then something big and grey-blue is between you and the dark, the way it always is. On the windward side.' },
     { say: 'hal', e: 'hurt', t: 'I don\'t have it.' },
     { say: 'hal', e: 'closed', t: 'Your name. It\'s gone. I won\'t tell you I have it when I don\'t.' },

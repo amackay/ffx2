@@ -184,7 +184,7 @@ export default {
 
   camp4: [
     { bg: 'camp' },
-    { music: null },
+    { music: 'hushed' },
     { nar: 'You camp in the lee of a dead orchard. The fire takes, and burns, and doesn\'t crackle. It\'s the strangest thing yet: flame with no voice.' },
     { nar: 'Nobody spreads out. The five of you sit knee to knee in a ring so tight you could pass a cup without reaching.' },
     { nar: 'Ilyas has been drawing in the ash with a stick for an hour. Seven marks in a row.' },
@@ -206,6 +206,7 @@ export default {
     { nar: 'Hal takes the watch at the edge of the light. Jas sits up with his ledger open on his knee. Ilyas stays by the ash with his seven marks. Lucan stands at the orchard wall, looking north.' },
     { nar: 'The fire sinks to embers. Somewhere out in the grey a Hollow you stilled today is sitting by the road, quite quiet, where you left him.' },
     { nar: 'You lie on your back and count what you can hear. Your own breath. Jas\'s pencil, once. Nothing else.' },
+    { music: null },
     { nar: 'After a long while you sit up. Nobody is asleep. Nobody is pretending very hard.' },
     { fade: 'out' },
     { card: ['Tonight decides who Orrin turns to.', 'This cannot be changed.'], hold: true },

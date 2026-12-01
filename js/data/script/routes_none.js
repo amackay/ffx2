@@ -184,6 +184,7 @@ export default {
     { label: 'held' },
     { nar: "Four men. Four voices on one rope. It holds you, nearly. The Hush pulls harder, and you are such a long way from home." },
     { bg: 'foundry_home' },
+    { pose: { tam: 'idle' } },
     { nar: "A hundred leagues south, in a foundry gone cold for the night, an old man gets up from his bench without knowing why." },
     { nar: "He crosses the kitchen and stands over the empty chair by the window, and puts his ruined hand on the back of it." },
     { say: 'tam', e: 'determined', t: "Orrin." },
@@ -201,7 +202,7 @@ export default {
   ],
 
   epi_none: [
-    { bg: 'epilogue_dawn' },
+    { bg: 'caldmere' },
     { music: 'camp' },
     { card: ['Autumn', 'Caldmere'] },
     { nar: "Caldmere, in the autumn. The foundry chimney is going for the first time in weeks, and the whole street smells of hot bronze and Tam's onions." },

@@ -160,6 +160,7 @@ export default {
 
   anchor_lucan: [
     { bg: 'lastbell' },
+    { close: true },
     { music: 'theme_lucan' },   // under the slipping name; love comes in when it catches
     { sfx: 'hush' },
     { nar: "The note goes on. You feel yourself thinning under it, like the end of a long breath." },
@@ -187,7 +188,7 @@ export default {
   ],
 
   epi_lucan: [
-    { bg: 'epilogue_dawn' },
+    { bg: 'highchoir' },
     { music: 'theme_lucan' },
     { card: ['Spring', 'The Highchoir'] },
     { nar: "The Stair of Saints, the next spring. Meltwater runs loud in every gutter. The Lark rings at dawn now for no reason at all, except that it's dawn." },

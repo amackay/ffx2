@@ -1835,5 +1835,6 @@ DEF.eve_jas = mouthScene(c => {
   ctx.fillStyle = '#ffe2a0'; ctx.fillRect(x + 14 * k, y - 110 * k, 7 * k, 10 * k);
   const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
   glow(ctx, x + 18 * k, y - 104 * k, 130 * k * (0.94 + 0.06 * Math.sin(t * 7)), '#ffb060', 0.55); ctx.globalCompositeOperation = pc;
-}, 1.55, [540, 430]);
-DEF.eve_jas.minW = 640;
+}, 1.9, [600, 430]);
+DEF.eve_jas.minW = 600;
+DEF.eve_jas.zc = [585, 430]; DEF.eve_jas.minW = 700;

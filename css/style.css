@@ -684,3 +684,15 @@ body.portrait .set-row .row-desc { grid-column: 1 / -1; }
 .end-pips { gap: 12px; }
 .end-pips i { width: 14px; height: 14px; border: 1.5px solid rgba(216,168,91,.4); background: rgba(8,8,22,.4); }
 .end-pips i.on { width: 16px; height: 16px; margin: -1px; background: radial-gradient(circle at 40% 35%, #fff2c4, #e0a548 60%, #9a6424); border-color: #ffe7a8; box-shadow: 0 0 12px rgba(255,214,140,.9), 0 0 3px #fff4d8; }
+
+/* one stable box height per layout (no jumping between lines); slim only for short narration over a CG */
+.dlg, .dlg-layer.left .dlg, .dlg-layer.right .dlg { min-height: 168px; }
+body.portrait .dlg, body.portrait .dlg-layer.left .dlg, body.portrait .dlg-layer.right .dlg { min-height: 180px; }
+.dlg.slim, body.portrait .dlg.slim { min-height: 0 !important; padding-top: 18px; padding-bottom: 18px; }
+/* cards: balanced wrapping, ending titles kept on as few lines as the screen allows */
+.card-a, .card-b { text-wrap: balance; }
+body.portrait .card-b { font-size: 40px; }
+.final-card .card-a { font-size: 19px; letter-spacing: .14em; }
+/* keepsakes viewer: the whole picture, letterboxed; arrows at the screen edges, below on portrait */
+.cg-viewer canvas { left: 50% !important; top: 50% !important; transform: translate(-50%, -50%); }
+body.portrait .btn.cg-nav { top: auto; bottom: 64px; transform: none; }

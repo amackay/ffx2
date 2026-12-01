@@ -506,7 +506,9 @@ function auroraPaint(cols, yTop, yBot) {
         const gx = ctx.createLinearGradient(x - fw, 0, x + fw, 0);
         const a = 0.07 + 0.04 * Math.sin(t * 0.5 + i * 1.7 + b);
         gx.addColorStop(0, rgba(cols[b], 0)); gx.addColorStop(0.5, rgba(cols[b], a)); gx.addColorStop(1, rgba(cols[b], 0));
-        ctx.fillStyle = gx; ctx.fillRect(x - fw, yt, fw * 2, (y1 - yt) * 0.55);
+        ctx.fillStyle = gx; const fh = (y1 - yt) * 0.55, ga0 = ctx.globalAlpha;
+        for (let k = 0; k < 6; k++) { ctx.globalAlpha = ga0 * Math.sin((k + 0.5) / 6 * Math.PI); ctx.fillRect(x - fw, yt + k * fh / 6, fw * 2, fh / 6 + 0.5); }
+        ctx.globalAlpha = ga0;
       }
     }
     ctx.globalCompositeOperation = pc;
