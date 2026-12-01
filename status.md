@@ -4,6 +4,7 @@ START:    Mon Nov 30 09:32:15 UTC 2026
 DEADLINE: Tue Dec  1 09:32:15 UTC 2026
 
 ## Log
+- 09:47 — FINAL. Past DEADLINE (09:32:15 UTC): `npm test` on main run 09:32:29–09:47:02, all 11 suites passed, all five routes new game → credits with 0 defeats. No code changed since the 08:13 tested build. README has the live URL, how to play, what is in the game and known issues.
 - 09:13 — Heartbeat: frozen at the tested build; tree clean; deploy of 357dc6e succeeded. Final checks run at 09:32:15 UTC.
 - 08:43 — Heartbeat: frozen; main at the tested build, working tree clean, latest Pages deployment succeeded (the 08:13 run failed on GitHub's transient 'artifact metadata' error; the next run deployed the same code). Waiting for 09:32:15 UTC to run the final checks.
 - 08:13 — pt15 verified checkpoint resume after every boss on Companions and Hal routes: all pass, no double rewards, no softlocks. Shipped one small fix it suggested (Keepsakes written at each checkpoint): main at 1da5f69, 11 suites green sequentially, 0 defeats. README known issues finalised. FROZEN: no more code changes. Remaining: at 09:32:15 UTC run `date -u`, `SBN_PARALLEL=1 npm test`, `git status`, confirm origin/main == HEAD.
