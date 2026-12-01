@@ -94,6 +94,7 @@ export default {
     { say: 'hal', e: 'neutral', t: 'You saw me put my cloak on him.' },
     { say: 'jas', e: 'hurt', t: 'Warden. You\'re not meant to *confirm* it.' },
     { nar: 'Jas goes away happy. You lift the cloak off your shoulders to give it back.' },
+    { exit: 'jas' },
     { say: 'orrin', e: 'neutral', t: 'You\'re cold.' },
     { say: 'hal', e: 'soft', t: 'Yes. I\'d rather.' },
     { nar: 'He puts it back round you and settles it there.' },

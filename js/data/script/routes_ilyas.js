@@ -87,6 +87,7 @@ export default {
     { say: 'ilyas', e: 'closed', t: "It's Lanthorn ink. A common brand. Half the city has it on them." },
     { say: 'jas', e: 'grin', t: "Half the city isn't in this field, scholar. Only you are." },
     { nar: "Jas goes away to tell Hal. Ilyas turns the card over on his knee and adds a second line, in very small letters, holding the card close to his chest." },
+    { exit: 'jas' },
     { say: 'orrin', e: 'neutral', t: "What did you put?" },
     { say: 'ilyas', e: 'soft', t: "Further research required." },
     { cg: null },
@@ -103,7 +104,7 @@ export default {
   ],
 
   eve_ilyas: [
-    { bg: 'night_sky' },
+    { bg: 'eve_rocks' },
     { music: 'theme_ilyas' },
     { nar: "At the edge of the world the stars don't stop at the horizon. They go on underneath, as far down as you care to look." },
     { nar: "You find Ilyas in a hollow of the rocks above the camp, with the rubbing spread on his knees and a stub of candle that isn't helping." },
@@ -118,6 +119,7 @@ export default {
     { say: 'orrin', e: 'wry', t: "There's no bed." },
     { say: 'ilyas', e: 'wry', t: "There's a blanket and a reasonably level rock. I surveyed it earlier. I was hoping, and I'm thorough." },
     { nar: "You reach behind his head and pull the cord out of his hair. It comes down past his collar, heavy and dark, and smells of lamp oil and the Archive." },
+    { costume: { ilyas: 'plain' } },
     { nar: "His cuffs are stiff with ink. You unbutton the left one. There's a blue stain on the inside of his wrist, and you put your mouth to it." },
     { say: 'ilyas', e: 'soft', t: "That's from Tuesday. I was annotating." },
     { say: 'orrin', e: 'soft', t: "I know. I watched." },
@@ -152,6 +154,7 @@ export default {
 
   anchor_ilyas: [
     { bg: 'lastbell' },
+    { close: true },
     { music: 'theme_ilyas' },   // under the slipping name; love comes in when it catches
     { sfx: 'hush' },
     { nar: "The note goes on, and you go out with it, like heat out of an open door." },
@@ -180,7 +183,7 @@ export default {
   ],
 
   epi_ilyas: [
-    { bg: 'epilogue_dawn' },
+    { bg: 'lanthorn_dawn' },
     { music: 'theme_ilyas' },
     { card: ['Spring', 'Lanthorn'] },
     { nar: "Lanthorn, the next spring. The Archive's new roof is still pale timber. Now and then, in the middle of a page, somebody in the city stops and says a name aloud, to hear it." },

@@ -286,3 +286,55 @@ test('difficulty scales foes; bells\' favour softens blows', () => {
   const b0 = battleFromGame('fens_1', JSON.parse(JSON.stringify(G)), makeRng(1));
   assert.ok(b.heroes()[0].mhp > b0.heroes()[0].mhp);
 });
+
+// ---- wind-up window: the blow lands once every man in the pending set has had one turn ----
+function windupBattle(seed = 3) {
+  const G = mkG(['orrin', 'hal', 'jas', 'ilyas'], 5);
+  const b = battleFromGame('boss_fenwarden', G, makeRng(seed));
+  const fw = b.foes()[0];
+  for (let n = 0; n < 60 && !b.has(fw, 'windup'); n++) { const u = b.current(); b.act(u.side === 'foe' ? chooseEnemyAction(b, u) : { type: 'guard' }); }
+  assert.ok(b.has(fw, 'windup'), 'fen-warden wound up');
+  return { b, fw };
+}
+function runWindow(b, fw, pick) {
+  // returns names of men who acted before the Great Toll landed, checking the pending set the whole way
+  const acted = []; let guard = 0;
+  for (;;) {
+    assert.ok(guard++ < 40, 'window never closed');
+    const u = b.current();
+    if (u === fw) { assert.equal(b.windPending(fw).length, 0, 'it may only act once the pending set is empty'); const ev = b.act(chooseEnemyAction(b, u)); assert.ok(ev.some(e => e.t === 'act' && e.skill === 'b_greattoll')); return acted; }
+    if (u.side === 'foe') { b.act(chooseEnemyAction(b, u)); continue; }
+    const pend = b.windPending(fw).map(id => b.unit(id).name);
+    const a = pick(u, pend) || { type: 'guard' };
+    b.act(a); if (a.type !== 'swap') acted.push(u.name);
+  }
+}
+test('wind-up: a slow first action does not let the blow land early', () => {
+  const { b, fw } = windupBattle();
+  const start = b.windPending(fw).map(id => b.unit(id).name).sort();
+  const acted = runWindow(b, fw, u => u.id === 'hal' ? { type: 'skill', skill: 'sunder', target: fw.uid } : { type: 'guard' });
+  assert.deepEqual([...new Set(acted)].sort(), start);
+});
+test('wind-up: a quick, hasted man acting twice does not count for the others', () => {
+  const { b, fw } = windupBattle(4);
+  b.byId('jas').st.haste = 5;
+  const start = b.windPending(fw).map(id => b.unit(id).name).sort();
+  const acted = runWindow(b, fw, () => ({ type: 'guard' }));
+  assert.deepEqual([...new Set(acted)].sort(), start);
+});
+test('wind-up: a man downed mid-window leaves the set; a slowed man is still waited for', () => {
+  const { b, fw } = windupBattle(5);
+  b.byId('orrin').st.slow = 5;
+  const hal = b.byId('hal');
+  let downed = false;
+  const acted = runWindow(b, fw, (u, pend) => { if (!downed && pend.includes('Hal') && u.id !== 'hal') { hal.hp = 0; hal.st = {}; downed = true; } return { type: 'guard' }; });
+  assert.ok(acted.includes('Orrin'), 'slowed Orrin was waited for');
+  if (downed) assert.ok(!acted.includes('Hal'), 'the downed man was not waited for');
+});
+test('wind-up: swapping a waiting man out hands his turn to the newcomer', () => {
+  const { b, fw } = windupBattle(6);
+  const jas = b.byId('jas'), il = b.byId('ilyas');
+  let swapped = false;
+  const acted = runWindow(b, fw, u => { if (!swapped && b.windPending(fw).includes(jas.uid)) { swapped = true; return { type: 'swap', out: jas.uid, in: il.uid }; } return { type: 'guard' }; });
+  assert.ok(swapped && acted.includes('Ilyas') && !b.windPending(fw).includes(jas.uid));
+});

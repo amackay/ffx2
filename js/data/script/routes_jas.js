@@ -5,6 +5,7 @@ export default {
 
   night_jas: [
     { music: 'theme_jas' },
+    { close: false },   // across the fire at first
     { nar: 'Out here every sound dies a step from the mouth. Jas has spent the whole evening telling jokes into the grey and watching them drop.' },
     { nar: 'He isn\'t joking now. He\'s looking at you across the fire with the ledger shut on his knee, as if you had set something down in front of him with no price on it.' },
     { say: 'orrin', e: 'soft', t: 'I don\'t want you going back down the river, Jas. I want you here. With me.' },
@@ -45,6 +46,7 @@ export default {
     { say: 'orrin', e: 'soft', t: 'It\'s a whole thing, Jas.' },
     { say: 'jas', e: 'shy', t: 'I know it is. That\'s why I asked you not to.' },
     { music: 'love' },
+    { close: true },
     { nar: 'He leans in, and stops an inch away, which for Jas is a very long way.' },
     { say: 'jas', e: 'wry', t: 'Fair warning. I\'ve kissed a lot of men up and down the Marrow. I\'m very good at it.' },
     { say: 'jas', e: 'soft', t: 'This isn\'t that. I don\'t know how this one goes.' },
@@ -91,6 +93,7 @@ export default {
     { label: 'porridge' },
     { say: 'jas', e: 'hurt', t: 'Porridge. Fine. You\'ll have the tea anyway. I didn\'t carry water a mile for nothing.' },
     { label: 'pay' },
+    { pose: { hal: 'sit', ilyas: 'sit' } },
     { nar: 'Across the dead fire, Hal is studying the north with great attention. Ilyas is reading a book. It is upside down.' },
     { say: 'orrin', e: 'wry', t: 'They can\'t hear us, you know.' },
     { say: 'jas', e: 'wry', t: 'They don\'t need to hear us. They\'ve got eyes. Hal\'s gone red to the ears, and he\'s facing the other way.' },
@@ -115,7 +118,7 @@ export default {
   ],
 
   eve_jas: [
-    { bg: 'night_sky' },
+    { bg: 'eve_hollow' },
     { music: 'theme_jas' },
     { nar: 'Jas has found the one sheltered hollow on the whole cliff, laid both your bedrolls in it, and hung a reed-lamp off a stick, as if he planned it for days. He did.' },
     { nar: 'His hair is wet. There is a spring a quarter-mile down the rocks, and it comes straight out of the mountain.' },
@@ -126,6 +129,7 @@ export default {
     { say: 'orrin', e: 'soft', t: 'Jas.' },
     { say: 'jas', e: 'closed', t: 'I know. I\'m doing it. I\'ll stop.' },
     { nar: 'He reaches up and takes out his earring. Gold, a little bent, worn thin at the hook. He sets it on the ledger between you.' },
+    { costume: { jas: 'plain' } },
     { say: 'jas', e: 'neutral', t: 'My da\'s. I\'ve worn him every day since I was fifteen. I\'m not wearing him tonight.' },
     { say: 'jas', e: 'wry', t: 'You should know what you\'re getting. Before you, I\'d never once stayed to see a second breakfast.' },
     { say: 'jas', e: 'soft', t: 'I\'d like to make a habit of it.' },
@@ -162,6 +166,8 @@ export default {
 
   anchor_jas: [
     { music: 'theme_jas' },   // under the slipping name; love comes in when it catches
+    { close: true },
+    { costume: { jas: 'ledger' } },
     { nar: 'Jas has the ledger out. His hands are shaking so badly he drops the pencil, and doesn\'t notice.' },
     { if: (G) => !G.flags.ledger_orrin, go: 'fens' },
     { nar: 'He finds his father\'s page, soft as cloth. Under the first name, in his own plain letters, is the second.' },
@@ -185,6 +191,7 @@ export default {
 
   epi_jas: [
     { bg: 'barge_deck' },
+    { costume: { jas: 'ledger' } },
     { music: 'theme_jas' },
     { nar: 'The Marrow at first light, months on. Fog lifting off the water in long slow sheets, like linen off a line.' },
     { nar: 'The barge is moored at Pell\'s landing. Its mooring-ring is new. You cast it yourself, and it will see a hundred frosts.' },
