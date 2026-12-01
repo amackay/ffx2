@@ -701,3 +701,6 @@ body.portrait .btn.cg-nav { top: auto; bottom: 64px; transform: none; }
 .shop-sec:first-child { margin-top: 0; }
 .it-up { font-size: 13px; color: var(--gold-hi); font-variant: small-caps; letter-spacing: .04em; white-space: nowrap; }
 body.compact .shop-sec, body.compact .it-up { font-size: var(--fmin2); }
+/* toasts in scenes: top-centre, just under the toolbar row, clear of the box, name tag and choices */
+body[data-mode="scene"] .toasts, body[data-mode="puzzle"] .toasts { bottom: auto !important; top: calc(18px + var(--tap) + 10px) !important; }
+body[data-mode="scene"] .choices { margin-top: calc(18px + var(--tap) + 68px); max-height: calc(100% - var(--tap) - 110px); }

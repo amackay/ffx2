@@ -488,6 +488,35 @@ async function reviewChecks(browser, base) {
   } catch (e) { ok('new game only save', false, e.message.split('\n')[0]); }
 }
 
+async function toastPlacement(browser, base, vp) {
+  const ctx = await browser.newContext(vp.touch ? { viewport: { width: vp.w, height: vp.h }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: vp.w, height: vp.h } });
+  const page = await ctx.newPage();
+  const name = `toasts never cover scene UI @${vp.w}x${vp.h}`;
+  try {
+    await page.goto(base + '?fast=1');
+    await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
+    const r = await page.evaluate(async () => {
+      document.querySelectorAll('.title-layer').forEach(l => l.remove());
+      const { SCRIPTS } = await import('/js/data/script/index.js'); const { runScene } = await import('/js/core/script.js'); const { toast } = await import('/js/ui/dom.js');
+      SCRIPTS.__toast = [{ bg: 'camp' }, { say: 'hal', t: 'A line long enough to fill most of the dialogue box, so that any toast placed low would surely sit on top of it somewhere.' }, { nar: 'Lead-in line before the choice.' }, { choice: [{ t: 'Sit with Hal at the edge of the light, where the long first option text runs on.' }, { t: 'Second option.' }] }];
+      runScene('__toast', { noAutosave: true });
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const box = sel => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return b.width ? b : null; };
+      const hit = (a, b) => a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const check = (sels) => { const t = box('.toast.in'); if (!t) return 'no toast'; const bad = sels.filter(s => hit(t, box(s))); return bad.length ? 'overlaps ' + bad.join(',') : 'ok'; };
+      await sleep(400);
+      toast('Received: Bell-Rope Braid · Tonic ×2 · 80 coin', 5000); await sleep(500);
+      const a = check(['.dlg-layer.open .dlg', '.dlg-name', '.dlg-tools']);
+      __t.advance(); await sleep(200); __t.advance(); await sleep(500);
+      toast('Found: Tonic · 80 coin', 5000); await sleep(500);
+      const b = check(['.choices', '.choice-lead', '.dlg-tools']);
+      return { a, b };
+    });
+    ok(name, r.a === 'ok' && r.b === 'ok', JSON.stringify(r));
+  } catch (e) { ok(name, false, e.message.split('\n')[0]); }
+  await ctx.close();
+}
+
 const { chromium } = await loadPlaywright();
 const srv = await serve();
 const base = `http://127.0.0.1:${srv.address().port}/`;
@@ -501,6 +530,8 @@ await Promise.all([
   skipRead(browser, base),
   flakyLoad(browser, base),
   reviewChecks(browser, base),
+  toastPlacement(browser, base, { w: 1280, h: 720 }),
+  toastPlacement(browser, base, { w: 390, h: 844, touch: true }),
 ]);
 await browser.close(); srv.close();
 const failed = results.filter(r => !r.pass);
