@@ -30,43 +30,41 @@ function preBossChimes() {
   });
 }
 
-let viewMod = null, viewTried = false;
+let viewMod = null;
+// Dynamic import with retries + cache-busting: a failed module fetch is memoised by exact URL, so every
+// retry changes the URL. Works whether or not the build has stamped a ?v= on the literal.
+async function importRetry(spec, tries = 5) {
+  const base = new URL(spec, import.meta.url).href;
+  for (let i = 0; i < tries; i++) {
+    const url = i ? `${base}${base.includes('?') ? '&' : '?'}r=${i}-${Date.now()}` : base;
+    try { return await import(url); }
+    catch (e) { console.warn(`[battle] import failed (${i + 1}/${tries})`, url, e && e.message); if (i < tries - 1) await new Promise(r => setTimeout(r, 250 * 2 ** i)); }
+  }
+  return null;
+}
 async function getView() {
   if (viewMod) return viewMod;
-  try { const m = await import('../battle/view.js'); if (m && typeof m.runBattle === 'function') viewMod = m; }
-  catch (e) { if (!viewTried) console.warn('[battle] view.js unavailable — using placeholder battles.', e && e.message); }
-  viewTried = true;
+  const m = await importRetry('../battle/view.js');
+  if (m && typeof m.runBattle === 'function') viewMod = m;
   return viewMod;
 }
+// The battle could not be loaded even after retries: say so and let the player retry (never a silent fake fight).
+function loadFailedPanel() {
+  return new Promise(resolve => {
+    const lay = layer('gameover modal battle-load-failed', 70);
+    const box = el('div', 'panel gameover-box');
+    box.innerHTML = '<div class="go-title">Couldn\'t load the battle</div><p class="go-sub">The connection dropped while the bells were being hung. Nothing was lost.</p>';
+    const row = el('div', 'go-row');
+    const done = v => { pop(); lay.remove(); resolve(v); };
+    row.append(button('Tap to retry', 'primary', () => done('retry')), button('Reload the game', '', () => location.reload()));
+    box.append(row); lay.append(box);
+    const ready = guardLayer(lay), nav = navHandler(box, ready);
+    const pop = pushHandler(a => nav(a) || 'block');
+    if (window.__t) window.__t.battleLoadFailed = true;
+    requestAnimationFrame(() => row.querySelector('button')?.focus({ preventScroll: true }));
+  });
+}
 export function battleModule() { return viewMod; }
-
-function encLooks(encId) {
-  const E = D.ENCOUNTERS && D.ENCOUNTERS[encId];
-  const list = (E && (E.enemies || E.foes)) || [];
-  return list.map(x => typeof x === 'string' ? x : (x.id || x.look)).map(id => (D.ENEMIES && D.ENEMIES[id] && D.ENEMIES[id].look) || id).filter(Boolean);
-}
-
-async function placeholderBattle(encId) {
-  const looks = encLooks(encId);
-  if (!looks.length) looks.push('hollow');
-  const lay = layer('ph-battle', 15);
-  lay.innerHTML = `<div class="ph-card panel"><div class="sc">A skirmish</div><p>The road clears. <span class="muted">(${encId})</span></p></div>`;
-  const prevDraw = S.draw;
-  let t = 0;
-  S.draw = (c, w, h, tt, dt) => {
-    t += dt;
-    try { A.drawBackdrop(c, G.area && G.area.includes('fens') ? 'fens' : 'camp', 0, w, h, tt); } catch (e) { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); }
-    const gy = A.GROUND_Y(h);
-    looks.forEach((lk, i) => { try { A.drawEnemy(c, lk, w * 0.68 + i * 90, gy, 0.8, { pose: t > 0.6 ? 'down' : 'idle', t: tt, facing: -1 }); } catch (e) { /* */ } });
-    G.party.slice(0, 3).forEach((p, i) => { try { A.drawFigure(c, p, w * 0.28 - i * 70, gy, 0.8, { pose: t > 0.6 ? 'victory' : 'idle', t: tt, facing: 1 }); } catch (e) { /* */ } });
-  };
-  audio.sfx('slash');
-  await sleep(FAST ? 400 : 1100);
-  try { if (D.grantXp) D.grantXp(G, 20); } catch (e) { /* */ }
-  G.coin = (G.coin || 0) + 10;
-  lay.remove(); S.draw = prevDraw;
-  return 'win';
-}
 
 function gameOverMenu(encId, failed = false, losses = 0) {
   return new Promise(resolve => {
@@ -106,7 +104,9 @@ export async function runBattle(encId, opts = {}) {
     document.body.classList.add('in-battle');
     audio.hush(0);
     let result;
-    const mod = await getView();
+    let mod = await getView();
+    while (!mod) { await loadFailedPanel(); mod = await getView(); }
+    if (window.__t) window.__t.battleLoadFailed = false;
     if (mod) {
       S.draw = null; // battle owns the canvas
       resetTransform();
@@ -125,8 +125,6 @@ export async function runBattle(encId, opts = {}) {
       // make sure nothing of the battle survives (stray roots, focus, transforms)
       ui.querySelectorAll('.bt-root, .bt-results, .bt-banner, .bt-cutin, .toast').forEach(n => n.remove());
       resetTransform();
-    } else {
-      result = await placeholderBattle(encId);
     }
     document.body.classList.remove('in-battle');
     S.battleSummary = { enc: encId, active: false, result };

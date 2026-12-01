@@ -54,6 +54,12 @@ if (fs.existsSync(unitDir)) {
 }
 
 {
+  process.stdout.write('battle load retry … ');
+  const rl = await run(process.execPath, ['tests/battle-load-retry.mjs'], 'battle-load-retry');
+  console.log(rl.code === 0 ? `ok in ${rl.secs}s` : 'FAILED\n' + rl.out.trim());
+  results.push(rl);
+}
+{
   process.stdout.write('battle view checks … ');
   const r = await run(process.execPath, ['tests/battle-view.mjs'], 'battle-view');
   console.log(r.code === 0 ? `ok in ${r.secs}s` : 'FAILED');
