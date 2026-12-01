@@ -132,6 +132,7 @@ export default {
     { nar: 'Order work: good brass, cheap stitching, and a strap at the shoulder mended by somebody with big patient hands. You know whose.' },
     { nar: 'Pauldron. Vambrace. The great plate of the chest, which he lifts off himself and lays carefully in the grass. Under it he is warm through the linen, and breathing as if he has run.' },
     { costume: { hal: 'plain' } },
+    { bg: 'eve_grass_laid', keep: true },   // his plate and hammer now lie in the grass; same shot
     { say: 'hal', e: 'shy', t: 'It weighs less than I thought. Taking it off.' },
     { goto: 'talk' },
     { label: 'asis' },

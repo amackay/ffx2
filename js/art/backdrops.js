@@ -6,7 +6,7 @@ export const BACKDROP_IDS = ['title', 'caldmere', 'caldmere_square', 'foundry', 
   'stair', 'highchoir', 'hushed', 'hushed_shrine', 'mouth', 'lastbell', 'camp', 'night_sky', 'epilogue_dawn',
   'camp_fens', 'camp_lanthorn', 'camp_stair', 'camp_hushed', 'camp_mouth',
   'farmhouse', 'threshold', 'reading_room', 'choir_office', 'brandt_kitchen', 'barge_deck', 'foundry_home', 'camp_dawn',
-  'eve_hollow', 'eve_rocks', 'eve_grass', 'eve_ledge', 'lanthorn_dawn'];
+  'eve_hollow', 'eve_rocks', 'eve_grass', 'eve_grass_laid', 'eve_ledge', 'lanthorn_dawn'];
 export const GROUND_Y = h => h * 0.78;
 
 const TW = 1600;          // tile width of every parallax layer (logical px)
@@ -2201,7 +2201,7 @@ SCENES.eve_rocks = { sky: eveSky, layers: env => sceneLayers(env, { sky: 'eve', 
     items.push({ type: 'lamp', x: cx, y: cy - 22 * k, r: 70 * k, col: '#ffb060', ph: 7 });
   } }) };
 
-SCENES.eve_grass = { sky: eveSky, layers: env => sceneLayers(env, { sky: 'eve', ground: ['#16201a', '#040706'], rim: 'rgba(180,220,190,.3)',
+function eveGrass(laid) { return { sky: eveSky, layers: env => sceneLayers(env, { sky: 'eve', ground: ['#16201a', '#040706'], rim: 'rgba(180,220,190,.3)',
   near(c, e, R, items, sy) {
     const k = pScale(e);
     c.strokeStyle = '#22322a'; c.lineWidth = 1.5;
@@ -2209,6 +2209,7 @@ SCENES.eve_grass = { sky: eveSky, layers: env => sceneLayers(env, { sky: 'eve', 
     // the blanket's edge across the middle, the plate laid carefully at the left, the hammer at the right
     c.fillStyle = '#44445a'; c.beginPath(); c.moveTo(sideX(e, 0.32), sy - 22 * pScale(e)); c.lineTo(sideX(e, 0.7), sy - 24 * pScale(e)); c.lineTo(sideX(e, 0.74), sy + 10); c.lineTo(sideX(e, 0.28), sy + 12); c.fill();
     c.fillStyle = 'rgba(190,200,240,.3)'; c.fillRect(sideX(e, 0.32), sy - 23 * pScale(e), e.w * 0.38, 2);
+    if (laid) {
     const ax = sideX(e, 0.15), ay = sy - 4;
     c.save(); c.translate(ax, ay); c.scale(k, k);
     c.fillStyle = '#7a8aa4'; c.beginPath(); c.ellipse(0, -16, 38, 20, -0.08, Math.PI, 0); c.fill(); c.fillRect(-38, -18, 76, 14);
@@ -2217,7 +2218,10 @@ SCENES.eve_grass = { sky: eveSky, layers: env => sceneLayers(env, { sky: 'eve', 
     c.fillStyle = '#8a9ab4'; c.fillRect(-72, -12, 28, 10); c.fillRect(-72, -12, 28, 2);
     c.restore();
     c.save(); c.translate(sideX(e, 0.86), sy - 6); c.rotate(-1.35); c.scale(k * 1.2, k * 1.2); warhammerBD(c); c.restore();
-  } }) };
+    }
+  } }) }; }
+SCENES.eve_grass = eveGrass(false);
+SCENES.eve_grass_laid = eveGrass(true);
 function warhammerBD(c) {
   c.fillStyle = '#6a4a2e'; c.fillRect(-2.4, -60, 4.8, 64); c.fillStyle = '#3a2418'; c.fillRect(-3, -60, 6, 22);
   c.fillStyle = '#8a97ab'; c.fillRect(-24, 0, 48, 16); c.fillStyle = '#c8d4e6'; c.fillRect(-24, 0, 48, 3); c.fillStyle = '#b8902e'; c.fillRect(-6, -2, 12, 20);

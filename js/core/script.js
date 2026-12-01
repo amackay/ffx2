@@ -134,7 +134,8 @@ async function execInner(id) {
     if (S.pendingJump) { const j = S.pendingJump; S.pendingJump = null; throw new Jump(j); }
     const c = cmds[pc++];
     if (!c || typeof c !== 'object') continue;
-    if (c.bg !== undefined) {
+    if (c.bg !== undefined && c.keep) { S.bg = c.bg; }   // {bg, keep:true}: the same shot, a changed backdrop — figures and poses stay
+    else if (c.bg !== undefined) {
       // every {bg} is a cut: the stage clears (even for the same backdrop), then the party members who speak
       // before the next cut are placed on stage at once, so nobody talks from off-stage
       onBg(); S.bg = c.bg; clearCg();

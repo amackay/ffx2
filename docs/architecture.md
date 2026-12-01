@@ -93,7 +93,7 @@ Expressions (all portraits must support): `neutral, smile, soft, grin, sad, angr
 Speaker ids: `orrin, hal, jas, ilyas, lucan, ossian, tam, edric` + generic looks `monk, bargeman, elder, guard, scholar, innkeep, child`→ no: adults only, so `youth` is not used.
 Route locks: in a choice where every option carries a `route` tag, options hidden by `if` for men in the party are
 shown greyed out and unselectable ("you haven't grown close enough") so the player sees who they could not pick.
-Staging cuts: every `{bg}` (even the same id again) clears the stage; party members who speak before the next `{bg}`
+Staging cuts: every `{bg}` (even the same id again) clears the stage — except `{bg:'x', keep:true}`, which swaps the backdrop and keeps figures, poses and costumes; party members who speak before the next `{bg}`
 stand on stage from the start. `{pose:{who:'idle'}}` also brings a silent figure on stage (e.g. `edric`); poses: idle, sit, kneel, down.
 Enemy looks (e.g. `firstringer`) given to an `npc` speaker are drawn as the enemy, scaled to the stage.
 Staging defaults: Orrin stands left, the current speaker and up to two recent others right; camp two-handers

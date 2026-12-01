@@ -12,9 +12,9 @@ let cast = [];            // [{key, look, born, speaking}] most recent first (no
 let orrinOn = true;
 let speakerKey = null;
 
-const BG_FALLBACK = { eve_hollow: 'night_sky', eve_rocks: 'night_sky', eve_grass: 'night_sky', eve_ledge: 'night_sky', lanthorn_dawn: 'lanthorn' };
+const BG_FALLBACK = { eve_grass_laid: 'eve_grass', eve_hollow: 'night_sky', eve_rocks: 'night_sky', eve_grass: 'night_sky', eve_ledge: 'night_sky', lanthorn_dawn: 'lanthorn' };
 export function resolveBg(id) {
-  if (id && BG_FALLBACK[id] && A.BACKDROP_IDS && A.BACKDROP_IDS.length && !A.BACKDROP_IDS.includes(id)) id = BG_FALLBACK[id];
+  while (id && BG_FALLBACK[id] && A.BACKDROP_IDS && A.BACKDROP_IDS.length && !A.BACKDROP_IDS.includes(id)) id = BG_FALLBACK[id];
   if (id && /^camp_/.test(id) && A.BACKDROP_IDS && A.BACKDROP_IDS.length && !A.BACKDROP_IDS.includes(id)) id = 'camp';
   if (id === 'camp') {
     const v = CAMP_BY_CHAPTER[G.chapter];
