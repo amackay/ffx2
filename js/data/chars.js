@@ -9,7 +9,7 @@ export const CHARS = {
   orrin: {
     name: 'Orrin', age: 26, role: 'The Toll — Tones & support · 26', color: '#d08a4a',
     blurb: 'Rings pure Tones: the only clean damage against Hollows. Buffs and heals the line. Learns a Peal at every bell.',
-    base: { hp: 112, mp: 24, str: 9, mag: 11, def: 7, res: 8, spd: 11 },
+    base: { hp: 112, mp: 28, str: 9, mag: 11, def: 7, res: 8, spd: 11 },
     growth: { hp: 17, mp: 3, str: 1.3, mag: 1.9, def: 1.1, res: 1.3, spd: 0.45 },
     attack: 'atk_hammer', skills: ['tone_strike', 'mend', 'quicken'], weapon: 'hammer_1',
     resName: 'Carry the Note', resMove: 'res_orrin', resRule: 'Fills when his companions act, and when he sings for them.',

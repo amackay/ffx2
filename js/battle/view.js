@@ -39,6 +39,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 const NOTE_TEXT = { sure: 'Sure hit!', weak: 'Weak spot ×1.5!', resist: 'Resisted ×0.5', armored: 'Armor ×0.35', pierce: 'Armor pierced!', warded: 'Ward ×0.4', cracked: 'Ward cracked ×1.3!', airborne: 'Airborne ×0.5', downed: 'Brought down ×1.5!', tone: 'Tone bites ×1.6!', hollow: 'Hollow ×0.6', rust: 'Rust', exposed: 'Exposed!', blunted: 'Blunted ×0.55' };
+const DARK_BG = new Set(['lanthorn', 'archive', 'mouth', 'lastbell', 'hushed_night']);
 const ELEM_FX = { flame: 'flame', frost: 'frost', storm: 'storm', tone: 'tone' };
 
 export async function runBattle(encId, ctx = {}) {
@@ -119,7 +120,7 @@ export async function runBattle(encId, ctx = {}) {
     const avail = Math.max(90, feetY - topH - (portrait ? 14 : 46));
     const s = Math.max(0.5, Math.min(portrait ? (W < 500 ? 0.98 : 1.1) : 1.05, avail / 175));
     const heroes = b.activeHeroes().sort((a, c) => a.slot - c.slot);
-    const hs = portrait ? [[0.40, 14], [0.255, 0], [0.11, 26]] : [[0.30, 26], [0.19, 0], [0.10, 52]];
+    const hs = portrait ? [[0.40, 0], [0.255, 14], [0.11, 28]] : [[0.31, 0], [0.19, 24], [0.09, 50]];
     const depthK = portrait ? Math.min(1, avail / 300) : 1;
     heroes.forEach((u, i) => { const v = vis[u.uid]; const [fx, dy0] = hs[i] || hs[0]; const dy = dy0 * depthK; v.x = W * fx; v.y = feetY - dy * s; v.scale = s * (1 - Math.min(dy, 120) / 600); });
     const foes = b.foes().filter(f => f.hp > 0 || vis[f.uid].alpha > 0.02);
@@ -221,6 +222,7 @@ export async function runBattle(encId, ctx = {}) {
         if (u.side === 'hero') A.drawFigure(c2, u.id, x, v.y, v.scale, { pose, t, facing: 1 });
         else {
           const air = b.tagsOf(u).includes('airborne') ? Math.sin(t * 2 + v.x) * 6 - 10 * v.scale : 0;
+          if (DARK_BG.has(enc.backdrop)) { c2.shadowColor = 'rgba(200, 220, 255, 0.85)'; c2.shadowBlur = 10; }
           A.drawEnemy(c2, u.look, x, v.y + air, v.scale, { pose: u.hp <= 0 ? 'down' : (v.pose === 'attack' || v.pose === 'hurt' ? v.pose : 'idle'), t, facing: -1 });
         }
       } catch (e) { /* art may be mid-rewrite */ }
@@ -265,7 +267,7 @@ export async function runBattle(encId, ctx = {}) {
       if (u.side === 'foe') {
         pl.p.style.display = u.hp > 0 ? '' : 'none';
         const w = Math.max(150, Math.min(220, box.w));
-        let top = Math.max(layout.topH + 4, box.y - 52);
+        let top = Math.max(layout.topH + 4, box.y - (pl.p.offsetHeight || 52) - 4);
         let left = Math.max(4, Math.min(layout.W - w - 4, vis[u.uid].x - w / 2));
         const ph = pl.p.offsetHeight || 46;
         if (u.hp > 0) {
@@ -287,12 +289,15 @@ export async function runBattle(encId, ctx = {}) {
       }
     }
   }
+  // Elements someone in the company can actually bring (weakness chips for anything else stay hidden).
+  const partyElems = (() => { const set = new Set(); for (const h of b.heroes()) for (const id of [...h.skills, h.attack, h.resMove]) { const e = SKILLS[id]?.elem; if (e === 'best') ['flame', 'frost', 'storm', 'tone'].forEach(x => set.add(x)); else if (e) set.add(e); } return set; })();
+  const usableWeak = u => u.weak.filter(e => partyElems.has(e));
   const EXP_LABEL = { armored: 'ARMOR BROKEN', warded: 'WARD CRACKED', airborne: 'GROUNDED', hollow: 'STILLED' };
   function tagChips(u, compact) {
     return u.tags.map(tg => { const st = b.EXPOSE[tg]; const n = st && u.st[st] > 0 ? u.st[st] : 0;
       return n ? `<span class="bt-tag tag-${tg} exposed">✸<span>${compact ? EXP_LABEL[tg].split(' ').pop() : EXP_LABEL[tg]} ${n}</span></span>`
         : `<span class="bt-tag tag-${tg}">${TAG_INFO[tg].icon}<span>${TAG_INFO[tg].name}</span></span>`; }).join('')
-      + (u.weak.length ? `<span class="bt-weakgrp">${u.weak.map(e => `<span style="color:${ELEM_INFO[e].color}">${ELEM_INFO[e].icon}</span>`).join('')}</span>` : '');
+      + (usableWeak(u).length ? `<span class="bt-weakgrp">${usableWeak(u).map(e => `<span style="color:${ELEM_INFO[e].color}">${ELEM_INFO[e].icon}</span>`).join('')}</span>` : '');
   }
   function refreshFoebar() {
     if (!layout.portrait) { foebarEl.hidden = true; return; }
@@ -314,24 +319,30 @@ export async function runBattle(encId, ctx = {}) {
       if (!b.has(f, 'windup')) continue;
       // the engine's pending set is the single source of truth: these men each get one turn, then it lands
       const before = b.windPending(f).sort((a, c) => order(a) - order(c)).map(id => b.unit(id).name);
-      out[f.uid] = { name: f.mem.windName || SKILLS[f.mem.windNext]?.name || 'a heavy blow', heroTurns: before.length, before, nowHero: cur && cur.side === 'hero' ? cur.name : null };
+      const nsk = SKILLS[f.mem.windNext] || {}; const all = nsk.target === 'foes';
+      const cov = b.windPending(f).map(id => b.unit(id)).find(h => h && h.skills.includes('cover') && !b.has(h, 'hushed'));
+      out[f.uid] = { name: f.mem.windName || nsk.name || 'a heavy blow', heroTurns: before.length, before, all, coverer: cov ? cov.name : null, target: null, nowHero: cur && cur.side === 'hero' ? cur.name : null };
     }
     return out;
   }
   // Plain words: who still acts before the blow lands.
+  // What actually helps against the coming blow, from the pending set (who can still act before it lands).
+  function warnAdvice(w) {
+    if (!w.all) return w.target ? ` — aimed at ${w.target}: he should Guard` : ' — one of you will take it: Guard';
+    const hal = w.coverer; return hal ? ` — everyone should Guard, or ${hal}'s Stand Before shields the line` : ' — each man must Guard himself';
+  }
+  function whoList(a) { return a.length === 1 ? a[0] : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`; }
   function warnText(w) {
-    if (w.before == null) return `⚠ ${w.name} is coming`;
-    if (w.before.length === 0) return `⚠ ${w.name} lands now`;
-    if (w.before.length === 1) return w.nowHero === w.before[0] ? `⚠ ${w.name} lands after ${w.before[0]} acts — guard now` : `⚠ ${w.name} lands after ${w.before[0]} acts`;
-    if (w.before.length === 2) return `⚠ ${w.name} lands after ${w.before[0]} and ${w.before[1]} act`;
-    return `⚠ ${w.name} lands after ${w.before.slice(0, -1).join(', ')} and ${w.before[w.before.length - 1]} act`;
+    const what = `⚠ ${w.name}${w.all ? ' hits the whole line' : ''}`;
+    if (w.before == null) return `${what} soon${warnAdvice(w)}`;
+    if (w.before.length === 0) return `${what} — it lands now`;
+    return `${what} after ${whoList(w.before)} ${w.before.length === 1 ? 'acts' : 'act'}${warnAdvice(w)}`;
   }
   function warnShort(w) {
-    const nm = w.name.replace(/^The /, '');
+    const nm = w.name.replace(/^The /, '') + (w.all ? ' (all)' : '');
     if (w.before == null) return `⚠ ${nm}`;
     if (w.before.length === 0) return `⚠ ${nm} · now`;
-    if (w.before.length === 1) return `⚠ ${nm} · after ${w.before[0]}${w.nowHero === w.before[0] ? ' — guard!' : ''}`;
-    return `⚠ ${nm} · after ${w.before.join(', ')}`;
+    return `⚠ ${nm} · after ${w.before.join(', ')} · ${w.all ? (w.coverer ? `Guard / ${w.coverer} Stand Before` : 'all Guard') : 'Guard'}`;
   }
   function refreshPlates() {
     refreshFoebar();
@@ -344,7 +355,7 @@ export async function runBattle(encId, ctx = {}) {
       const tags = u.tags.map(tg => { const st = b.EXPOSE[tg]; const n = st && u.st[st] > 0 ? u.st[st] : 0;
         return n ? `<button class="bt-tag tag-${tg} exposed" data-tip="st:${st}" aria-label="${EXP_LABEL[tg]}">✸<span>${EXP_LABEL[tg]} · ${n}</span></button>`
           : `<button class="bt-tag tag-${tg}" data-tip="tag:${tg}" aria-label="${TAG_INFO[tg].name}">${TAG_INFO[tg].icon}<span>${TAG_INFO[tg].name}</span></button>`; }).join('');
-      const weak = u.weak.map(e => `<span class="bt-weak" data-tip="weak:${e}" title="Weak to ${ELEM_INFO[e].name}" style="color:${ELEM_INFO[e].color}">${ELEM_INFO[e].icon}</span>`).join('');
+      const weak = usableWeak(u).map(e => `<span class="bt-weak" data-tip="weak:${e}" title="Weak to ${ELEM_INFO[e].name}" style="color:${ELEM_INFO[e].color}">${ELEM_INFO[e].icon}</span>`).join('');
       const st = Object.keys(u.st).filter(s => STATUS_INFO[s] && u.st[s] > 0 && !STATUS_INFO[s].exposure).map(s => `<span class="bt-st ${STATUS_INFO[s].bad ? 'bad' : ''}" data-tip="st:${s}" title="${STATUS_INFO[s].name}">${STATUS_INFO[s].icon}</span>`).join('');
       const html = (tgMap[u.uid] ? `<span class="bt-warnline">${esc(warnText(tgMap[u.uid]))}</span>` : '') + tags + (weak ? `<span class="bt-weakgrp" data-tip="weaklist" title="Weak to">${weak}</span>` : '') + st;
       const ptags = pl.p.querySelector('.bt-ptags'); if (ptags.dataset.h !== html) { ptags.innerHTML = html; ptags.dataset.h = html; }
@@ -359,10 +370,14 @@ export async function runBattle(encId, ctx = {}) {
   root.addEventListener('pointerover', e => { const tEl = e.target.closest('[data-tip]'); if (tEl && e.pointerType === 'mouse' && !tipPinned) showTip(tEl.dataset.tip, tEl); });
   root.addEventListener('pointerout', e => { const tEl = e.target.closest('[data-tip]'); if (tEl && e.pointerType === 'mouse' && !tipPinned) tipEl.hidden = true; });
   // Tag text that only names men who are actually with the party.
-  function tagDesc(tg) { const T = TAG_INFO[tg]; const who = (G.party || []).includes(T.who); return who ? `${T.base} ${T.answer}` : T.base; }
+  function tagDesc(tg) {
+    const T = TAG_INFO[tg]; const who = (G.party || []).includes(T.who); if (!who) return T.base;
+    const benched = b.reserves().some(r => r.id === T.who);
+    return benched ? `${T.base} ${T.answer} Swap in ${CHARS[T.who].name} (free).` : `${T.base} ${T.answer}`;
+  }
   function showFoeTip(u, anchor) {
     const tags = b.tagsOf(u).map(tg => { const T = TAG_INFO[tg]; return `<div class="bt-tiprow"><b>${T.icon} ${T.name}</b> — ${esc(tagDesc(tg))}</div>`; }).join('');
-    const weak = u.weak.length ? `<div class="bt-tiprow">Weak to <b>${u.weak.map(e => ELEM_INFO[e].icon + ' ' + ELEM_INFO[e].name).join(', ')}</b> (×1.5)</div>` : '';
+    const weak = usableWeak(u).length ? `<div class="bt-tiprow">Weak to <b>${usableWeak(u).map(e => ELEM_INFO[e].icon + ' ' + ELEM_INFO[e].name).join(', ')}</b> (×1.5)</div>` : '';
     const res = u.resist.length ? `<div class="bt-tiprow">Resists ${u.resist.map(e => ELEM_INFO[e].name).join(', ')} (×0.5)</div>` : '';
     const st = Object.keys(u.st).filter(k => STATUS_INFO[k] && u.st[k] > 0).map(k => STATUS_INFO[k].icon + ' ' + STATUS_INFO[k].name).join(', ');
     tipPinned = true;
@@ -800,6 +815,8 @@ export async function runBattle(encId, ctx = {}) {
       if (!duetAnnounced && b.legalActions(u).duet?.usable) { duetAnnounced = true; hint('duetready', b.route === 'none' ? '<b>All Together</b> is ready — Orrin and the two beside him can ring as one. Press <b>Duet ♥</b>.' : `<b>A Duet is ready</b> — Orrin and ${esc(CHARS[b.route]?.name || '')} together. Press <b>Duet ♥</b>.`); banner(b.route === 'none' ? 'Duet ready — All Together' : `Duet ready — Orrin & ${CHARS[b.route]?.name || ''}`, 'res', 1800); }
       if (b.route && b.route !== 'none' && (u.id === 'orrin')) { const p = b.reserves().find(r => r.id === b.route && r.hp > 0); if (p && u.resonance >= 50 && p.resonance >= 50) hint('duetbench', `<b>A Duet is ready</b> — but ${esc(p.name)} is in reserve. <b>Swap</b> him onto the line, then use <b>Resonance ♥</b>.`); }
       if (b.route === 'none' && u.id === 'orrin' && b.legalActions(u).duet?.usable) hint('duetall', '<b>All Together</b> is ready — Orrin and the two beside him can ring as one. Find it under <b>Resonance ♥</b>.');
+      const fullMan = b.activeHeroes().find(h => h.resonance >= 100);
+      if (fullMan) hint('res', `<b>Resonance</b> — each man's ♪ gauge fills his own way. ${esc(fullMan.name)}'s is full: use <b>Resonance</b> in his command menu for ${esc(CHARS[fullMan.id].resName)}.`);
       if (b.reserves().length && b.turn > 1) hint('swap', `<b>Swapping is free.</b> Use <b>Swap</b> to bring a reserve in — if you swap out the man whose turn it is, the newcomer acts at once. Match the man to the foe.`);
     });
   }
@@ -830,6 +847,7 @@ export async function runBattle(encId, ctx = {}) {
   if (introOk) { banner(enc.intro, enc.boss ? 'boss' : 'info', 3200); await wait(enc.boss ? 1600 : 900); }
   hint('queue', coarse ? `<b>Turn order</b> — the strip at the top shows who acts next. While you choose a target it previews the new order: quick actions come round sooner.` : `<b>Turn order</b> — the strip at the top shows who acts next. Hover or pick an action to preview the new order: quick actions come round sooner.`);
   const tagged = b.livingFoes().find(f => f.tags.length);
+  if (tagged && b.reserves().some(r => r.id === TAG_INFO[tagged.tags[0]].who)) hint('swap', `<b>Swapping is free.</b> Use <b>Swap</b> to bring a reserve in — if you swap out the man whose turn it is, the newcomer acts at once. Match the man to the foe.`);
   if (tagged) { const tg = tagged.tags[0]; hint('tag_' + tg, `<b>${TAG_INFO[tg].icon} ${TAG_INFO[tg].name}</b> — ${esc(tagDesc(tg))} ${coarse ? 'Tap' : 'Click'} a foe's name for details.`); }
 
   // ---------- main loop ----------
@@ -867,6 +885,16 @@ export async function runBattle(encId, ctx = {}) {
   window.__battle = { over: result, summary: () => ({ ...b.summary(), over: result }) };
   return result;
 
+  function chimeNote() {
+    if (!canSpend()) return '';
+    const total = (G.party || []).reduce((a, id) => a + (G.chars[id]?.chimes || 0), 0);
+    const seen = G.seen.chimeNote; const ch = G.chapter || 0;
+    const btn = '<button class="bt-cbtn bt-rspend">Let the bells choose</button>';
+    if (!seen) { G.seen.chimeNote = { ch, total }; return `<p class="bt-rnote chimes">Chimes are earned by levelling. Spend them in the menu's Carillon to learn skills — or let the bells choose.</p>${btn}`; }
+    if (seen.ch === ch && total < seen.total + 3) return btn; // keep the button, skip the nag
+    G.seen.chimeNote = { ch, total };
+    return `<p class="bt-rnote chimes">${total} unspent Chimes — the Carillon has bells you can ring.</p>${btn}`;
+  }
   function canSpend() { return (G.party || []).some(id => G.chars[id] && nextNodes(G, id).some(n => n && n.cost <= (G.chars[id].chimes || 0))); }
   function showResults(out) {
     return new Promise(resolve => {
@@ -879,7 +907,7 @@ export async function runBattle(encId, ctx = {}) {
         ${stilledN ? `<p class="bt-rnote">${stilledN === 1 ? 'One of the forgotten was' : `${stilledN} of the forgotten were`} stilled — gently, and not for ever.</p>` : ''}<div class="bt-rgrid"><div><span>XP</span><b>${out.xp}</b></div><div><span>Coin</span><b>${out.coin}</b></div>${out.chimes ? `<div><span>Chimes</span><b>+${out.chimes}</b><small class="bt-rbreak">${[out.ups.length ? `${out.ups.length} level-up${out.ups.length === 1 ? '' : 's'}` : '', out.chimes - out.ups.length > 0 ? `${out.chimes - out.ups.length} boss bonus` : ''].filter(Boolean).join(' + ')}</small></div>` : ''}</div>
         ${items ? `<ul class="bt-ritems">${items}</ul>` : ''}
         <div class="bt-rmen">${(G.party || []).map(id => { const c = G.chars[id]; if (!c) return ''; return `<div class="bt-rman ${ups[id] ? 'up' : ''}"><img src="${portrait(id, 48)}" alt=""><b>${esc(CHARS[id].name)}</b><span>Lv ${c.lv}${ups[id] ? ' ▲' : ''}</span>${ups[id] ? '<em>Level up! +Chime</em>' : ''}</div>`; }).join('')}</div>
-        ${canSpend() ? '<p class="bt-rnote chimes">Unspent Chimes: ring new bells on the Carillon (menu) — or let the bells choose.</p><button class="bt-cbtn bt-rspend">Let the bells choose</button>' : ''}
+        ${chimeNote()}
         <button class="bt-cbtn glow bt-rgo">Continue</button></div>`;
       root.append(box);
       if (out.ups.length) sfx('levelup');

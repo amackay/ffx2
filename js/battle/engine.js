@@ -419,7 +419,7 @@ export function createBattle(opts) {
           const open = (tag, st, text) => { if (t.tags.includes(tag) && !has(t, st)) { applyStatus(u, t, st, 2, ev, fresh); ev.push({ t: 'expose', uid: t.uid, tag, status: st }); ev.push({ t: 'text', text, kind: 'info' }); } };
           if (r.notes.includes('pierce')) open('armored', 'broken', `${t.name}'s armor is BROKEN — every blow lands harder!`);
           if (r.notes.includes('cracked')) open('warded', 'wardcrack', `${t.name}'s ward is CRACKED — blades bite now!`);
-          if (r.notes.includes('tone') && sk.kind === 'mag') open('hollow', 'stilled', `${t.name} is STILLED by the true note — everyone can hurt it!`);
+          if (r.notes.includes('tone') && sk.kind === 'mag') { if (t.tags.includes('hollow') && !has(t, 'stilled') && u.id === 'orrin') u.mp = Math.min(u.mmp, u.mp + 2); open('hollow', 'stilled', `${t.name} is STILLED by the true note — everyone can hurt it!`); }
         }
         if (alive(t) && t.side === 'foe' && u.id === 'lucan' && sk.ranged && t.tags.includes('airborne') && !has(t, 'grounded') && (sk.ground || R() < 0.35)) {
           applyStatus(u, t, 'grounded', sk.ground || 1, ev, fresh);
@@ -516,6 +516,7 @@ export function createBattle(opts) {
 
   function endOfTurn(u, ev, fresh) {
     if (!alive(u)) return;
+    if (u.id === 'orrin' && u.side === 'hero' && u.mp < u.mmp) u.mp = Math.min(u.mmp, u.mp + 2); // the bell-hammer hums: a little MP back each turn
     if (has(u, 'rust')) { const d = Math.max(1, Math.round(u.mhp * (u.boss ? 0.025 : 0.07))); dealDamage(null, u, d, ev, { notes: ['rust'] }); }
     if (alive(u) && has(u, 'regen')) heal(u, u, u.mhp * 0.08, ev);
     for (const k of Object.keys(u.st)) {

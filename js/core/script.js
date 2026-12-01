@@ -17,14 +17,28 @@ let depth = 0;
 
 export function itemName(id) { return (D.ITEMS && D.ITEMS[id] && D.ITEMS[id].name) || id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); }
 
-export function giveItems(obj, quiet = false) {
+// Gifts in one beat (a chest, or consecutive give/coin commands before the next line) share one toast.
+let gift = [];
+export function flushGifts(prefix = 'Received') {
+  if (!gift.length) return;
+  toast(`${prefix}: ${gift.join(' · ')}`); audio.sfx('chest');
+  gift = [];
+}
+export function giveItems(obj, quiet = false, batch = false) {
   const parts = [];
   for (const [k, n] of Object.entries(obj || {})) {
     G.inv[k] = (G.inv[k] || 0) + n;
     if (G.inv[k] <= 0) delete G.inv[k];
     if (n > 0) parts.push(`${itemName(k)}${n > 1 ? ' ×' + n : ''}`);
   }
-  if (parts.length && !quiet) { toast('Received ' + parts.join(', ')); audio.sfx('chest'); }
+  if (quiet || !parts.length) return parts;
+  gift.push(...parts);
+  if (!batch) flushGifts();
+  return parts;
+}
+export function giveCoin(n, batch = false) {
+  G.coin = Math.max(0, (G.coin || 0) + n);
+  if (n > 0) { gift.push(`${n} coin`); audio.sfx('coin'); if (!batch) flushGifts(); }
 }
 
 function noteNames(set) { for (const k of Object.keys(set || {})) { const m = /^name_(\d)$/.exec(k); if (m) markName(m[1]); } }
@@ -33,8 +47,8 @@ function applyState(c) {
   if (c.aff) for (const [k, n] of Object.entries(c.aff)) addAff(k, n);
   if (c.join) { join(c.join); if (!skipping) toast(`*${nameOf(c.join)}* joins the road.`); }
   if (c.leave) leave(c.leave);
-  if (c.give) giveItems(c.give, skipping);
-  if (c.coin) { G.coin = Math.max(0, (G.coin || 0) + c.coin); if (!skipping && c.coin > 0) toast(`+${c.coin} coin`); }
+  if (c.give) giveItems(c.give, skipping, true);
+  if (c.coin) { if (skipping) G.coin = Math.max(0, (G.coin || 0) + c.coin); else giveCoin(c.coin, true); }
   if (c.learn) {
     const [who, sk] = c.learn;
     const ch = G.chars[who];
@@ -162,6 +176,7 @@ async function execInner(id) {
     if (c.sfx && !skipping) audio.sfx(c.sfx);
     applyState(c);
 
+    if (c.choice || c.say !== undefined || c.nar !== undefined || c.card || c.battle || c.puzzle || c.area || c.credits) flushGifts();
     if (c.choice) {
       skipping = false; S.skipping = false;
       const ok = o => { try { return !o.if || o.if(G); } catch (e) { return false; } };
@@ -244,6 +259,7 @@ async function execInner(id) {
     if (c.area) { skipping = false; return { kind: 'area', area: c.area, x: c.x ?? 100 }; }
     if (c.credits) { skipping = false; return { kind: 'credits' }; }
   }
+  flushGifts();
   return { kind: 'end' };
 }
 

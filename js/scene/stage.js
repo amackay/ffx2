@@ -132,8 +132,11 @@ function measureBox(h) {
   const now = performance.now();
   if (now - boxCheck > 250) {
     boxCheck = now;
-    const w = document.querySelector('.dlg-layer.open .dlg-wrap');
+    const w = document.querySelector('.dlg-layer.open:not(.choosing) .dlg-wrap');
     boxTop = w ? w.offsetTop : h;
+    // a docked choice list: the people you are choosing between stand above it, not behind it
+    const ch = document.querySelector('.choice-layer:not(.out) .choices');
+    if (ch && view.portrait) boxTop = Math.min(boxTop, ch.offsetTop + 6);
   }
   return boxTop || h;
 }
@@ -240,7 +243,7 @@ export function drawStage(c, bg, w, h, t) {
       c.fillStyle = g; c.fillRect(p.x - hh, feet - hh * 1.2, hh * 2, hh * 1.3);
     }
     const s = sc * (p.row ? 0.9 : p.back ? 0.92 : 1);
-    const fy = feet - (p.row ? 26 * sc : p.back ? 4 : 0);
+    const fy = feet - (p.row ? 26 * sc : 0);   // second-rank men stand on the same ground (no lift onto walls behind)
     const opts = { pose: p.pose || 'idle', t: t * 0.9 + p.x * 0.01, facing: p.facing, lean: p.lean || 0 };
     // non-speakers are dimmed with a tint composited onto the figure alone (no per-frame ctx.filter: it is slow on phones)
     const fid = figureId(p.look);

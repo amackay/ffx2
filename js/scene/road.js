@@ -7,7 +7,7 @@ import { A, audio } from '../core/deps.js';
 import { view, canvas, TS, FAST } from '../core/view.js';
 import { held, pushHandler } from '../core/input.js';
 import { el, html, layer, button, fade, toast, bellIcon, sleep, guardLayer, navHandler } from '../ui/dom.js';
-import { runScene, giveItems } from '../core/script.js';
+import { runScene, giveItems, giveCoin, flushGifts } from '../core/script.js';
 import { runBattle } from './battle.js';
 import { openMenu, openSaveMenu, anyBuyable, anyUpgrade, autoSpendAll } from '../ui/menu.js';
 import { openShop } from '../ui/shop.js';
@@ -188,8 +188,9 @@ export function runRoad(areaId, startX) {
         case 'echo': return guard(() => fight(o, true));
         case 'chest': return guard(async () => {
           G.opened[o.id] = true; audio.sfx('chest');
-          if (o.give) giveItems(o.give);
-          if (o.coin) { G.coin = (G.coin || 0) + o.coin; toast(`Found ${o.coin} coin`); audio.sfx('coin'); }
+          if (o.give) giveItems(o.give, false, true);
+          if (o.coin) giveCoin(o.coin, true);
+          flushGifts('Found');
           try { A.spawnFx('sparkle', o.x - camX, A.GROUND_Y(view.H) - 30, {}); } catch (e) { /* */ }
           await sleep(200);
         });
@@ -207,9 +208,9 @@ export function runRoad(areaId, startX) {
           toast('You rest a while by the fire. Everyone is restored.');
         });
         case 'save': return guard(async () => {
+          // the bell rests and autosaves; manual slots live in the menu's Save tab
           healAll(); autosave(); audio.sfx('save');
-          toast(storageOK ? 'The save-bell hums. Saved — and everyone is restored.' : 'The save-bell hums. Everyone is restored — but this browser won\'t keep saves.');
-          await openSaveMenu('save');
+          toast(storageOK ? 'The save-bell hums. Saved, and everyone is rested.' : 'The save-bell hums. Everyone is rested — but this browser won\'t keep saves.');
         });
         case 'shop': return guard(() => openShop(o.shop, o.name));
         case 'exit': return guard(async () => {
@@ -378,7 +379,7 @@ export function runRoad(areaId, startX) {
       try { A.drawFigure(c, id, x, gy, fs, { pose: walking ? 'walk' : 'idle', t, facing }); } catch (e) { /* */ }
     }
     function positionPrompt(gy, fs) {
-      const o = !busy && S.mode === 'road' ? near : null;
+      const o = !busy && S.mode === 'road' && !banner.classList.contains('in') ? near : null;   // never over the area title
       if (!o) { prompt.classList.remove('show'); actBtn.classList.remove('show'); return; }
       let label = PROMPT[o.type] || 'Look';
       if (o.type === 'heart' && o.man) label = `A quiet word with ${({ hal: 'Hal', jas: 'Jas', ilyas: 'Ilyas', lucan: 'Lucan' })[o.man] || o.man}`;

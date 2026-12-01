@@ -5,7 +5,7 @@ export const ENCOUNTERS = {
   tut_1: { chapter: 0, enemies: ['stray', 'stray'], backdrop: 'caldmere', music: 'battle',
     intro: 'Grey Strays — someone\'s neighbours, forgotten. A true note stills them: try Orrin\'s Tone.', teach: 'hollow' },
 
-  fens_1: { chapter: 1, enemies: ['reedwight', 'boglamp', 'reedwight'], backdrop: 'fens', music: 'battle',
+  fens_1: { chapter: 1, lead: 'jas', enemies: ['reedwight', 'boglamp', 'reedwight'], backdrop: 'fens', music: 'battle',
     intro: 'The Bog-Lamp is Swift: blows slide off it. Jas\'s knives never miss.', teach: 'swift' },
   fens_2: { chapter: 1, enemies: ['mirecrab', 'reedwight'], backdrop: 'fens', music: 'battle',
     intro: 'A Mirecrab: Armored. Hal\'s Sunder goes straight through.', teach: 'armored' },
@@ -15,7 +15,7 @@ export const ENCOUNTERS = {
     intro: 'The Fen-Warden bars the Second Bell. Watch it wind up — Guard, or let Hal stand before you.',
     outro: 'The drowned knight kneels, and is still. The Second Bell is free.' },
 
-  lan_1: { chapter: 2, enemies: ['pageghast', 'pageghast'], backdrop: 'lanthorn', music: 'battle',
+  lan_1: { chapter: 2, lead: 'ilyas', enemies: ['pageghast', 'pageghast'], backdrop: 'lanthorn', music: 'battle',
     intro: 'Pageghasts are Warded: blades barely bite, but spells crack them open.', teach: 'warded' },
   lan_2: { chapter: 2, enemies: ['lampwraith', 'inkmoth', 'lampwraith'], backdrop: 'lanthorn', music: 'battle', teach: 'swift' },
   lan_3: { chapter: 2, enemies: ['pageghast', 'inkmoth', 'lampwraith'], backdrop: 'archive', music: 'battle', teach: 'mixed' },
@@ -24,7 +24,7 @@ export const ENCOUNTERS = {
     intro: 'The Index catalogues whoever acts last — and re-shelves its weakness. Read the tag before you cast.',
     outro: 'Ten thousand cards drift down like snow. Somewhere beneath them, the Third Bell hums.' },
 
-  stair_1: { chapter: 3, enemies: ['snowkite', 'snowkite'], backdrop: 'stair', music: 'battle',
+  stair_1: { chapter: 3, lead: 'lucan', enemies: ['snowkite', 'snowkite'], backdrop: 'stair', music: 'battle',
     intro: 'Snowkites are Airborne: hammers swing at air. Arrows and spells bring them down.', teach: 'airborne' },
   stair_2: { chapter: 3, enemies: ['cairnback', 'choirshade'], backdrop: 'stair', music: 'battle', teach: 'mixed' },
   stair_3: { chapter: 3, enemies: ['snowkite', 'cairnback', 'choirshade'], backdrop: 'highchoir', music: 'battle', teach: 'mixed' },

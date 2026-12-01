@@ -12,7 +12,7 @@ export const NAMES = {
   tam: 'Old Tam', edric: 'Edric', monk: 'Monk', bargeman: 'Bargeman', elder: 'Elder', guard: 'Guard',
   scholar: 'Scholar', innkeep: 'Innkeeper',
 };
-const CPS = [28, 55, 110, Infinity];
+const CPS = [32, 72, 130, Infinity];   // Normal is brisk; a tap always completes the line at once
 
 let root = null, box, nameEl, textEl, nextEl, portWrap, portCanvas, toolbar, autoBtn, fastBtn;
 let onSkipCb = null, autoOn = false, popInput = null, current = null;

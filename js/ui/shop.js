@@ -10,6 +10,18 @@ const FALLBACK = { fens: ['tonic'], lanthorn: ['tonic'], stair: ['tonic'], hushe
 
 const statTxt = it => it && it.stats ? Object.entries(it.stats).map(([k, v]) => `${k.replace('Pct', '%').toUpperCase()} ${v > 0 ? '+' : ''}${v}`).join(' · ') : (it && it.desc) || '';
 const nameOf = id => (D.CHARS && D.CHARS[id] && D.CHARS[id].name) || id;
+const gearScore = it => !it ? -1 : Object.values(it.stats || {}).reduce((a, b) => a + b, 0) + (it.effect ? 4 : 0);
+// party members who could wear this and would be better off for it
+function upgradeWho(id) {
+  const it = D.ITEMS && D.ITEMS[id]; if (!it || (it.type !== 'weapon' && it.type !== 'charm')) return [];
+  return G.party.filter(p => {
+    const c = G.chars[p]; if (!c) return false;
+    if (it.for && !(Array.isArray(it.for) ? it.for.includes(p) : it.for === p)) return false;
+    const cur = c[it.type] ? D.ITEMS[c[it.type]] : null;
+    return gearScore(it) > gearScore(cur) && !(G.inv[id] > 0);
+  });
+}
+
 // After buying gear: "Equip on <name> now?" with what it replaces (default yes)
 function offerEquip(id, it) {
   const who = G.party.filter(p => G.chars[p] && (!it.for || (Array.isArray(it.for) ? it.for.includes(p) : it.for === p)));
@@ -63,13 +75,22 @@ export function openShop(shopId, title = 'Stall') {
       list.innerHTML = '';
       const ids = mode === 'buy' ? stock : Object.keys(G.inv).filter(k => G.inv[k] > 0 && info(k).type !== 'key' && !info(k).keep && info(k).price);
       if (!ids.length) list.append(el('p', 'muted', mode === 'buy' ? 'Nothing for sale today.' : 'Nothing worth selling.'));
-      for (const id of ids) {
+      // buying: "For your party" first — gear someone can wear that beats what he has — then everything else
+      let order = ids, ups = {};
+      if (mode === 'buy') {
+        ups = Object.fromEntries(ids.map(id => [id, upgradeWho(id)]).filter(x => x[1].length));
+        const gear = ids.filter(id => ups[id]), rest = ids.filter(id => !ups[id]);
+        order = [...(gear.length ? ['#For your party'] : []), ...gear, ...(gear.length ? ['#Supplies & more'] : []), ...rest];
+      }
+      for (const id of order) {
+        if (id.startsWith('#')) { list.append(el('div', 'shop-sec sc', id.slice(1))); continue; }
         const it = info(id);
         const price = mode === 'buy' ? (it.price || 0) : Math.floor((it.price || 0) / 2);
         const row = el('div', 'item-row');
         const stat = it.stats ? Object.entries(it.stats).map(([k, v]) => `${k.toUpperCase()} ${v > 0 ? '+' : ''}${v}`).join(' · ') : '';
         const forWho = it.for ? ` · for ${(Array.isArray(it.for) ? it.for : [it.for]).map(w => D.CHARS?.[w]?.name || w).join(', ')}` : '';
-        row.innerHTML = `<div class="it-main"><div class="it-name">${escapeHtml(it.name)} <span class="it-n">owned ${G.inv[id] || 0}</span></div><div class="it-desc">${escapeHtml(it.desc || stat)}${stat && it.desc ? ' · ' + stat : ''}${escapeHtml(forWho)}</div></div>`;
+        const up = ups[id] ? `<span class="it-up">▲ better for ${ups[id].map(nameOf).join(', ')}</span>` : '';
+        row.innerHTML = `<div class="it-main"><div class="it-name">${escapeHtml(it.name)} <span class="it-n">owned ${G.inv[id] || 0}</span> ${up}</div><div class="it-desc">${escapeHtml(it.desc || stat)}${stat && it.desc ? ' · ' + stat : ''}${escapeHtml(forWho)}</div></div>`;
         const b = button(`${mode === 'buy' ? 'Buy' : 'Sell'} · ${price}`, 'mini' + (mode === 'buy' ? ' primary' : ''), () => {
           if (mode === 'buy') {
             if ((G.coin || 0) < price) { audio.sfx('cancel'); toast('Not enough coin.'); return; }

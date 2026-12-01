@@ -157,7 +157,7 @@ async function saveRoundtrip(browser, base) {
     await page.locator('.shop-box').waitFor({ timeout: 10000 });
     await page.waitForTimeout(450);
     const before0 = await page.evaluate(() => ({ coin: __t.G.coin, tonic: __t.G.inv.tonic || 0 }));
-    await page.locator('.shop-list .item-row').first().getByRole('button', { name: /Buy/ }).click();
+    await page.locator('.shop-list .item-row', { hasText: /^Tonic/ }).first().getByRole('button', { name: /Buy/ }).click();
     await page.waitForTimeout(200);
     const after0 = await page.evaluate(() => ({ coin: __t.G.coin, tonic: __t.G.inv.tonic || 0 }));
     await page.keyboard.press('Escape');
@@ -240,7 +240,7 @@ async function saveRoundtrip(browser, base) {
     await page.locator('.shop-box').waitFor({ timeout: 10000 });
     await page.waitForTimeout(450);
     const b1 = await page.evaluate(() => ({ coin: __t.G.coin, tonic: __t.G.inv.tonic || 0 }));
-    await page.locator('.shop-list .item-row').first().getByRole('button', { name: /Buy/ }).click();
+    await page.locator('.shop-list .item-row', { hasText: /^Tonic/ }).first().getByRole('button', { name: /Buy/ }).click();
     await page.waitForTimeout(200);
     const a1 = await page.evaluate(() => ({ coin: __t.G.coin, tonic: __t.G.inv.tonic || 0 }));
     await page.keyboard.press('Escape');
@@ -380,8 +380,8 @@ async function reviewChecks(browser, base) {
     await talkTo(page, 2180);
     await page.locator('.shop-box').waitFor({ timeout: 10000 }); await sleep(500);
     await page.keyboard.down('Enter'); for (let i = 0; i < 30; i++) { await page.keyboard.down('Enter'); await sleep(30); } await page.keyboard.up('Enter');
-    const tonic = await page.evaluate(() => __t.G.inv.tonic || 0);
-    ok('held Enter in the shop buys once', tonic === 1, `tonics bought ${tonic}`);
+    const tonic = await page.evaluate(() => Object.values(__t.G.inv).reduce((a, b) => a + b, 0));
+    ok('held Enter in the shop buys once', tonic === 1, `items bought ${tonic}`);
     await ctx.close();
   } catch (e) { ok('held Enter in shop', false, e.message.split('\n')[0]); }
 
