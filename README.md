@@ -3,10 +3,10 @@
 **Play it: https://amackay.github.io/ffx2/**
 
 An original browser JRPG, made in a day as a gift. The brief was one line: *"Final Fantasy X, but better and gayer."*
-So: a doomed pilgrimage with a lie at its heart, turn-queue battles, and a road walked by five men, four of whom you can fall in love with. Everything here is original: world, story, characters, art, music.
+So: a doomed pilgrimage with a lie at its heart, turn-queue battles, and a road walked by five men, four of whom you can fall in love with. Every character is a man, and all of them are adults. Everything here is original: world, story, characters, art, music.
 
 ## The story
-Every thirty years the Hush comes down the Bell Road: a grey quiet that eats sound, then memory, then people. The Order of Bells answers by sending one man north to ring the seven great bells. He does not come home. This year it is Orrin Vael, a bell-founder's apprentice with nobody to miss him. He does not walk alone for long.
+Every thirty years the Hush comes down the Bell Road: a grey quiet that eats sound, then memory, then people. The Order of Bells answers by sending one man north to ring the seven great bells. He does not come home. This year it is Orrin Vael, twenty-six, a journeyman bell-founder with nobody to miss him. He does not walk alone for long.
 
 - **Hal**, the Warden sworn to deliver him. Huge, devout, cannot lie.
 - **Jas**, a barge-folk smuggler who flirts as armour.
@@ -26,13 +26,13 @@ Every thirty years the Hush comes down the Bell Road: a grey quiet that eats sou
 ## What is in the game
 - A complete story in a prologue and five chapters, title to credits: about two to three hours.
 - Five endings: a romance route for each of Hal, Jas, Ilyas and Lucan, and a Companions route that is its own full ending.
-- A conditional-turn battle system with a visible, previewable turn queue, free swaps, enemy tags, Resonance moves and route Duets; 22 enemy kinds, six bosses, three difficulty settings.
+- Turn-queue battles: the order of turns is always visible and previews how each action changes it. Free swaps, enemy tags, Resonance moves and route Duets; 17 kinds of foe and six bosses, three difficulty settings.
 - No random encounters: foes stand on the road where you can see them. Optional echoes if you want to train.
 - A short, skippable bell-ringing puzzle at each shrine.
 - Optional side content: three "quiet word" scenes with each man as your bond grows, nine *lost names* to find by the roadside (they come home in the ending), wayside characters, a letter from the Precentor, shops and gear.
-- Twenty-six illustrated moments: each route's first kiss, morning after, last night and epilogue, the finale, and a handful of gestures along the road.
+- Thirty-two illustrated moments: each route's first kiss, morning after, last night and epilogue, the finale, and a handful of gestures along the road.
 - **Keepsakes** on the title screen after your first ending: a gallery of illustrations you have seen, a jukebox, and the endings you have reached. New Game can then skip text you have already read.
-- All art drawn in code (Canvas 2D); all music and sound synthesised live (WebAudio): 21 tracks built on one seven-note bell motif, including a theme for each man.
+- All art drawn in code (Canvas 2D); all music and sound synthesised live (WebAudio): 22 tracks built on one seven-note bell motif, including a theme for each man.
 - No dependencies, no build step, no backend.
 
 ## Development

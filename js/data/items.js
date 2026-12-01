@@ -8,9 +8,9 @@ export const ITEMS = {
   strong_tonic: { name: 'Strong Tonic', desc: 'Lanthorn-distilled. Restores all HP to one man.', type: 'consumable', price: 60, heal: 1, target: 'ally' },
   draught: { name: 'Clear Draught', desc: 'Cold spring-water with a bell\'s chime in it. Restores 40% MP.', type: 'consumable', price: 35, mpHeal: 0.4, target: 'ally' },
   bellsalt: { name: 'Bell-Salt', desc: 'Scraped from the lip of a great bell. Revives a fallen man at 50% HP.', type: 'consumable', price: 80, revive: 0.5, target: 'down' },
-  balm: { name: 'Hush-Balm', desc: 'Beeswax and lavender. Cures Hushed, Rust, Slow and the Unnamed mark.', type: 'consumable', price: 25, cleanse: true, target: 'ally' },
+  balm: { name: 'Hush-Balm', desc: 'Beeswax and lavender. Cures Hushed, Rust, Dragging and the Unnamed mark.', type: 'consumable', price: 25, cleanse: true, target: 'ally' },
   smokepot: { name: 'Stink-Pot', desc: 'Barge-folk\'s favourite. Every foe Staggers (turns pushed back).', type: 'consumable', price: 40, delayAll: 35, target: 'foes' },
-  honeycake: { name: 'Honey-Cake', desc: 'Shared round the line: Regen for everyone.', type: 'consumable', price: 45, regenAll: 4, target: 'allies' },
+  honeycake: { name: 'Honey-Cake', desc: 'Shared round the line: Mending for everyone.', type: 'consumable', price: 45, regenAll: 4, target: 'allies' },
 
   // ---- weapons: Orrin (bell-hammers, +mag mostly) ----
   hammer_1: { name: 'Apprentice\'s Hammer', desc: 'The tuning-hammer Orrin learned on.', type: 'weapon', for: 'orrin', price: 0, stats: { str: 3, mag: 3 } },
@@ -38,10 +38,10 @@ export const ITEMS = {
   reed_whistle: { name: 'Reed Whistle', desc: '+3 Speed.', type: 'charm', price: 120, stats: { spd: 3 } },
   ink_seal: { name: 'Archivist\'s Seal', desc: '+15% magic damage.', type: 'charm', price: 200, stats: { magPct: 15 } },
   ward_knot: { name: 'Warding Knot', desc: 'Begin each battle with Ward.', type: 'charm', price: 160, effect: 'startWard' },
-  quick_rope: { name: 'Bell-Rope Braid', desc: 'Begin each battle with Haste.', type: 'charm', price: 220, effect: 'startHaste' },
+  quick_rope: { name: 'Bell-Rope Braid', desc: 'Begin each battle with Quickened.', type: 'charm', price: 220, effect: 'startHaste' },
   salt_ring: { name: 'Salt Ring', desc: 'Cannot be Hushed.', type: 'charm', price: 200, effect: 'noHush' },
   ledger_page: { name: 'Ledger Page', desc: 'Resonance fills 30% faster.', type: 'charm', price: 180, effect: 'resFast' },
-  lantern_shard: { name: 'Lantern Shard', desc: 'Regen for the first turns of each battle.', type: 'charm', price: 170, effect: 'startRegen' },
+  lantern_shard: { name: 'Lantern Shard', desc: 'Mending for the first turns of each battle.', type: 'charm', price: 170, effect: 'startRegen' },
   grey_thread: { name: 'Grey Thread', desc: 'A thread from a tuner\'s coat. +25% Tone damage.', type: 'charm', price: 190, keep: true, effect: 'toneUp' },
   // ---- late, dear charms: something worth saving for (stats only) ----
   saints_bell: { name: 'Saint\'s Small Bell', desc: 'Rung once a year on the Stair. +20% max HP, +4 Defence, +4 Resolve.', type: 'charm', price: 650, stats: { hpPct: 20, def: 4, res: 4 } },
