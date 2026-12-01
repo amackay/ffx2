@@ -82,7 +82,7 @@ function installMoments(route) {
     ['epi_first_line', s => s.inner && s.inner.startsWith('epi_') && (lines[s.inner] || 0) >= 1 && s.dialogue && !s.dialogue.typing],
     ['epi_a', s => s.inner && s.inner.startsWith('epi_') && (lines[s.inner] || 0) >= 4 && s.dialogue && !s.dialogue.typing],
     ['epi_b', s => s.inner && s.inner.startsWith('epi_') && (lines[s.inner] || 0) >= 10 && s.dialogue && !s.dialogue.typing],
-    ['ending_card', s => !!document.querySelector('.card-layer.hold.ready') && /ending/.test(document.querySelector('.card-layer').textContent)],
+    ['ending_card', s => !!document.querySelector('.card-layer.hold') && /ending/.test(document.querySelector('.card-layer').textContent)],
     ['credits', s => s.mode === 'credits' && creditsAt && performance.now() - creditsAt > 7000],
     ['final_card', s => !!document.querySelector('.final-card')],
   ];
@@ -93,6 +93,8 @@ function installMoments(route) {
     const text = s.dialogue && s.dialogue.text;
     if (text && text !== lastText) { lastText = text; const k = s.inner || s.scene; lines[k] = (lines[k] || 0) + 1; }
     if (s.mode === 'credits' && !creditsAt) creditsAt = performance.now();
+    // the pre-boss chimes prompt (normal-speed bell scenes): let the bells choose
+    const cpb = document.querySelector('.chime-prebattle .btn.primary'); if (cpb) { cpb.click(); return { status: 'running' }; }
     if (taken.has('final_card') && document.querySelector('.final-card') && T.S.advanceFn) T.S.advanceFn();
     if (s.mode === 'road' && D.retries) { D.retries = 0; T.S.retryHook = null; }
     // bell scenes (bosses) play at normal speed so they can be photographed; road foes stay fast

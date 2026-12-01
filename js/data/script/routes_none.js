@@ -209,6 +209,7 @@ export default {
     { nar: "The Order let you have the Last Bell. Nobody else wanted it. It came south in pieces on four carts, and Hal walked beside every mile of it." },
     { nar: "You broke it down in Tam's yard and cast it again: seven handbells, small enough to close a fist around. Each has a name in the lip." },
     { bg: 'foundry_home' },
+    { pose: { tam: 'idle', edric_whole: 'idle' } },   // seven men round Tam's table
     { nar: "Tam's kitchen table seats four, if they're friendly. Tonight there are seven men round it, and Lucan is sitting on a flour barrel." },
     { say: 'jas', e: 'grin', t: "Tam. Tam. Is there more of the… the brown thing. With the onions." },
     { say: 'tam', e: 'neutral', t: "It's called stew. There's more. Get it yourself, you're not a guest, you're a nuisance." },
