@@ -127,7 +127,7 @@ export default {
     { bg: 'stair' },
     { if: (G) => G.flags.met_osk, go: 'again' },
     { set: { met_osk: true } },
-    { nar: 'In a hut by the four-thousandth step, a broad monk is braiding bell-rope from a rack of hemp. He doesn\'t stop. He looks at your hands instead of your face.' },
+    { nar: 'Outside a hut by the four-thousandth step, a broad monk is braiding bell-rope from a rack of hemp. He doesn\'t stop. He looks at your hands instead of your face.' },
     { say: 'npc', name: 'Brother Osk', look: 'monk', t: 'Founder\'s hands. Burns on the heel and the thumb-web. Who taught you to pour? He let you pour too young.' },
     { say: 'orrin', e: 'wry', t: 'Tam Corrow. And I didn\'t ask him.' },
     { say: 'orrin', e: 'neutral', t: 'Your lay\'s tight. Three strands, opposite twist. You wax it after?' },
