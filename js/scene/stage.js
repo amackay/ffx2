@@ -179,6 +179,9 @@ export function drawStage(c, bg, w, h, t) {
     const pi = others.findIndex(m => m.key === partner || m.look === partner);
     if (pi > 0) others.unshift(others.splice(pi, 1)[0]);
   }
+  // huge shapes (the First Ringer) are not given a slot: they loom behind the company, centred
+  const looming = others.filter(m => isEnemyLook(m.look));
+  others = others.filter(m => !isEnemyLook(m.look));
   const n = others.length;
   const crowd = n >= 3;
   const sc = Math.max(0.55, Math.min(portrait ? 1.35 : 1.45, avail / 180)) * (ring ? (portrait ? 0.7 : 0.82) : crowd ? (portrait ? 0.66 : 0.86) : 1);
@@ -217,8 +220,9 @@ export function drawStage(c, bg, w, h, t) {
     // anyone else in a two-hander is a visitor: on the far side, a step back
     people.slice(2).forEach((p, i, arr) => { p.x = w * (portrait ? 0.9 : 0.8 + 0.08 * (i - (arr.length - 1) / 2)); p.back = true; p.row = 1; p.lean = 0; p.facing = -1; });
   }
-  // back-most first
-  people.sort((a, b) => (b.back ? 1 : 0) - (a.back ? 1 : 0));
+  for (const m of looming) people.push({ look: m.look, x: w * (portrait ? 0.55 : 0.62), facing: -1, speaking: speakerKey === m.key, born: m.born, loom: true, pose: poseOf(m.key, m.look) });
+  // back-most first (looming shapes behind everyone)
+  people.sort((a, b) => (b.loom ? 2 : b.back ? 1 : 0) - (a.loom ? 2 : a.back ? 1 : 0));
   let fireDrawn = false;
   const drawFire = () => { if (lit && !fireDrawn) { fireDrawn = true; try { A.drawProp(c, 'campfire', fireX, feet, sc * 0.9, t); } catch (e) { /* */ } } };
   // in the grey Hushed Lands the world is pale: give people a soft dark ground so they keep their contrast
