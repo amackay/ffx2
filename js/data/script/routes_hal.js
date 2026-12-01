@@ -142,6 +142,7 @@ export default {
     { say: 'orrin', e: 'grin', t: 'Much worse. Buckles. Now.' },
     { nar: 'In the end you do it together, your hands and his on the same straps, and the plate goes into the grass a piece at a time.' },
     { costume: { hal: 'plain' } },
+    { bg: 'eve_grass_laid', keep: true },
     { label: 'talk' },
     { say: 'hal', e: 'neutral', t: 'I should tell you. I haven\'t done this often.' },
     { say: 'hal', e: 'closed', t: 'There was a ferryman at Gannet Crossing, when I was twenty. He asked me to stay on the river with him. I chose the Order.' },
