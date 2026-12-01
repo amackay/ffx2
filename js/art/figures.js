@@ -61,7 +61,10 @@ LOOK.maren = { skin: '#d4a284', sk2: '#a87460', hair: '#b8b4ac', hair2: '#7e7a74
   shirt: '#d8ccb0', coat: '#c8b494', coat2: '#a8946e', vest: 1, coatLen: 0.2, pants: '#5a4a38', boots: '#3a2a1e', belt: '#4a3424', weapon: 'staff', rim: '#ffe0b8' };
 LOOK.ossian_dirty = Object.assign({}, LOOK.ossian, { coat: '#cfc8b8', coat2: '#a89c88', grime: 1, stole: '#a8843a' });
 // which look a man wears in a given costume; unknown pairs fall back to the man himself
-const COSTUMES = { hal: { plain: 'hal_plain' }, lucan: { shirt: 'lucan_shirt' }, edric_whole: { plain: 'edric_plain' }, edric: { plain: 'edric_plain', whole: 'edric_whole' }, ossian: { dirty: 'ossian_dirty' } };
+LOOK.jas_ledger = Object.assign({}, LOOK.jas, { idleStyle: 'ledger', weapon: 'ledgerheld', sheath: 1 });
+LOOK.jas_plain = Object.assign({}, LOOK.jas, { idleStyle: 'hip', earring: 0, weapon: null, sheath: 1 });
+LOOK.ilyas_plain = Object.assign({}, LOOK.ilyas, { glasses: 0, hairStyle: 'long', idleStyle: null, weapon: null });
+const COSTUMES = { jas: { ledger: 'jas_ledger', plain: 'jas_plain' }, ilyas: { plain: 'ilyas_plain' }, hal: { plain: 'hal_plain' }, lucan: { shirt: 'lucan_shirt' }, edric_whole: { plain: 'edric_plain' }, edric: { plain: 'edric_plain', whole: 'edric_whole' }, ossian: { dirty: 'ossian_dirty' } };
 export function figureFor(who, costume) { return (costume && COSTUMES[who] && COSTUMES[who][costume]) || who; }
 export const FIGURE_LOOKS = () => Object.keys(LOOK).concat(['firstringer']);
 
@@ -95,6 +98,7 @@ function poseOf(pose, t, L) {
     switch (L.idleStyle) {
       case 'rest': return Object.assign(base, { arms: [[0.3 + b * 0.02, 0.1], [0.36, 0.02]], rest: 1, legs: [[-0.12, 0.03], [0.14, 0.05]] });
       case 'hammer': return Object.assign(base, { arms: [[0.06 + b * 0.03, 0.22], [0.16, -0.12]], head: -0.03 });
+      case 'ledger': return Object.assign(base, { arms: [[0.08 + b * 0.03, 0.25], [0.25, 2.3]], head: 0.06, legs: [[-0.1, 0.03], [0.14, 0.06]] });
       case 'hip': return Object.assign(base, { hipX: 2.5, lean: -0.05, head: 0.04, legs: [[-0.2, 0.02], [0.26, 0.24]], arms: [[0.1 + b * 0.03, 0.25], [0.7, -1.15]] });
       case 'book': return Object.assign(base, { arms: [[0.08 + b * 0.03, 0.2], [0.22, 1.75]], head: 0.06 });
       case 'behind': return Object.assign(base, { lean: -0.04, head: -0.06, arms: [[-0.52, 0.5], [-0.46, 0.42]], slung: 1, legs: [[-0.05, 0.02], [0.07, 0.03]] });
@@ -336,6 +340,7 @@ function torsoDraw(c, L, hipX, hipY, shX, shY, sw, hw, lean, P) {
   // belt / sash
   c.fillStyle = L.sash || L.belt; c.fillRect(hipX - hw - 1, hipY - 8, hw * 2 + 2 + belly * 0.6, L.sash ? 7 : 4);
   if (L.sash) { c.fillStyle = shade(L.sash, -0.15); const sw2 = S(P.cloak * 6) * 3; shape(c, [T(hipX - hw, hipY - 6), T(hipX - hw - 6 - sw2, hipY + 16, 1), T(hipX - hw - 1 - sw2, hipY + 18, 1), T(hipX - hw + 4, hipY - 2)]); c.fill(); }
+  if (L.sheath) { c.fillStyle = '#3a2620'; c.save(); c.translate(hipX + hw - 2, hipY - 4); c.rotate(-0.25); c.fillRect(-2.5, 0, 5, 16); c.fillStyle = '#c8a050'; c.fillRect(-3, -3, 6, 3); c.fillStyle = '#5a4030'; c.fillRect(-1.4, -9, 2.8, 6); c.restore(); }
   if (L.weapon === 'bellhammer') { c.save(); c.translate(hipX - 1, hipY - 6); c.rotate(0.12); bellHammer(c, 0, 16, 0.75); c.restore(); }
 }
 function skirt(c, L, hipX, hipY, legPts, P, back, t) {
@@ -497,6 +502,15 @@ function weapon(c, L, p, pb, P, pose, t) {
         c.rotate(-a - 0.1 + P.wep * 0.3);
         bellHammer(c, -6, 22);
       }
+      break;
+    }
+    case 'ledgerheld': {
+      // the ledger held shut, flat against his chest
+      c.rotate(-0.1);
+      c.fillStyle = '#5a3a24'; c.fillRect(-12, -8, 20, 26);
+      c.fillStyle = '#f0e2c4'; c.fillRect(6, -6, 2.5, 22);
+      c.fillStyle = '#3e2818'; c.fillRect(-12, -8, 3.5, 26);
+      c.fillStyle = '#c4362c'; c.fillRect(-4, -8, 2.2, 30);
       break;
     }
     case 'warhammer': {

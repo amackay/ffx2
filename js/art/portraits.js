@@ -6,7 +6,7 @@ import { TAU, mix, shade, rgba, hashStr, ellipse, circle, rng, arcS, ellS, fin, 
 export const PORTRAIT_IDS = ['orrin', 'hal', 'jas', 'ilyas', 'lucan', 'ossian', 'tam', 'edric',
   'monk', 'bargeman', 'elder', 'guard', 'scholar', 'innkeep',
   'elder2', 'monk2', 'scholar2', 'bargeman2', 'guard2', 'innkeep2', 'edric_whole',
-  'firstringer', 'maren', 'hal_plain', 'lucan_shirt', 'edric_plain'];
+  'firstringer', 'maren', 'hal_plain', 'lucan_shirt', 'edric_plain', 'jas_ledger', 'jas_plain', 'ilyas_plain'];
 
 // ------------------------------------------------------------------ shape helper
 // P: [[x,y,sharp?],...] closed outline; smooth points become quadratic curves through midpoints.
@@ -1100,7 +1100,7 @@ function firstRingerPortrait(c, ch, E, t) {
   c.fillStyle = 'rgba(220,224,232,.55)'; for (let i = 0; i < 10; i++) { const k = ((t || 0) * 0.2 + i / 10) % 1; c.fillRect(40 + i * 13, 160 - k * 140, 2.4 * (1 - k), 2.4 * (1 - k)); }
 }
 
-C.hal_plain = C.hal; C.lucan_shirt = C.lucan; C.edric_plain = C.edric_whole;
+C.hal_plain = C.hal; C.jas_ledger = C.jas; C.jas_plain = Object.assign({}, C.jas, { earring: 0 }); C.ilyas_plain = Object.assign({}, C.ilyas, { glasses: 0 }); C.lucan_shirt = C.lucan; C.edric_plain = C.edric_whole;
 export { C as PORTRAIT_SPECS };
 
 export function drawPortrait(ctx, who, expr = 'neutral', x = 0, y = 0, size = 200, opts = {}) {

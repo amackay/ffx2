@@ -5,7 +5,8 @@ import { TAU, rng, hashStr, mix, shade, rgba, makeCanvas, glow, glowSprite, elli
 export const BACKDROP_IDS = ['title', 'caldmere', 'caldmere_square', 'foundry', 'fens', 'fens_shrine', 'lanthorn', 'archive',
   'stair', 'highchoir', 'hushed', 'hushed_shrine', 'mouth', 'lastbell', 'camp', 'night_sky', 'epilogue_dawn',
   'camp_fens', 'camp_lanthorn', 'camp_stair', 'camp_hushed', 'camp_mouth',
-  'farmhouse', 'threshold', 'reading_room', 'choir_office', 'brandt_kitchen', 'barge_deck', 'foundry_home', 'camp_dawn'];
+  'farmhouse', 'threshold', 'reading_room', 'choir_office', 'brandt_kitchen', 'barge_deck', 'foundry_home', 'camp_dawn',
+  'eve_hollow', 'eve_rocks', 'eve_grass', 'eve_ledge', 'lanthorn_dawn'];
 export const GROUND_Y = h => h * 0.78;
 
 const TW = 1600;          // tile width of every parallax layer (logical px)
@@ -2017,3 +2018,123 @@ function liveDawnAshes() {
     }
   };
 }
+
+// ---------------------------------------------------------------- the four eves at the Mouth, and Lanthorn at first light
+// All share the Mouth's night: deep sky, stars, a soft aurora, the far wall of the gorge. Each adds its own
+// near setting, kept to the sides so staged figures stand clear in the middle.
+function eveSky(c, env, R) {
+  skyGrad(c, env, [[0, '#02040a'], [0.5, '#0a1222'], [0.85, '#182034'], [1, '#20283c']]);
+  stars(c, env, R, Math.round(env.w * env.gy / 650), env.gy * 0.9, '#d8f0ff');
+}
+function eveFar(env) {
+  return { p: 0.04, top: 200, draw(c, env2, R) {
+    paper(c, 14, 0.35);
+    const f = peaks(R, [[3, 60], [8, 26], [19, 8]]);
+    ridge(c, x => f(x) + 40, env2.gy - 36, env2.gy, vgrad(c, env2.gy - 200, env2.gy, '#0e1424', '#06080e'), '#9ad8ff40');
+  } };
+}
+function eveLayers(env, near, groundCol, extraLive) {
+  const L = [
+    { live: liveAurora(['#7affc8', '#9ad8ff'], 0.05, 0.42) },
+    { live: liveStars(97, 36, 0.8, '#e8f8ff') },
+    eveFar(env),
+    groundLayer({ ground: groundCol, road: groundCol[0], roadHi: groundCol[0], edge: groundCol[1], kind: 'dirt', verge: groundCol[0] }),
+    room(env, near),
+  ];
+  if (extraLive) L.push({ live: extraLive });
+  return L;
+}
+function reedLamp(c, x, b, items) {
+  c.strokeStyle = '#1a1410'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, b); c.lineTo(x + 4, b - 96); c.quadraticCurveTo(x + 6, b - 104, x + 16, b - 100); c.stroke();
+  c.fillStyle = '#1a1410'; c.fillRect(x + 12, b - 100, 9, 4); c.fillStyle = '#ffe2a0'; c.fillRect(x + 13, b - 96, 7, 9);
+  items.push({ type: 'lamp', x: x + 16, y: b - 91, r: 46, col: '#ffbe6a', ph: 3 });
+}
+function bedroll(c, x, b, w, col, col2) { c.fillStyle = col; c.beginPath(); c.ellipse(x, b - 6, w / 2, 9, 0, 0, TAU); c.fill(); c.fillStyle = col2; c.beginPath(); c.ellipse(x - w / 2 + 14, b - 10, 14, 10, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,190,120,.18)'; c.fillRect(x - w / 2 + 6, b - 15, w - 12, 2); }
+
+// EVE / Jas — a grassy hollow out of the wind: two bedrolls, a reed-lamp hung off a stick
+SCENES.eve_hollow = {
+  sky: eveSky,
+  layers: env => eveLayers(env, (c, e, R, items) => {
+    const { w, gy } = e;
+    // the hollow's grassy banks rising either side
+    for (const s of [-1, 1]) {
+      c.fillStyle = '#0c1210'; c.beginPath(); const x0 = s < 0 ? 0 : w;
+      c.moveTo(x0, gy + 4); c.lineTo(x0, gy - 130); c.quadraticCurveTo(w / 2 + s * w * 0.32, gy - 120, w / 2 + s * w * 0.2, gy + 4); c.fill();
+      c.strokeStyle = '#1c2a22'; c.lineWidth = 1.5;
+      for (let i = 0; i < 40; i++) { const x = x0 - s * R() * w * 0.32, yb = gy - R() * 90; c.beginPath(); c.moveTo(x, yb); c.quadraticCurveTo(x + 2, yb - 8, x + (R() - 0.5) * 8, yb - 14 - R() * 10); c.stroke(); }
+    }
+    bedroll(c, w * 0.22, gy + 12, Math.min(150, w * 0.26), '#3a2e30', '#4a3a3a');
+    bedroll(c, w * 0.78, gy + 14, Math.min(150, w * 0.26), '#2e3438', '#3a4448');
+    reedLamp(c, w * 0.88, gy + 4, items);
+    c.fillStyle = '#5a3a24'; c.fillRect(w * 0.31, gy + 2, 22, 6);
+  }, ['#141c18', '#05080a']),
+};
+// EVE / Ilyas — flat rocks in a hollow above the camp: a candle stub; the rubbing weighted with a stone
+SCENES.eve_rocks = {
+  sky: eveSky,
+  layers: env => eveLayers(env, (c, e, R, items) => {
+    const { w, gy } = e;
+    for (const [x, rw, rh] of [[0.08, 0.2, 70], [0.88, 0.24, 90], [0.72, 0.12, 40]]) { c.fillStyle = '#121620'; c.beginPath(); c.moveTo(w * (x - rw / 2), gy + 6); c.lineTo(w * (x - rw / 2) + 10, gy - rh); c.lineTo(w * (x + rw / 2) - 14, gy - rh - 8); c.lineTo(w * (x + rw / 2), gy + 6); c.fill(); c.fillStyle = 'rgba(154,216,255,.12)'; c.fillRect(w * (x - rw / 2) + 10, gy - rh - 2, w * rw - 24, 3); }
+    // a flat slab at the left with the rubbing on it, a stone holding it down
+    c.fillStyle = '#1e222c'; c.fillRect(w * 0.14, gy - 20, w * 0.22, 22); c.fillStyle = '#2a303c'; c.fillRect(w * 0.14, gy - 20, w * 0.22, 3);
+    c.fillStyle = '#d8ccb0'; c.save(); c.translate(w * 0.25, gy - 22); c.rotate(-0.06); c.fillRect(-36, -4, 72, 6); c.restore();
+    c.strokeStyle = 'rgba(40,40,50,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(w * 0.25 - 30, gy - 23); c.lineTo(w * 0.25 + 20, gy - 25); c.stroke();
+    c.fillStyle = '#3a3e48'; c.beginPath(); c.ellipse(w * 0.25 + 30, gy - 26, 9, 6, 0, 0, TAU); c.fill();
+    // the candle stub on the rock at the right
+    const cx = w * 0.72, cy = gy - 46;
+    c.fillStyle = '#e8dcc4'; c.fillRect(cx - 4, cy - 14, 8, 14);
+    items.push({ type: 'lamp', x: cx, y: cy - 20, r: 56, col: '#ffb060', ph: 7 });
+  }, ['#161a22', '#05060a']),
+};
+// EVE / Hal — the grass at the lip of the Mouth: a blanket, and his plate laid carefully in the grass beside it
+SCENES.eve_grass = {
+  sky: eveSky,
+  layers: env => eveLayers(env, (c, e, R) => {
+    const { w, gy } = e;
+    c.strokeStyle = '#18221c'; c.lineWidth = 1.5;
+    for (let i = 0; i < 140; i++) { const x = R() * w, yb = gy + 2 + R() * 30; c.beginPath(); c.moveTo(x, yb); c.quadraticCurveTo(x + 2, yb - 7, x + (R() - 0.5) * 6, yb - 10 - R() * 8); c.stroke(); }
+    c.fillStyle = '#3a3a4a'; c.beginPath(); c.moveTo(w * 0.3, gy + 4); c.lineTo(w * 0.7, gy); c.lineTo(w * 0.74, gy + 22); c.lineTo(w * 0.26, gy + 26); c.fill();
+    c.fillStyle = 'rgba(170,190,230,.18)'; c.fillRect(w * 0.3, gy + 2, w * 0.4, 2);
+    // the armour laid in the grass at the left: breastplate, a pauldron, a vambrace; the hammer beside
+    const ax = w * 0.12, ay = gy + 18;
+    c.fillStyle = '#6c7c94'; c.beginPath(); c.ellipse(ax, ay - 10, 30, 14, -0.1, Math.PI, 0); c.fill(); c.fillRect(ax - 30, ay - 12, 60, 10);
+    c.fillStyle = '#a8b8d0'; c.fillRect(ax - 26, ay - 22, 52, 2);
+    c.fillStyle = '#5a6a84'; c.beginPath(); c.ellipse(ax + 44, ay - 4, 16, 9, 0.3, Math.PI, 0); c.fill();
+    c.fillStyle = '#7a8aa4'; c.fillRect(ax - 52, ay - 8, 22, 8);
+    c.strokeStyle = '#6a4a2e'; c.lineWidth = 4; c.beginPath(); c.moveTo(w * 0.86, gy + 20); c.lineTo(w * 0.96, gy + 4); c.stroke();
+    c.fillStyle = '#7a879c'; c.fillRect(w * 0.83, gy + 14, 24, 12);
+  }, ['#121a16', '#040706']),
+};
+// EVE / Lucan — a ledge: below and far off, the gate and the Vergers' fires; two blankets with the corners squared
+SCENES.eve_ledge = {
+  sky: eveSky,
+  layers: env => {
+    const L = eveLayers(env, (c, e, R, items) => {
+      const { w, gy } = e;
+      // the drop beyond the ledge and the gate far below with the Vergers' fires
+      c.fillStyle = '#05070c'; c.fillRect(0, gy - 30, w, 34);
+      const gx = w * 0.7, gb = gy - 26;
+      c.fillStyle = '#141a28'; c.beginPath(); c.moveTo(gx - 40, gb); c.lineTo(gx - 38, gb - 30); c.quadraticCurveTo(gx, gb - 52, gx + 38, gb - 30); c.lineTo(gx + 40, gb); c.lineTo(gx + 26, gb); c.lineTo(gx + 24, gb - 24); c.quadraticCurveTo(gx, gb - 38, gx - 24, gb - 24); c.lineTo(gx - 26, gb); c.fill();
+      for (let i = 0; i < 6; i++) { const fx = gx - 120 + i * 48 + (i % 2) * 8; c.fillStyle = '#ff9a40'; c.fillRect(fx, gb - 3, 3, 3); items.push({ type: 'lamp', x: fx + 1.5, y: gb - 2, r: 10, col: '#ff8a30', ph: i, soft: 1 }); }
+      // the ledge's rim at the front
+      c.fillStyle = '#1c2030'; c.fillRect(0, gy - 6, w, 8); c.fillStyle = 'rgba(154,216,255,.2)'; c.fillRect(0, gy - 6, w, 2);
+      // two blankets, corners squared, to the left
+      for (const [x, col] of [[0.14, '#3a3a52'], [0.27, '#4a3a42']]) { c.fillStyle = col; c.beginPath(); c.moveTo(w * x - 50, gy + 6); c.lineTo(w * x + 50, gy + 6); c.lineTo(w * x + 58, gy + 30); c.lineTo(w * x - 58, gy + 30); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 1; c.stroke(); }
+    }, ['#141824', '#04050a']);
+    return L;
+  },
+};
+// LANTHORN AT FIRST LIGHT — the lamp city at dawn: the same canal and houses; a pale sky, a few lamps still lit
+SCENES.lanthorn_dawn = {
+  sky(c, env, R) {
+    skyGrad(c, env, [[0, '#6a7aa8'], [0.45, '#b0a8c4'], [0.78, '#f2c8a8'], [0.92, '#ffdcae'], [1, '#ffe8c4']]);
+    disc(c, env.w * 0.74, env.gy * 0.7, 26, '#fff2d0', '#ffd8a0', 220, 0.55);
+    softClouds(c, env, R, 10, env.gy * 0.2, env.gy * 0.6, '#ffe2d0', 0.35);
+  },
+  layers: env => {
+    const L = SCENES.lanthorn.layers(env);
+    L.splice(0, 1); // no stars at dawn
+    L.push({ live: (ctx, camX, e) => { ctx.fillStyle = 'rgba(255,226,190,.16)'; ctx.fillRect(0, 0, e.w, e.h); } });
+    return L;
+  },
+};

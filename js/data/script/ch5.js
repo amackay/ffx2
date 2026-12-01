@@ -82,7 +82,7 @@ export default {
     { say: 'jas', e: 'grin', t: 'You leaned. It was a start.' },
     { nar: 'Then he gets to you, and stops. The jokes go out of him like a lamp turned down.' },
     { say: 'jas', e: 'closed', t: 'Orrin.' },
-    { say: 'jas', e: 'soft', t: 'Orrin\'s not for sale.' },
+    { say: 'jas', e: 'soft', t: 'Orrin I can\'t put a price on. I tried, the first night. It didn\'t take.' },
     { nar: 'He sits down rather quickly. Hal passes him the pot.' },
     { nar: 'The fire goes down. The night comes on: the last one before the bell.' },
     { if: (G) => G.route === 'hal', go: 'r_hal' },

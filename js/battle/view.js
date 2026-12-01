@@ -48,6 +48,8 @@ export async function runBattle(encId, ctx = {}) {
   const A = await loadArt(ctx);
   const audio = await loadAudio(ctx);
   const FAST = FASTQ || !!ctx.fast;
+  const prevAuto = settings.auto; let autoTouched = false;
+  if (enc.boss && !FAST && settings.auto) settings.auto = false; // a boss is the player's to start
   const coarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
   const canvas = ctx.canvas;
   const c2 = canvas.getContext('2d');
@@ -81,7 +83,7 @@ export async function runBattle(encId, ctx = {}) {
   const saveSettings = () => { try { const k = 'sbn.settings.v1'; const o = JSON.parse(localStorage.getItem(k) || '{}'); Object.assign(o, { battleSpeed: settings.battleSpeed, auto: settings.auto }); localStorage.setItem(k, JSON.stringify(o)); } catch (e) { /* */ } };
   const renderToggles = () => { speedBtn.textContent = `${settings.battleSpeed || 1}×`; autoBtn.innerHTML = settings.auto ? 'AUTO <b>ON</b>' : 'Auto'; autoBtn.title = settings.auto ? 'Auto-battle is on — tap to take control' : 'Turn on auto-battle'; autoBtn.classList.toggle('on', !!settings.auto); root.classList.toggle('auto', !!settings.auto); };
   speedBtn.onclick = () => { settings.battleSpeed = ((settings.battleSpeed || 1) % 3) + 1; renderToggles(); saveSettings(); sfx('cursor'); };
-  autoBtn.onclick = () => { settings.auto = !settings.auto; renderToggles(); saveSettings(); sfx('confirm'); if (settings.auto && pending) pending.autoNow(); else renderIdle(); };
+  autoBtn.onclick = () => { autoTouched = true; settings.auto = !settings.auto; renderToggles(); saveSettings(); sfx('confirm'); if (settings.auto && pending) pending.autoNow(); else renderIdle(); };
   renderToggles();
 
   // ---------- timing ----------
@@ -306,12 +308,13 @@ export async function runBattle(encId, ctx = {}) {
   }
   // Telegraphs: which foes have a big blow coming, its name, and how many of our turns before it lands.
   function telegraphs() {
-    const out = {}; const q = shownQueue || b.queue(14);
+    const out = {}; const q = shownQueue || b.queue(14); const cur = b.current();
+    const order = uid => { const i = q.findIndex(x => x.uid === uid); return i < 0 ? 99 : i; };
     for (const f of b.livingFoes()) {
       if (!b.has(f, 'windup')) continue;
-      const i = q.findIndex(x => x.uid === f.uid);
-      const before = i < 0 ? null : q.slice(0, i).filter(x => x.side === 'hero').map(x => b.unit(x.uid).name);
-      out[f.uid] = { name: f.mem.windName || SKILLS[f.mem.windNext]?.name || 'a heavy blow', heroTurns: before ? before.length : null, before, qi: i, nowHero: q[0] && q[0].side === 'hero' ? b.unit(q[0].uid).name : null };
+      // the engine's pending set is the single source of truth: these men each get one turn, then it lands
+      const before = b.windPending(f).sort((a, c) => order(a) - order(c)).map(id => b.unit(id).name);
+      out[f.uid] = { name: f.mem.windName || SKILLS[f.mem.windNext]?.name || 'a heavy blow', heroTurns: before.length, before, nowHero: cur && cur.side === 'hero' ? cur.name : null };
     }
     return out;
   }
@@ -321,14 +324,14 @@ export async function runBattle(encId, ctx = {}) {
     if (w.before.length === 0) return `⚠ ${w.name} lands now`;
     if (w.before.length === 1) return w.nowHero === w.before[0] ? `⚠ ${w.name} lands after ${w.before[0]} acts — guard now` : `⚠ ${w.name} lands after ${w.before[0]} acts`;
     if (w.before.length === 2) return `⚠ ${w.name} lands after ${w.before[0]} and ${w.before[1]} act`;
-    return `⚠ ${w.name} lands after ${w.before.length} more of your turns`;
+    return `⚠ ${w.name} lands after ${w.before.slice(0, -1).join(', ')} and ${w.before[w.before.length - 1]} act`;
   }
   function warnShort(w) {
     const nm = w.name.replace(/^The /, '');
     if (w.before == null) return `⚠ ${nm}`;
     if (w.before.length === 0) return `⚠ ${nm} · now`;
     if (w.before.length === 1) return `⚠ ${nm} · after ${w.before[0]}${w.nowHero === w.before[0] ? ' — guard!' : ''}`;
-    return `⚠ ${nm} · after ${w.before.length} turns`;
+    return `⚠ ${nm} · after ${w.before.length} of you`;
   }
   function refreshPlates() {
     refreshFoebar();
@@ -534,7 +537,7 @@ export async function runBattle(encId, ctx = {}) {
         case 'delay': { const u = b.unit(e.uid); const p = center(u); try { A.spawnFx('number', p.x, p.y - 64, { text: 'Delayed', color: '#c6b6ff', small: true }); } catch (er) { /* */ } refreshQueue(); await wait(120); break; }
         case 'down': {
           const u = b.unit(e.uid); vis[u.uid].pose = 'down';
-          if (e.stilled) { vis[u.uid].stilled = true; stilledN++; sfx('bell'); const p = center(u); try { A.spawnFx('sparkle', p.x, p.y, {}); A.spawnFx('number', p.x, p.y - 30, { text: 'Stilled', color: '#d8dde8', small: true }); } catch (er) { /* */ } if (logLines.length) { logLines[logLines.length - 1] += ' <span class="dmg">— stilled</span>'; renderIdle(); } }
+          if (e.stilled) { vis[u.uid].stilled = true; if (!u.boss) stilledN++; sfx('bell'); const p = center(u); try { A.spawnFx('sparkle', p.x, p.y, {}); A.spawnFx('number', p.x, p.y - 30, { text: 'Stilled', color: '#d8dde8', small: true }); } catch (er) { /* */ } if (logLines.length) { logLines[logLines.length - 1] += ' <span class="dmg">— stilled</span>'; renderIdle(); } }
           else sfx('down');
           refreshAll(); await wait(300); break;
         }
@@ -550,7 +553,12 @@ export async function runBattle(encId, ctx = {}) {
         case 'spawn': { const u = b.unit(e.uid); vis[u.uid].alpha = 1; sfx('bell'); refreshAll(); await wait(300); break; }
         case 'steal': { const u = b.unit(e.target); const p = center(u); const txt = e.item ? `Lifted: ${ITEMS[e.item].name}` : (e.empty ? 'Nothing to lift' : 'Missed the purse'); try { A.spawnFx('number', p.x, p.y - 40, { text: txt, color: e.item ? '#ffe07a' : '#c9d3e8', small: true }); } catch (er) { /* */ } sfx(e.item ? 'coin' : 'miss'); await wait(400); break; }
         case 'drop': break;
-        case 'phase': { shakeT = 0.8; flashT = 0.9; sfx('bigbell'); try { audio.music('final2', { fade: 1.5 }); } catch (er) { /* */ } hint('finale', '<b>The bell has cracked.</b> Orrin\'s MP and Resonance are full, and <b>✦ Open Peal</b> is in his command list. Ring it.'); await wait(900); break; }
+        case 'phase': {
+          shakeT = 0.8; flashT = 0.9; sfx('bigbell');
+          if (e.anchor) { try { audio.music('final2', { fade: 1.5 }); } catch (er) { /* */ } banner('✦ The Open Peal is in Orrin\'s command list — ring it.', 'res', 3000); hint('finale_anchor', '<b>✦ Open Peal</b> is now in Orrin\'s command list, and his MP is full. Ring it — it is the only thing that ends this.'); }
+          else banner('The bell has cracked. It is drawing breath to unmake you — hold the line.', 'warn', 2600);
+          await wait(900); break;
+        }
         case 'weak': refreshPlates(); break;
         case 'expose': { const u = b.unit(e.uid); const p = center(u); try { A.spawnFx('sparkle', p.x, p.y, {}); A.spawnFx('number', p.x, p.y - 80, { text: { broken: 'ARMOR BROKEN!', wardcrack: 'WARD CRACKED!', grounded: 'GROUNDED!', stilled: 'STILLED!' }[e.status], color: '#ffd27a', big: true }); } catch (er) { /* */ } shakeT = 0.2; sfx('crit'); refreshAll(true); await wait(350); break; }
         case 'flee': banner('Away down the road!', 'info', 900); await wait(500); break;
@@ -850,7 +858,8 @@ export async function runBattle(encId, ctx = {}) {
     for (const u of b.activeHeroes()) if (u.hp > 0) { vis[u.uid].pose = 'victory'; vis[u.uid].poseT = 99; }
     sfx('bigbell');
     if (enc.outro) { banner(enc.outro, 'boss', 2600); await wait(1400); }
-    await showResults(out);
+    if (!enc.final) await showResults(out); // the Open Peal is the end of the final fight
+    else await wait(1200);
   } else if (result === 'lose') {
     banner('The Hush closes in…', 'warn', 1800); await wait(1500);
   } else { await wait(300); }
@@ -886,6 +895,7 @@ export async function runBattle(encId, ctx = {}) {
     });
   }
   } finally {
+    if (enc.boss && !FAST && !autoTouched) settings.auto = prevAuto;
     if (onKey) window.removeEventListener('keydown', onKey, true);
     if (onResize) { window.removeEventListener('resize', onResize); window.removeEventListener('orientationchange', onResize); }
     // fade the battle away, then leave nothing behind: no DOM, no timers, no fx, no painted stage

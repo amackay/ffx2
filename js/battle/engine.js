@@ -8,6 +8,7 @@ import { ENCOUNTERS } from '../data/encounters.js';
 import { CHARS, computeStats } from '../data/chars.js';
 
 export const ELEMS = ['flame', 'frost', 'storm', 'tone'];
+const WAIT_CTR = 1e6;
 // settings.difficulty: foe damage / HP multipliers; stern bosses also act a little faster.
 export const DIFFICULTY = {
   gentle: { dmg: 0.75, hp: 0.85, bossDmg: 0.75, bossHp: 0.85, bossSpd: 1 },
@@ -254,7 +255,7 @@ export function createBattle(opts) {
   function pushBack(t, amt, ev) {
     if (!inPlay(t)) return;
     if (t.boss) {
-      if (t.st.windup) { ev.push({ t: 'text', text: `${t.name} will not be moved from its wind-up.`, kind: 'info' }); return; }
+      if (t.mem.pending) { ev.push({ t: 'text', text: `${t.name} will not be moved from its wind-up.`, kind: 'info' }); return; }
       t.mem.pushes = (t.mem.pushes || 0) + 1; amt = Math.round(amt * 0.55 / t.mem.pushes); // diminishing returns until it acts
       if (amt <= 0) return;
     }
@@ -338,6 +339,7 @@ export function createBattle(opts) {
 
     if (sk.windup) {
       u.st.windup = 2; fresh.add(u.uid + ':windup'); u.mem.windNext = sk.next || null; u.mem.windName = sk.next ? SKILLS[sk.next]?.name : null;
+      u.mem.pending = units.filter(x => x.side === 'hero' && inPlay(x)).map(x => x.uid); // each of these men gets exactly one turn, then it lands
       ev.push({ t: 'status', uid: u.uid, id: 'windup', on: true });
       ev.push({ t: 'text', text: sk.say || `${u.name} draws back for a Great Toll! Guard, or have Hal Stand Before the line.`, kind: 'telegraph' });
       return;
@@ -421,7 +423,7 @@ export function createBattle(opts) {
         }
         if (alive(t) && t.side === 'foe' && u.id === 'lucan' && sk.ranged && t.tags.includes('airborne') && !has(t, 'grounded') && (sk.ground || R() < 0.35)) {
           applyStatus(u, t, 'grounded', sk.ground || 1, ev, fresh);
-          ev.push({ t: 'expose', uid: t.uid, tag: 'airborne', status: 'grounded' }); if (t.st.windup) { delete t.st.windup; ev.push({ t: 'status', uid: t.uid, id: 'windup', on: false }); ev.push({ t: 'text', text: `${t.name} is torn out of its climb!`, kind: 'telegraph' }); } ev.push({ t: 'text', text: `${t.name} is GROUNDED — melee hits it now, and harder!`, kind: 'info' });
+          ev.push({ t: 'expose', uid: t.uid, tag: 'airborne', status: 'grounded' }); if (t.st.windup) { delete t.st.windup; t.mem.pending = null; t.mem.windNext = null; setCtr(t, delayOf(t, 3)); ev.push({ t: 'status', uid: t.uid, id: 'windup', on: false }); ev.push({ t: 'text', text: `${t.name} is torn out of its climb!`, kind: 'telegraph' }); } ev.push({ t: 'text', text: `${t.name} is GROUNDED — melee hits it now, and harder!`, kind: 'info' });
           pushBack(t, 20, ev);
         }
       }
@@ -467,6 +469,16 @@ export function createBattle(opts) {
     }
   }
 
+  // Foes holding a wind-up wait (ctr parked) until their pending set is empty, then act next.
+  function settleWindups() {
+    for (const f of units) {
+      if (f.side !== 'foe' || !f.mem.pending || !alive(f)) continue;
+      f.mem.pending = f.mem.pending.filter(id => { const h = b.unit(id); return h && inPlay(h); });
+      if (f.mem.pending.length) f.ctr = WAIT_CTR;
+      else { f.mem.pending = null; f.ctr = 0; f.tie = -(++tieN); }
+    }
+  }
+  b.windPending = f => (f.mem.pending || []).slice();
   function doSwap(u, a, ev) {
     const out = b.unit(a.out), inn = b.unit(a.in);
     if (!out || !inn || out.side !== 'hero' || inn.side !== 'hero' || !out.active || inn.active || !alive(inn)) return false;
@@ -477,6 +489,7 @@ export function createBattle(opts) {
     // a swapped-out man keeps his statuses except stance ones
     delete out.st.guard; delete out.st.cover;
     b.swapsDone++;
+    for (const f of units) if (f.mem.pending) f.mem.pending = f.mem.pending.map(id => id === out.uid ? inn.uid : id);
     ev.push({ t: 'swap', out: out.uid, in: inn.uid });
     return true;
   }
@@ -520,7 +533,7 @@ export function createBattle(opts) {
     a = a || { type: 'guard' };
     if (a.type === 'swap') {
       if (u.side !== 'hero') return ev;
-      doSwap(u, a, ev); checkOver(ev); return ev;
+      doSwap(u, a, ev); checkOver(ev); settleWindups(); return ev;
     }
     if (a.type === 'flee') {
       if (b.boss) { ev.push({ t: 'text', text: 'There is no running from this.', kind: 'info' }); return ev; }
@@ -561,7 +574,7 @@ export function createBattle(opts) {
       rank = sk.rank || 3;
       useSkill(u, sk, a, ev, fresh);
       if (u.side === 'foe' && sk.telegraphed && u.ai === 'firstringer' && u.mem.phase2 && a.skill === 'b_unmake') b.anchor(ev);
-      if (u.side === 'foe' && sk.telegraphed) { delete u.st.windup; u.mem.windNext = null; ev.push({ t: 'status', uid: u.uid, id: 'windup', on: false }); }
+      if (u.side === 'foe' && sk.telegraphed) { delete u.st.windup; u.mem.windNext = null; u.mem.pending = null; ev.push({ t: 'status', uid: u.uid, id: 'windup', on: false }); }
     }
     // resonance fills for actions
     if (u.side === 'hero') {
@@ -572,13 +585,15 @@ export function createBattle(opts) {
       b.lastHeroActor = u.uid;
     }
     if (alive(u)) { u.ctr = delayOf(u, rank); u.tie = ++tieN; }
-    // fair telegraph: after a wind-up, every man on the line gets a turn before the blow lands
-    if (u.side === 'foe' && u.st.windup && alive(u)) { const hs = units.filter(x => x.side === 'hero' && inPlay(x)); if (hs.length) u.ctr = Math.max(u.ctr, Math.max(...hs.map(h => h.ctr)) + 1); }
+    // wind-up window: the blow lands once every man in its pending set has had his turn (one source of truth)
+    if (u.side === 'hero') for (const f of units) if (f.mem.pending) f.mem.pending = f.mem.pending.filter(id => id !== u.uid);
+    settleWindups();
     // a boss always acts at least once every three hero turns, however much it is slowed or pushed back
-    if (u.side === 'hero') for (const f of units) if (f.side === 'foe' && f.boss && inPlay(f)) { f.mem.since = (f.mem.since || 0) + 1; if (f.mem.since >= 4 && !b.noCap) { f.ctr = Math.min(f.ctr, Math.max(0, Math.min(...units.filter(x => inPlay(x) && x !== f).map(x => x.ctr)) - 0)); f.tie = -(++tieN); } }
+    if (u.side === 'hero') for (const f of units) if (f.side === 'foe' && f.boss && inPlay(f)) { f.mem.since = (f.mem.since || 0) + 1; if (f.mem.since >= 4 && !b.noCap && !f.mem.pending) { f.ctr = Math.min(f.ctr, Math.max(0, Math.min(...units.filter(x => inPlay(x) && x !== f).map(x => x.ctr)) - 0)); f.tie = -(++tieN); } }
     if (u.side === 'foe' && u.boss) { u.mem.since = 0; u.mem.pushes = 0; }
     endOfTurn(u, ev, fresh);
     checkOver(ev);
+    settleWindups();
     normalize();
     return ev;
   };
@@ -642,7 +657,7 @@ export function createBattle(opts) {
   // ---- forecast ----
   b.queue = function (n = 10, hyp = null) {
     const cur = current(); if (!cur) return [];
-    const sim = units.filter(inPlay).map(u => ({ u, uid: u.uid, ctr: u.ctr, tie: u.tie, st: { ...u.st }, spd: u.spd }));
+    const sim = units.filter(inPlay).map(u => ({ u, uid: u.uid, ctr: u.ctr, tie: u.tie, st: { ...u.st }, spd: u.spd, pending: u.mem.pending ? [...u.mem.pending] : null }));
     const find = uid => sim.find(s => s.uid === uid);
     let seq = tieN + 1;
     const out = [];
@@ -680,6 +695,8 @@ export function createBattle(opts) {
       const m = best.ctr; for (const s of sim) s.ctr -= m;
       const rank = first && best.uid === cur.uid ? firstRank : 3; first = false;
       best.ctr = delayOf(best.u, rank, best.st); best.tie = seq++;
+      if (best.pending) best.pending = null; // its blow has landed in the forecast
+      if (best.u.side === 'hero') for (const f of sim) if (f.pending) { f.pending = f.pending.filter(id => id !== best.uid); if (!f.pending.length) { f.pending = null; f.ctr = -1; f.tie = -1e9; } }
       for (const k of ['haste', 'slow']) if (best.st[k]) best.st[k]--;
     }
     return out;

@@ -1803,3 +1803,37 @@ DEF.eve_none = scene({
   },
 });
 DEF.epi_none.minW = 820; DEF.eve_none.minW = 820;
+
+// EVE / Jas — in the hollow: Orrin on his back on the bedroll, Jas lying close on his side, propped on an elbow,
+// looking down at him, an arm over his chest; a blanket to their shoulders; the reed-lamp on its stick. (Earring out.)
+DEF.eve_jas = mouthScene(c => {
+  const L = { dark: '#06070c', cool: '#cdeeff', co: [0, -3], warm: '#ffb878', wo: [2.6, 0.6] };
+  const LJ = Object.assign({}, L, { dark: '#141422' });
+  // grassy banks of the hollow
+  c.fillStyle = '#0a0e0e'; shape(c, [T(-200, 560, 1), T(-200, 380), T(120, 400), T(260, 480), T(860, 470), T(1000, 380), T(1200, 360), T(1200, 560, 1)]); c.fill();
+  c.fillStyle = '#2e2832'; shape(c, [T(200, 500, 1), T(780, 496, 1), T(796, 520, 1), T(186, 524, 1)]); c.fill();
+  // Jas, behind, propped on his elbow, face turned down to Orrin
+  lit(c, LJ, c => {
+    shape(c, [T(260, 486), T(320, 440), T(460, 424), T(560, 410), T(600, 420), T(604, 470), T(270, 492)]); c.fill();
+    limbS(c, 590, 420, 610, 486, 14, 12);
+    head(c, 618, 352, 50, 1, 0.62, { hair: 'jas' });
+    collar(c, 618 - 0.12 * 50, 352 + 1.75 * 50, 50, 1, 'scarf');
+  });
+  // Orrin on his back, face up toward him
+  lit(c, L, c => {
+    shape(c, [T(240, 500), T(300, 470), T(460, 462), T(570, 458), T(612, 466), T(614, 500), T(250, 506)]); c.fill();
+    head(c, 650, 452, 48, 1, -1.35, { hair: 'orrin' });
+  });
+  // the blanket over them both to the shoulders, and Jas's arm over Orrin's chest
+  c.fillStyle = '#3a2e36'; shape(c, [T(200, 506, 1), T(230, 462), T(400, 440), T(560, 436), T(610, 452), T(616, 506, 1)]); c.fill();
+  c.strokeStyle = 'rgba(255,184,120,.4)'; c.lineWidth = 2; c.beginPath(); c.moveTo(230, 462); c.quadraticCurveTo(400, 434, 610, 452); c.stroke();
+  lit(c, LJ, c => { limbS(c, 580, 430, 560, 456, 12, 10); limbS(c, 560, 456, 640, 478, 10, 9); handS(c, 646, 480, 0.2, 1.1); });
+  detailsP(c, 'orrin', 650, 452, 1, -1.35, { closed: 1, s: 48 }, L);
+}, (ctx, w, h, t, D) => {
+  const [x, y, k] = figXY(w, h, D, 800, 500);
+  ctx.strokeStyle = '#0a0806'; ctx.lineWidth = 3 * k; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 4 * k, y - 110 * k); ctx.lineTo(x + 18 * k, y - 112 * k); ctx.stroke();
+  ctx.fillStyle = '#ffe2a0'; ctx.fillRect(x + 14 * k, y - 110 * k, 7 * k, 10 * k);
+  const pc = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+  glow(ctx, x + 18 * k, y - 104 * k, 130 * k * (0.94 + 0.06 * Math.sin(t * 7)), '#ffb060', 0.55); ctx.globalCompositeOperation = pc;
+}, 1.55, [540, 430]);
+DEF.eve_jas.minW = 640;

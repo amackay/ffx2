@@ -10,7 +10,7 @@ import { closePause, openDialogue, closeDialogue, showLine, showChoices, showCar
 import { fade, sleep, toast, getFader } from '../ui/dom.js';
 import { runBattle } from '../scene/battle.js';
 import { runPuzzle } from '../scene/puzzle.js';
-import { drawStage, resolveBg, onBg, onSay, onNar, resetCast, preStage, setOrrin, setPoses, setCostumes, resetCostumes, setClose, setCg, clearCg, drawCg, enterIntimate, leaveIntimate } from '../scene/stage.js';
+import { drawStage, resolveBg, onBg, onSay, onNar, resetCast, preStage, setOrrin, setPartner, getPartner, enterPair, leavePair, exitCast, setPoses, setCostumes, resetCostumes, setClose, setCg, clearCg, drawCg, enterIntimate, leaveIntimate } from '../scene/stage.js';
 
 let skipping = false;
 let depth = 0;
@@ -91,7 +91,7 @@ function sceneDraw(prevDraw) {
 export async function runScene(id, opts = {}) {
   const prev = { mode: S.mode, draw: S.draw, bg: S.bg };
   if (!opts.keepBg) S.bg = null;
-  if (depth === 0) resetCast();
+  if (depth === 0) { resetCast(); const hm = /^heart_(hal|jas|ilyas|lucan)_/.exec(id); setPartner(hm ? hm[1] : null); }
   S.mode = 'scene'; S.sceneId = id;
   S.draw = sceneDraw(prev.draw);
   skipping = false;
@@ -147,12 +147,16 @@ async function execInner(id) {
       preStage(ids);
       // Orrin stands in a shot only when he or his company speak in it: narration-only vignettes of other
       // places (the names roll, epilogues) show an empty stage or just the people who talk there
+      const pt = getPartner();
+      if (pt && G.party.includes(pt) && !ids.includes(pt)) { preStage([pt]); ids.push(pt); }   // the partner is in every shot of his scene
       setOrrin(orrinSpeaks || ids.length > 0);
     }
     if (c.cg !== undefined) await setCg(c.cg);
     if (c.pose) setPoses(c.pose);
     if (c.costume) setCostumes(c.costume);
     if (c.close !== undefined) setClose(c.close);
+    if (c.partner !== undefined) setPartner(c.partner);
+    if (c.exit) exitCast(c.exit);
     if (c.music !== undefined) audio.music(c.music);
     if (c.sfx && !skipping) audio.sfx(c.sfx);
     applyState(c);
@@ -206,10 +210,14 @@ async function execInner(id) {
     if (c.wait) { if (!skipping) { hideBox(true); await sleep(c.wait); } continue; }
     if (c.shake) { if (!skipping) shake(c.shake); continue; }
     if (c.call) {
-      if (/^(night|eve|anchor|epi)_|^camp\d+_/.test(c.call)) resetCast();
-      const two = /^(night|eve)_(hal|jas|ilyas|lucan)$|^camp\d+_/.test(c.call);   // two-handers: both men sit close by the fire
+      if (/^(night|eve|anchor|epi|morning)_|^camp\d+_/.test(c.call)) resetCast();
+      const two = /^(night|eve|morning)_(hal|jas|ilyas|lucan)$|^camp\d+_/.test(c.call);   // two-handers: both men sit close by the fire
+      // romance scenes: the man named in the scene id keeps the place beside Orrin; anyone else is a visitor
+      const pm = /^(night|morning|eve|anchor|heart)_(hal|jas|ilyas|lucan)\b/.exec(c.call);
+      const prevPartner = getPartner();
+      if (pm) { setPartner(pm[2]); enterPair(); preStage([pm[2]]); setOrrin(true); }
       if (two) enterIntimate();
-      let r; try { r = await exec(c.call); } finally { if (two) leaveIntimate(); } if (r.kind !== 'end') return r; continue; }
+      let r; try { r = await exec(c.call); } finally { if (two) leaveIntimate(); if (pm) { leavePair(); setPartner(prevPartner); } } if (r.kind !== 'end') return r; continue; }
     if (c.battle) {
       skipping = false; S.skipping = false;
       hideBox(true);

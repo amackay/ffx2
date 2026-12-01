@@ -34,7 +34,7 @@ async function checkNpcGives(S, bad) {
 // ---- vocabularies ---------------------------------------------------------------------------
 const CMD = new Set(['bg', 'music', 'sfx', 'card', 'hold', 'nar', 'say', 'e', 't', 'name', 'look', 'choice', 'label', 'goto', 'if', 'go',
   'set', 'aff', 'join', 'leave', 'give', 'coin', 'battle', 'lose', 'boss', 'fade', 'ms', 'wait', 'shake', 'call', 'learn', 'route',
-  'puzzle', 'win', 'credits', 'area', 'x', 'cg', 'pose', 'close', 'costume', 'flee', 'checkpoint']);
+  'puzzle', 'win', 'credits', 'area', 'x', 'cg', 'pose', 'close', 'costume', 'flee', 'checkpoint', 'partner', 'exit']);
 const OPT = new Set(['t', 'aff', 'set', 'go', 'if', 'route', 'give']);
 const EXPR = new Set(['neutral', 'smile', 'soft', 'grin', 'sad', 'angry', 'surprised', 'wry', 'hurt', 'shy', 'determined', 'closed']);
 const SPEAKERS = new Set(['orrin', 'hal', 'jas', 'ilyas', 'lucan', 'ossian', 'tam', 'edric', 'npc']);
@@ -53,7 +53,9 @@ const BG = new Set(await tryImp('js/art/backdrops.js', m => m.BACKDROP_IDS,
 const CGS = new Set(await tryImp('js/art/cg.js', m => m.CG_IDS,
   ['chair', 'kiss_hal', 'kiss_jas', 'kiss_ilyas', 'kiss_lucan', 'eve_hal', 'eve_jas', 'eve_ilyas', 'eve_lucan', 'vigil', 'bell_open', 'epi_hal', 'epi_jas', 'epi_ilyas', 'epi_lucan', 'epi_none']));
 const POSES = new Set(['idle', 'sit', 'kneel', 'down']);
-const COSTUMES = new Set(['plain', 'shirt', 'dirty']);
+const COSTUMES = new Set(['plain', 'shirt', 'dirty', 'ledger']);
+// backdrops art is still painting: the stage falls back (eve_* → night_sky, lanthorn_dawn → lanthorn)
+const PENDING_BG = ['eve_hollow', 'eve_rocks', 'eve_grass', 'eve_ledge', 'lanthorn_dawn'];
 const MUSIC = new Set(await tryImp('js/audio/score.js', m => Object.keys(m.TRACKS), FALLBACK_TRACKS));
 const SFX = new Set(await tryImp('js/audio/sfx.js', m => Object.keys(m.SFX), FALLBACK_SFX));
 const ITEMS = await tryImp('js/data/items.js', m => m.ITEMS, null);
@@ -106,7 +108,7 @@ for (const [sid, cmds] of Object.entries(ALL)) {
     }
     if (c.look !== undefined && !LOOKS.has(c.look)) bad(W(i), `look "${c.look}" not in PORTRAIT_IDS`);
     if (c.e !== undefined && !EXPR.has(c.e)) bad(W(i), `unknown expression "${c.e}"`);
-    if (c.bg !== undefined && c.bg !== null && !BG.has(c.bg)) bad(W(i), `bg "${c.bg}" not in BACKDROP_IDS`);
+    if (c.bg !== undefined && c.bg !== null && !BG.has(c.bg) && !PENDING_BG.includes(c.bg)) bad(W(i), `bg "${c.bg}" not in BACKDROP_IDS`);
     if (c.music !== undefined && c.music !== null && !MUSIC.has(c.music)) bad(W(i), `unknown music "${c.music}"`);
     if (c.sfx !== undefined && !SFX.has(c.sfx)) bad(W(i), `unknown sfx "${c.sfx}"`);
     if (c.fade !== undefined && !['in', 'out'].includes(c.fade)) bad(W(i), `fade must be in|out`);

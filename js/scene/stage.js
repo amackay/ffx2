@@ -12,7 +12,9 @@ let cast = [];            // [{key, look, born, speaking}] most recent first (no
 let orrinOn = true;
 let speakerKey = null;
 
+const BG_FALLBACK = { eve_hollow: 'night_sky', eve_rocks: 'night_sky', eve_grass: 'night_sky', eve_ledge: 'night_sky', lanthorn_dawn: 'lanthorn' };
 export function resolveBg(id) {
+  if (id && BG_FALLBACK[id] && A.BACKDROP_IDS && A.BACKDROP_IDS.length && !A.BACKDROP_IDS.includes(id)) id = BG_FALLBACK[id];
   if (id && /^camp_/.test(id) && A.BACKDROP_IDS && A.BACKDROP_IDS.length && !A.BACKDROP_IDS.includes(id)) id = 'camp';
   if (id === 'camp') {
     const v = CAMP_BY_CHAPTER[G.chapter];
@@ -31,7 +33,7 @@ export function setPoses(obj) {
     if (v == null) { delete poses[k]; continue; }
     poses[k] = String(v);
     if (G.party.includes(k)) orrinOn = true;   // staging the company means Orrin is with them
-    if (k !== 'orrin' && !cast.some(m => m.key === k || m.look === k)) { cast.push({ key: k, look: k, born: performance.now() }); if (cast.length > CAST_MAX) cast.shift(); }
+    if (k !== 'orrin' && !cast.some(m => m.key === k || m.look === k)) { cast.push({ key: k, look: k, born: performance.now(), spoke: ++spokeN }); trimCast(); }
   }
 }
 // party members who speak in the coming shot stand on stage from its first line
@@ -83,12 +85,29 @@ export function onSay(c) {
   let i = cast.findIndex(m => m.key === key);
   // a figure brought on silently by {pose:{look:…}} becomes this speaker (never two of the same man)
   if (i < 0) { i = cast.findIndex(m => m.key === look && m.look === look); if (i >= 0) { cast[i].key = key; if (poses[look] && !poses[key]) poses[key] = poses[look]; } }
-  const m = i >= 0 ? cast.splice(i, 1)[0] : { key, look, born: performance.now() };
-  m.look = look;
-  cast.unshift(m);
-  cast.length = Math.min(cast.length, CAST_MAX);
+  // stable slots: a man keeps his place when he speaks or changes pose; newcomers join at the end
+  const m = i >= 0 ? cast[i] : { key, look, born: performance.now() };
+  m.look = look; m.spoke = ++spokeN;
+  if (i < 0) { cast.push(m); trimCast(); }
   speakerKey = key;
 }
+let spokeN = 0;
+// over the cap: the man who has spoken least recently steps off (never the scene's partner)
+function trimCast() {
+  while (cast.length > CAST_MAX) {
+    let k = -1;
+    cast.forEach((m, j) => { if (m.key === partner || m.look === partner) return; if (k < 0 || (m.spoke || 0) < (cast[k].spoke || 0)) k = j; });
+    cast.splice(k < 0 ? 0 : k, 1);
+  }
+}
+// ---------- romance two-handers: the partner keeps the place beside Orrin ----------
+let partner = null, pairDepth = 0;
+export function setPartner(id) { partner = id || null; }
+export function getPartner() { return partner; }
+export function enterPair() { pairDepth++; }
+export function leavePair() { pairDepth = Math.max(0, pairDepth - 1); }
+// {exit:'jas'}: a visitor walks off stage (stage only; party membership is unchanged)
+export function exitCast(ids) { for (const id of [].concat(ids)) { const j = cast.findIndex(m => m.key === id || m.look === id); if (j >= 0) cast.splice(j, 1); delete poses[id]; if (speakerKey === id) speakerKey = null; } }
 
 // ---------- costumes ({costume:{hal:'plain'}}) ----------
 let costumes = {};
@@ -155,7 +174,11 @@ export function drawStage(c, bg, w, h, t) {
     const byKey = new Map(cast.map(m => [m.key, m]));
     others = G.party.filter(id => id !== 'orrin').slice(0, 4).map(id => byKey.get(id) || { key: id, look: id, born: 0 });
     for (const m of cast) if (!others.includes(m) && others.length < 4) others.push(m);   // a visiting npc
-  } else others = cast.slice(0, CAST_MAX);
+  } else {
+    others = cast.slice(0, CAST_MAX);
+    const pi = others.findIndex(m => m.key === partner || m.look === partner);
+    if (pi > 0) others.unshift(others.splice(pi, 1)[0]);
+  }
   const n = others.length;
   const crowd = n >= 3;
   const sc = Math.max(0.55, Math.min(portrait ? 1.35 : 1.45, avail / 180)) * (ring ? (portrait ? 0.7 : 0.82) : crowd ? (portrait ? 0.66 : 0.86) : 1);
@@ -166,7 +189,8 @@ export function drawStage(c, bg, w, h, t) {
   const rx = portrait ? (n <= 2 ? [0.7, 0.88] : spread(0.36, 0.86)) : n <= 1 ? [0.66] : n === 2 ? [0.6, 0.75] : spread(n >= 4 ? 0.46 : 0.57, 0.84);
   let fireX = w * (portrait ? (crowd ? 0.27 : 0.49) : (n <= 1 ? 0.5 : n >= 4 ? 0.33 : 0.44));
   const people = [];
-  const close = closeMode == null ? (intimate > 0 && n >= 1) : (closeMode && n >= 1);
+  const hasPartner = !!partner && others.length && (others[0].key === partner || others[0].look === partner);
+  const close = closeMode == null ? ((intimate > 0 || pairDepth > 0) && n >= 1 && (hasPartner || !partner)) : (closeMode && n >= 1);
   const poseOf = (key, look) => poses[key] || poses[look] || (intimate > 0 || ring ? 'sit' : 'idle');
   if (orrinOn || ring) people.push({ look: 'orrin', x: w * lx, facing: 1, speaking: speakerKey === 'orrin', born: 0, pose: poseOf('orrin', 'orrin') });
   others.forEach((m, i) => people.push({ look: m.look, x: w * rx[i], facing: -1, speaking: speakerKey === m.key, born: m.born, back: !ring && i > 0, pose: poseOf(m.key, m.look) }));
@@ -190,6 +214,8 @@ export function drawStage(c, bg, w, h, t) {
     people[0].x = w * (mid - gap / 2); people[0].lean = 0.08;
     people[1].x = w * (mid + gap / 2); people[1].lean = 0.08;
     fireX = w * (portrait ? 0.2 : 0.3);
+    // anyone else in a two-hander is a visitor: on the far side, a step back
+    people.slice(2).forEach((p, i, arr) => { p.x = w * (portrait ? 0.9 : 0.8 + 0.08 * (i - (arr.length - 1) / 2)); p.back = true; p.row = 1; p.lean = 0; p.facing = -1; });
   }
   // back-most first
   people.sort((a, b) => (b.back ? 1 : 0) - (a.back ? 1 : 0));
