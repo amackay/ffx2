@@ -343,6 +343,151 @@ async function flakyLoad(browser, base) {
   await ctx.close();
 }
 
+// ---- regression checks from the code review (each opens its own page from a seeded save) ----
+async function reviewChecks(browser, base) {
+  const mkSave = G => JSON.stringify({ v: 1, meta: { chapter: G.chapter || 0, area: G.area, areaName: G.area, playMs: 0, time: Date.now(), party: G.party, lv: 1 }, G });
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function open(G, { fast = true, extra = {} } = {}) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await ctx.addInitScript(([sv, ex]) => { if (!sessionStorage.seeded) { localStorage.clear(); if (sv) localStorage.setItem('sbn.save.v1.auto', sv); localStorage.setItem('sbn.diffAsked', '1'); for (const [k, v] of Object.entries(ex)) localStorage.setItem(k, v); sessionStorage.seeded = 1; } }, [G ? mkSave(G) : null, extra]);
+    const page = await ctx.newPage();
+    const errors = watch(page);
+    await page.goto(base + (fast ? '?fast=1' : ''));
+    await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
+    if (G) { await pressTitle(page, /Continue/); await until(page, () => __t.state().mode === 'road' && !__t.state().road.busy, null, 20000, 'road'); await sleep(300); }
+    return { ctx, page, errors };
+  }
+  const st = page => page.evaluate(() => __t.state());
+  const talkTo = async (page, x) => { await page.evaluate(x => __t.walkTo(x), x); await until(page, x => { const r = __t.state().road; return r && r.near && Math.abs(r.near.x - x) < 90 && Math.abs(r.x - (x - 8)) < 60; }, x, 20000, 'near ' + x); await page.evaluate(() => __t.interact()); };
+  const cald = extra => ({ area: 'caldmere', x: 470, flags: { met_hal: true, ...extra }, party: ['orrin', 'hal'], chars: {}, aff: {}, inv: { tonic: 2 } });
+
+  // 1. key auto-repeat never picks a choice / buys twice
+  try {
+    const { ctx, page, errors } = await open(cald());
+    await talkTo(page, 520);
+    await until(page, () => !!__t.state().dialogue, null, 10000, 'tam dialogue');
+    let sawChoice = false;
+    await page.keyboard.down('Enter');
+    for (let i = 0; i < 160; i++) { await page.keyboard.down('Enter'); const s = await st(page); if (s.choices) sawChoice = true; if (s.mode === 'road') break; await sleep(25); }
+    await page.keyboard.up('Enter');
+    const picked = await page.evaluate(() => __t.G.log.filter(l => /^» /.test(l.t)).length);
+    const still = !!(await st(page)).choices;
+    ok('held Enter rushes dialogue but never picks a choice', sawChoice && still && picked === 0 && !errors.length, `choice shown ${sawChoice} · still open ${still} · picked ${picked}`);
+    await ctx.close();
+  } catch (e) { ok('held Enter vs choices', false, e.message.split('\n')[0]); }
+  try {
+    const { ctx, page } = await open({ area: 'fens_road', chapter: 1, x: 2100, coin: 500, flags: { met_hal: true, met_jas: true, 'trig:fens_arrive': true }, party: ['orrin', 'hal', 'jas'], chars: {}, aff: {}, cleared: { fens_1: true }, inv: {} });
+    await talkTo(page, 2180);
+    await page.locator('.shop-box').waitFor({ timeout: 10000 }); await sleep(500);
+    await page.keyboard.down('Enter'); for (let i = 0; i < 30; i++) { await page.keyboard.down('Enter'); await sleep(30); } await page.keyboard.up('Enter');
+    const tonic = await page.evaluate(() => __t.G.inv.tonic || 0);
+    ok('held Enter in the shop buys once', tonic === 1, `tonics bought ${tonic}`);
+    await ctx.close();
+  } catch (e) { ok('held Enter in shop', false, e.message.split('\n')[0]); }
+
+  // 2. Return to title from the pause panel on a scene's last line takes effect at once
+  try {
+    const { ctx, page } = await open(cald({ met_tam: true }));
+    await talkTo(page, 520);
+    await until(page, () => !!__t.state().dialogue, null, 10000, 'dialogue');
+    await page.evaluate(() => __t.advance()); await sleep(200);
+    await page.keyboard.press('Escape'); await sleep(500);
+    await page.locator('.pause-layer button', { hasText: 'Return to title' }).click(); await sleep(500);
+    await page.locator('.sub-modal button', { hasText: 'Return' }).first().click(); await sleep(1500);
+    const mode = (await st(page)).mode, pend = await page.evaluate(() => __t.S.pendingJump);
+    ok('pause → Return to title on the last line goes to the title at once', mode === 'title' && !pend, `mode ${mode} · pending ${JSON.stringify(pend)}`);
+    await ctx.close();
+  } catch (e) { ok('pause return to title', false, e.message.split('\n')[0]); }
+
+  // 3. bell puzzle: Esc asks first; Esc after solving cannot turn it into a skip
+  try {
+    const { ctx, page } = await open({ area: 'fens_shrine', chapter: 1, x: 1960, flags: { met_hal: true, met_jas: true, 'trig:fens_arrive': true }, party: ['orrin', 'hal', 'jas'], chars: {}, aff: {}, cleared: { fens_3: true } });
+    await talkTo(page, 2040);
+    for (let i = 0; i < 200; i++) { const s = await st(page); if (s.mode === 'puzzle') break; await page.evaluate(() => __t.advance()); await sleep(60); }
+    await until(page, () => __t.state().puzzle && __t.state().puzzle.phase === 'input', null, 10000, 'puzzle input');
+    await page.keyboard.press('Escape'); await sleep(400);
+    const asked = await page.locator('.sub-modal').count() > 0 && (await st(page)).mode === 'puzzle';
+    await page.keyboard.press('Escape'); await sleep(300);
+    await page.evaluate(() => { for (const n of __t.state().puzzle.phrase) __t.puzzlePress(n); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+    await sleep(1500);
+    const f = await page.evaluate(() => [__t.G.flags.puzzle_bell2, __t.G.flags.bell2_puzzle]);
+    ok('bell puzzle: Esc asks first; a solved phrase stays solved', asked && f[0] === 'win' && f[1] === true, `asked ${asked} · flags ${JSON.stringify(f)}`);
+    await ctx.close();
+  } catch (e) { ok('bell puzzle esc', false, e.message.split('\n')[0]); }
+
+  // 4. scripted tutorial battle offers no Flee
+  try {
+    const { ctx, page } = await open({ area: 'caldmere', x: 2380, flags: { met_hal: true }, party: ['orrin', 'hal'], chars: {}, aff: {} });
+    await page.evaluate(() => __t.setAuto(false));
+    await talkTo(page, 2440);
+    for (let i = 0; i < 300; i++) { const s = await st(page); if (s.mode === 'battle') break; if (s.choices) await page.evaluate(() => __t.choose(0)); else await page.evaluate(() => __t.advance()); await sleep(50); }
+    const fl = page.locator('.bt-cmd .bt-cbtn', { hasText: /^Flee/ });
+    await fl.first().waitFor({ timeout: 20000 });
+    const dis = await fl.first().evaluate(b => b.classList.contains('dis') || b.disabled);
+    ok('tutorial battle: Flee is not offered', dis, `flee disabled ${dis}`);
+    await ctx.close();
+  } catch (e) { ok('tutorial flee', false, e.message.split('\n')[0]); }
+
+  // 5. Auto does not advance behind the pause panel
+  try {
+    const { ctx, page } = await open(cald(), { fast: false });
+    await talkTo(page, 520);
+    await until(page, () => !!__t.state().dialogue, null, 10000, 'dialogue');
+    await page.locator('.dlg-tools button', { hasText: 'Auto' }).click();
+    await page.locator('.dlg-tools .pause-btn').click(); await sleep(400);
+    const a = (await st(page)).dialogue?.text;
+    await sleep(6000);
+    const b = (await st(page)).dialogue?.text;
+    await page.keyboard.press('Escape'); await sleep(7000);
+    const c = (await st(page)).dialogue?.text || (await st(page)).choices?.length;
+    ok('Auto waits while paused and resumes after', a === b && c !== a, `same while paused ${a === b} · moved after ${c !== a}`);
+    await ctx.close();
+  } catch (e) { ok('pause vs auto', false, e.message.split('\n')[0]); }
+
+  // 6. Cooper Ness gives his honey-cake once
+  try {
+    const { ctx, page } = await open(cald());
+    for (let k = 0; k < 2; k++) {
+      await talkTo(page, 1080);
+      for (let i = 0; i < 100; i++) { const s = await st(page); if (s.mode === 'road' && !s.road.busy) break; if (s.choices) await page.evaluate(() => __t.choose(0)); else await page.evaluate(() => __t.advance()); await sleep(40); }
+      await page.evaluate(() => __t.walkTo(900)); await sleep(700);
+    }
+    const cakes = await page.evaluate(() => __t.G.inv.honeycake || 0);
+    ok('Cooper Ness gives one honey-cake, however often you talk', cakes === 1, `honeycakes ${cakes}`);
+    await ctx.close();
+  } catch (e) { ok('ness cake', false, e.message.split('\n')[0]); }
+
+  // 7. checkpoints: the command autosaves; a checkpointed bell scene skips puzzle and boss
+  try {
+    const { ctx, page } = await open({ area: 'fens_shrine', chapter: 1, x: 1960, flags: { met_hal: true, met_jas: true, 'trig:fens_arrive': true, cp_bell2: true }, party: ['orrin', 'hal', 'jas'], chars: {}, aff: {}, cleared: { fens_3: true } });
+    const saved = await page.evaluate(async () => {
+      const { SCRIPTS } = await import('/js/data/script/index.js'); const { runScene } = await import('/js/core/script.js');
+      SCRIPTS.__cp = [{ checkpoint: 'cp_test' }];
+      await runScene('__cp', { noAutosave: true });
+      return JSON.parse(localStorage.getItem('sbn.save.v1.auto')).G.flags.cp_test === true;
+    });
+    await talkTo(page, 2040);
+    let sawPuzzle = false, sawBattle = false;
+    for (let i = 0; i < 400; i++) { const s = await st(page); if (s.mode === 'puzzle') sawPuzzle = true; if (s.mode === 'battle') sawBattle = true; if (s.area === 'lanthorn_road') break; if (s.choices) await page.evaluate(() => __t.choose(0)); else await page.evaluate(() => __t.advance()); await sleep(30); }
+    const area = (await st(page)).area;
+    ok('checkpoint: autosaves, and a reload replays only the post-boss lines', saved && !sawPuzzle && !sawBattle && area === 'lanthorn_road', `saved ${saved} · puzzle ${sawPuzzle} · battle ${sawBattle} · ended in ${area}`);
+    await ctx.close();
+  } catch (e) { ok('checkpoint', false, e.message.split('\n')[0]); }
+
+  // 8. New Game over the only (auto)save warns and offers to keep it
+  try {
+    const { ctx, page } = await open(null, { extra: { 'sbn.save.v1.auto': mkSave(cald()), 'sbn.meta.v1': JSON.stringify({ v: 1, routes: [], cgs: [], tracks: [], names: [], endings: 0, lines: '' }) } });
+    await page.waitForTimeout(450);
+    await page.getByRole('button', { name: 'New Game' }).click(); await sleep(500);
+    const txt = await page.locator('.newgame-box').textContent();
+    await sleep(400);
+    await page.locator('.newgame-box .keep-begin').click(); await sleep(800);
+    const kept = await page.evaluate(() => !!localStorage.getItem('sbn.save.v1.1'));
+    ok('New Game over the only save warns and can keep it in Slot 1', /only save/.test(txt) && kept, `warned ${/only save/.test(txt)} · slot 1 kept ${kept}`);
+    await ctx.close();
+  } catch (e) { ok('new game only save', false, e.message.split('\n')[0]); }
+}
+
 const { chromium } = await loadPlaywright();
 const srv = await serve();
 const base = `http://127.0.0.1:${srv.address().port}/`;
@@ -355,6 +500,7 @@ await Promise.all([
   keepsakes(browser, base),
   skipRead(browser, base),
   flakyLoad(browser, base),
+  reviewChecks(browser, base),
 ]);
 await browser.close(); srv.close();
 const failed = results.filter(r => !r.pass);

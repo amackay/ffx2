@@ -54,7 +54,7 @@ export function battleFromGame(encId, G, rng, extra = {}) {
   if (enc.boss) for (const h of [...party, ...reserve]) { h.hp = h.mhp; h.mp = h.mmp; }
   // "The bells' favour" (offered after repeated defeats): +20% max HP, 15% less damage taken, for this fight only.
   if (extra.favour) for (const h of [...party, ...reserve]) { const f = h.hp / h.mhp; h.mhp = Math.round(h.mhp * 1.2); h.hp = Math.max(1, Math.round(h.mhp * f)); }
-  return createBattle({ party, reserve, enemies: enc.enemies.map(enemySpec), rng, boss: !!enc.boss, enc: encId, route: G.route, inv: G.inv, favour: !!extra.favour, difficulty: extra.difficulty });
+  return createBattle({ party, reserve, enemies: enc.enemies.map(enemySpec), rng, boss: !!enc.boss, enc: encId, route: G.route, inv: G.inv, favour: !!extra.favour, difficulty: extra.difficulty, noFlee: !!extra.noFlee });
 }
 
 // ---------- battle ----------
@@ -64,6 +64,7 @@ export function createBattle(opts) {
   let uidN = 0, tieN = 0;
   const units = [];
   const b = {
+    noFlee: !!opts.noFlee,   // scripted story battles: no running
     units, rng, boss: !!opts.boss, enc: opts.enc || null, route: opts.route || null, turn: 0, over: null, finale: false,
     favour: !!opts.favour, diff: DIFFICULTY[opts.difficulty] || DIFFICULTY.standard, inv: { ...(opts.inv || {}) }, loot: {}, usedItems: {}, lastHeroActor: null, log: [], swapsDone: 0,
   };
@@ -634,7 +635,7 @@ export function createBattle(opts) {
       unit: u.uid, attack: { id: u.attack, targets: b.targetsFor(u, atk.target), target: atk.target }, skills, items, guard: true, swaps,
       res: u.side === 'hero' && u.resMove ? { id: u.resMove, usable: u.resonance >= 100, targets: b.targetsFor(u, SKILLS[u.resMove].target), target: SKILLS[u.resMove].target } : null,
       duet: u.side === 'hero' && b.route && SKILLS['duet_' + b.route] && (u.id === 'orrin' || u.id === b.route) ? { id: 'duet_' + b.route, usable: !!duetPartner(u), targets: ['all'], target: 'foes' } : null,
-      flee: !b.boss,
+      flee: !b.boss && !b.noFlee,
     };
   };
 

@@ -114,7 +114,7 @@ export async function runBattle(encId, opts = {}) {
       try {
         result = await mod.runBattle(encId, {
           G, settings, view, canvas, ctx, ui, layer: bl, audio, art: A, data: D, fast: FAST || !!S.battleFast, timeScale: TS,
-          boss: !!opts.boss || /^boss_/.test(encId), canLose: !!opts.lose, favour, attempt: attempt++,
+          boss: !!opts.boss || /^boss_/.test(encId), canLose: !!opts.lose, noFlee: !!opts.noFlee, favour, attempt: attempt++,
         });
       } catch (e) {
         console.error('[battle] runBattle threw', e && e.stack ? e.stack : e);

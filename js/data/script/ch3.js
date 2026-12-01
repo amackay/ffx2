@@ -144,6 +144,7 @@ export default {
   ],
 
   stair_bell: [
+    { if: (G) => !!G.flags.cp_bell4, go: 'cp_bell4' },   // checkpointed: skip puzzle and boss
     { bg: 'highchoir' },
     { music: 'shrine' },
     { nar: 'The Highchoir stands at the top of the Stair, an open gallery of white stone hung on the cliff. Snow blows straight through it. The monks sing anyway.' },
@@ -170,7 +171,10 @@ export default {
     { say: 'lucan', e: 'determined', t: 'No. I can. Get down, all of you. This one\'s mine.' },
     { music: 'boss' },
     { battle: 'boss_choirkite' },
+    { label: 'cp_bell4' },
+    { bg: 'highchoir' },
     { music: 'shrine' },
+    { checkpoint: 'cp_bell4' },   // a reload resumes here, never replaying the boss
     { nar: 'Lucan\'s last arrow goes through the knot at its heart and the kite unmakes itself all at once. Banners come down over the gallery like slow snow.' },
     { nar: 'He lowers the bow. For a moment he is not standing straight. He is just standing, breathing hard, shining with sweat in the cold, and very nearly smiling.' },
     { say: 'jas', e: 'grin', t: 'All right. I take back the bit about the stand.' },

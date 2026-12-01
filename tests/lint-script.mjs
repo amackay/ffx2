@@ -15,10 +15,26 @@ const VERBOSE = process.argv.includes('--verbose');
 const imp = async (rel) => import(pathToFileURL(join(ROOT, rel)).href);
 const tryImp = async (rel, pick, fallback) => { try { return pick(await imp(rel)); } catch (e) { console.log(`(note) could not import ${rel}: ${e.message}; using fallback`); return fallback; } };
 
+
+// ---- npc rewards must be once-only: a give/coin in a road npc/heart/trace scene needs an earlier
+//      {if} on a flag that the same scene sets (so talking twice never gives twice) ----
+async function checkNpcGives(S, bad) {
+  let AREAS = {}; try { ({ AREAS } = await import(pathToFileURL(join(ROOT, 'js/data/areas.js')).href)); } catch (e) { return; }
+  const ids = new Set(); for (const a of Object.values(AREAS)) for (const o of a.objects) if (['npc', 'heart', 'trace'].includes(o.type) && o.scene) ids.add(o.scene);
+  for (const id of ids) {
+    const cmds = S[id]; if (!Array.isArray(cmds)) continue;
+    const sets = new Set(); for (const c of cmds) { for (const k of Object.keys(c.set || {})) sets.add(k); for (const o of (c.choice || [])) for (const k of Object.keys(o.set || {})) sets.add(k); }
+    cmds.forEach((c, i) => {
+      if (!(c.give || c.coin)) return;
+      const ok = cmds.slice(0, i).some(p => typeof p.if === 'function' && [...sets].some(f => p.if.toString().includes(f)));
+      if (!ok) bad(`${id}[${i}]`, 'npc scene gives an item/coin without a once-only flag guard');
+    });
+  }
+}
 // ---- vocabularies ---------------------------------------------------------------------------
 const CMD = new Set(['bg', 'music', 'sfx', 'card', 'hold', 'nar', 'say', 'e', 't', 'name', 'look', 'choice', 'label', 'goto', 'if', 'go',
   'set', 'aff', 'join', 'leave', 'give', 'coin', 'battle', 'lose', 'boss', 'fade', 'ms', 'wait', 'shake', 'call', 'learn', 'route',
-  'puzzle', 'win', 'credits', 'area', 'x', 'cg', 'pose', 'close', 'costume']);
+  'puzzle', 'win', 'credits', 'area', 'x', 'cg', 'pose', 'close', 'costume', 'flee', 'checkpoint']);
 const OPT = new Set(['t', 'aff', 'set', 'go', 'if', 'route', 'give']);
 const EXPR = new Set(['neutral', 'smile', 'soft', 'grin', 'sad', 'angry', 'surprised', 'wry', 'hurt', 'shy', 'determined', 'closed']);
 const SPEAKERS = new Set(['orrin', 'hal', 'jas', 'ilyas', 'lucan', 'ossian', 'tam', 'edric', 'npc']);
@@ -261,6 +277,7 @@ if (order.length) {
   if (!order.includes('camp4')) bad('affection', 'camp4 is not placed in any area');
 }
 
+await checkNpcGives(ALL, bad);
 console.log(`${issues ? '✗' : '✓'} ${issues} issue(s) in ${files.length} files, ${Object.keys(ALL).length} scenes; ${boxes} boxes, ~${words} words`);
 if (VERBOSE) console.log(JSON.stringify(report));
 process.exit(issues ? 1 : 0);

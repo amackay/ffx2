@@ -116,6 +116,7 @@ export default {
 
   cald_townsman: [
     { bg: 'caldmere' },
+    { if: (G) => G.flags.met_ness, go: 'again' },
     { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Toll. Hah. I put three coppers on young Lessing. Should have bet on the quiet one.' },
     { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Ah, I\'ll live. My granda saw the Toll before last walk out of here. Said he was a tall lad who sang off-key the whole way to the gate.' },
     { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Granda used to say his name every spring. For luck. Then one spring he got halfway and stopped, mouth open, like a fish.' },
@@ -123,10 +124,16 @@ export default {
     { say: 'orrin', e: 'neutral', t: 'Which chair was that?' },
     { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Ours. Same as yours. Everyone\'s got one.' },
     { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Here. Honey-cake. My husband baked for the Choosing and we\'ve no one left to give it to. Eat it on the road, and sing on key.' },
+    { set: { met_ness: true } },
     { give: { honeycake: 1 } },
+    { goto: 'done' },
+    { label: 'again' },
+    { say: 'npc', name: 'Cooper Ness', look: 'elder', t: 'Go on, Toll. Eat the cake on the road, not in my doorway.' },
+    { label: 'done' },
   ],
 
   cald_bell: [
+    { if: (G) => !!G.flags.cp_bell1, go: 'cp_bell1' },   // checkpointed: skip puzzle and boss
     { bg: 'caldmere' },
     { music: null },
     { nar: 'Dusk. The tower stands above the slag heaps at the edge of town, black against a sky the colour of a cooling pour.' },
@@ -153,7 +160,10 @@ export default {
     { say: 'hal', e: 'neutral', t: 'I didn\'t know it would happen here. Nobody alive has rung one.' },
     { say: 'hal', e: 'determined', t: 'Steel goes through them like fog. Your bell-hammer won\'t. Strike them a tone, the way you\'d test a casting. I\'ll keep them off you.' },
     { battle: 'tut_1' },
+    { label: 'cp_bell1' },
+    { bg: 'caldmere' },
     { music: 'caldmere' },
+    { checkpoint: 'cp_bell1' },   // a reload resumes here, never replaying the boss
     { nar: 'The last echo comes apart into ash and settles. The dogs fall quiet one by one.' },
     { say: 'hal', e: 'neutral', t: 'You did that like you\'d done it before.' },
     { say: 'orrin', e: 'wry', t: 'I\'ve hit a lot of bronze. It never hit back. That part\'s new.' },

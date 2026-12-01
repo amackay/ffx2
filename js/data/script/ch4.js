@@ -227,6 +227,7 @@ export default {
   ],
 
   hush_bell: [
+    { if: (G) => !!G.flags.cp_bell5, go: 'cp_bell5' },   // checkpointed: skip puzzle and boss
     { bg: 'hushed_shrine' },
     { music: 'hushed' },
     { nar: 'The Fifth Bell hangs in a shrine of grey stone with no door and no roof, under a sky the colour of a slate wiped clean.' },
@@ -241,7 +242,10 @@ export default {
     { nar: 'It is the first time he has said it.' },
     { music: 'boss' },
     { battle: 'boss_nameless' },
+    { label: 'cp_bell5' },
+    { bg: 'hushed_shrine' },
     { music: 'hushed' },
+    { checkpoint: 'cp_bell5' },   // a reload resumes here, never replaying the boss
     { nar: 'The last tone you strike is the truest you have ever made. You feel it leave the hammer like a held breath let go.' },
     { nar: 'The Hollow stops. He stands swaying at the foot of the rope. Then, slowly, with a care that hurts to watch, he sits down on the shrine step.' },
     { cg: 'cloak_edric' },

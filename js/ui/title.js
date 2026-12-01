@@ -14,7 +14,9 @@ import { openKeepsakes, ENDINGS } from './keepsakes.js';
 function newGameBox(hasSave, offerSkip, onGo, askDiff = false) {
   const lay = layer('sub-modal modal', 85);
   const box = el('div', 'panel pick-box confirm newgame-box');
-  const parts = [html('p', '', hasSave ? 'Begin a new pilgrimage? Your saves are kept, but the autosave will be overwritten as you play.' : askDiff && !offerSkip ? 'How hard should the road be? You can change this any time in Settings.' : 'Walk the road again?')];
+  // only the autosave exists: starting over really does lose the journey, so say so and offer a slot
+  const onlyAuto = hasSave && !['1', '2', '3'].some(k => readSlot(k));
+  const parts = [html('p', onlyAuto ? 'warn' : '', onlyAuto ? 'This will overwrite your only save. Your current journey will be lost. Save it to a slot first?' : hasSave ? 'Begin a new pilgrimage? Your saves are kept, but the autosave will be overwritten as you play.' : askDiff && !offerSkip ? 'How hard should the road be? You can change this any time in Settings.' : 'Walk the road again?')];
   if (askDiff) {
     // first New Game only: a compact difficulty pick (Standard preselected)
     const g = el('div', 'seg diff-seg');
@@ -29,7 +31,15 @@ function newGameBox(hasSave, offerSkip, onGo, askDiff = false) {
     t.innerHTML = '<span class="tick"></span><span>Skip what I\'ve already read<small>new lines and every choice still stop</small></span>';
     parts.push(t);
   }
-  parts.push(el('div', 'go-row', [button(askDiff && !hasSave && !offerSkip ? 'Begin' : 'Begin anew', 'primary', () => { try { localStorage.setItem('sbn.diffAsked', '1'); } catch (e) { /* */ } close(); onGo(); }), button('Cancel', 'ghost', () => close())]));
+  const begin = (keep) => {
+    try { localStorage.setItem('sbn.diffAsked', '1'); } catch (e) { /* */ }
+    if (keep) { try { localStorage.setItem('sbn.save.v1.1', localStorage.getItem('sbn.save.v1.auto')); } catch (e) { /* */ } }
+    close(); onGo();
+  };
+  const row = onlyAuto
+    ? [button('Save to Slot 1 and begin', 'primary keep-begin', () => begin(true)), button('Begin anew anyway', 'danger', () => begin(false)), button('Cancel', 'ghost', () => close())]
+    : [button(askDiff && !hasSave && !offerSkip ? 'Begin' : 'Begin anew', 'primary', () => begin(false)), button('Cancel', 'ghost', () => close())];
+  parts.push(el('div', 'go-row', row));
   box.append(...parts);
   lay.append(box);
   const ready = guardLayer(lay), nav = navHandler(box, ready);

@@ -55,7 +55,7 @@ export async function runBattle(encId, ctx = {}) {
 
   G.battleN = (G.battleN || 0) + 1;
   const rng = typeof ctx.rng === 'function' ? ctx.rng : makeRng(((G.seedN || 1) ^ hashStr(encId) ^ (G.battleN * 7919) ^ ((ctx.attempt || 0) * 104729)) >>> 0); // every retry is a fresh fight
-  const b = battleFromGame(encId, G, rng, { favour: !!ctx.favour, difficulty: settings.difficulty || 'standard' });
+  const b = battleFromGame(encId, G, rng, { favour: !!ctx.favour, difficulty: settings.difficulty || 'standard', noFlee: !!ctx.noFlee });
   const music = enc.music || (enc.boss ? 'boss' : 'battle');
   try { audio.music(music); } catch (e) { /* */ }
   const sfx = id => { try { if (id) audio.sfx(id); } catch (e) { /* */ } };
@@ -694,7 +694,7 @@ export async function runBattle(encId, ctx = {}) {
           on: () => { if (L.duet?.usable) pushMenu('res'); else chooseTarget(u, L.res.target, L.res.targets, { type: 'res' }); },
           desc: resSk ? `<b>${esc(resSk.name)}</b>: ${esc(resSk.desc)} ${L.duet?.usable ? `<br><b>${esc(SKILLS[L.duet.id].name)}</b> is ready.` : ''}<br><i>${esc(CHARS[u.id].resRule)}</i> (${Math.round(u.resonance)}%)` : '' },
         ...(L.skills.find(x => x.id === 'peal_open' && x.usable) ? [{ label: '✦ Open Peal', cls: 'glow finale', on: () => finish({ type: 'skill', skill: 'peal_open', target: 'all' }), hover: { type: 'skill', skill: 'peal_open', target: 'all' }, desc: `<b class="bt-dname">The Open Peal</b> <span class="bt-dspd">· free, once</span><br>${esc(SKILLS.peal_open.desc)}` }] : []),
-        { label: 'Flee', sub: '', disabled: !L.flee, on: () => finish({ type: 'flee' }), desc: L.flee ? 'Always works. No reward.' : 'There is no running from this.' },
+        { label: 'Flee', sub: '', disabled: !L.flee, on: () => finish({ type: 'flee' }), desc: L.flee ? 'Always works. No reward.' : 'No running from this one.' },
       ];
     } else if (top.kind === 'skills') {
       items = L.skills.map(s => { const sk = SKILLS[s.id]; return {

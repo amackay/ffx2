@@ -60,7 +60,7 @@ export function openDialogue(onSkip) {
     if (a === 'menu') { openPause(); return true; }
     if (a === 'fastToggle') { autoOn = !autoOn; autoBtn.classList.toggle('on', autoOn); return true; }
     return false;
-  });
+  }, { repeat: true });   // holding Enter/Space may rush plain dialogue (only)
 }
 export function closeDialogue() {
   if (root) { root.classList.remove('open'); root.classList.add('hidden-box'); }
@@ -148,6 +148,7 @@ export function showLine(line, opts = {}) {
     function kick() {
       clearTimeout(autoT);
       if (state.typing) return;
+      if (S.paused) { autoT = setTimeout(kick, 150); return; }   // nothing advances behind the pause panel
       if (known && settings.skipRead) autoT = setTimeout(done, FAST ? 10 : 90);
       else if (isFast()) autoT = setTimeout(() => { if (isFast() || autoOn) done(); else kick(); }, FAST ? 10 : 70);
       else if (autoOn) autoT = setTimeout(done, 1100 + total * 28);
@@ -262,13 +263,17 @@ export function openLog() {
 
 // ---------- pause panel (Esc during a scene) ----------
 let menuMod = null;
+let pauseCloser = null;
+export function closePause() { if (pauseCloser) pauseCloser(); S.paused = false; }
 export async function openPause() {
   if (document.querySelector('.pause-layer')) return;
   menuMod = menuMod || await import('./menu.js');
   const lay = layer('pause-layer modal', 65);
   const box = el('div', 'panel pause-box');
   box.append(html('h2', 'sc pause-title', 'Paused'));
-  const close = () => { pop(); lay.remove(); };
+  S.paused = true; held.fastBtn = false;
+  const close = () => { pop(); lay.remove(); S.paused = false; pauseCloser = null; if (current && !current.typing) current.kick(); };
+  pauseCloser = close;
   const list = el('div', 'pause-list');
   list.append(
     button('Resume', 'primary', close),

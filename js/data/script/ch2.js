@@ -147,6 +147,7 @@ export default {
   ],
 
   lan_bell: [
+    { if: (G) => !!G.flags.cp_bell3, go: 'cp_bell3' },   // checkpointed: skip puzzle and boss
     { bg: 'archive' },
     { music: 'shrine' },
     { nar: 'Under the Archive the stacks go down in a square spiral, nine flights, each one older and drier than the last. The air tastes of paper and mice.' },
@@ -176,7 +177,10 @@ export default {
     { say: 'jas', e: 'grin', t: 'He\'s going to set fire to the library. I\'ve never liked him more.' },
     { music: 'boss' },
     { battle: 'boss_index' },
+    { label: 'cp_bell3' },
+    { bg: 'archive' },
     { music: 'shrine' },
+    { checkpoint: 'cp_bell3' },   // a reload resumes here, never replaying the boss
     { nar: 'The Index comes down in a long dry avalanche of drawers. When the dust settles, the floor is ankle-deep in names.' },
     { nar: 'One drawer has split open at the bottom of the heap. It holds a single sheet of vellum, brown as tea.' },
     { say: 'ilyas', e: 'neutral', t: 'The charter. The Order\'s founding charter. Holloway owes me a pie.' },

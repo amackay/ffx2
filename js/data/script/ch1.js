@@ -95,6 +95,7 @@ export default {
   ],
 
   fens_bell: [
+    { if: (G) => !!G.flags.cp_bell2, go: 'cp_bell2' },   // checkpointed: skip puzzle and boss
     { bg: 'fens_shrine' },
     { music: 'shrine' },
     { nar: 'The shrine stands on a hump of black stone in the middle of the fen, ringed with reed-lamps. In its frame of tarred oak hangs the Second Bell.' },
@@ -125,7 +126,10 @@ export default {
     { say: 'jas', e: 'grin', t: 'Happily. I was going there anyway.' },
     { music: 'boss' },
     { battle: 'boss_fenwarden' },
+    { label: 'cp_bell2' },
+    { bg: 'fens_shrine' },
     { music: 'shrine' },
+    { checkpoint: 'cp_bell2' },   // a reload resumes here, never replaying the boss
     { nar: 'The armour comes apart at every rivet and spills across the stone. Empty. The helm rolls to a stop at your feet.' },
     { nar: 'Inside the gorget, scratched into the bronze by somebody with a knife and a lot of time, there is a row of short lines. Days, counted. Then nothing.' },
     { say: 'jas', e: 'neutral', t: 'Who wore it?' },

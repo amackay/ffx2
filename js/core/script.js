@@ -6,7 +6,7 @@ import { markName } from './meta.js';
 import { S, Jump } from './game.js';
 import { A, D, audio } from './deps.js';
 import { wrap, TS, ui, view } from './view.js';
-import { openDialogue, closeDialogue, showLine, showChoices, showCard, hideBox } from '../ui/dialogue.js';
+import { closePause, openDialogue, closeDialogue, showLine, showChoices, showCard, hideBox } from '../ui/dialogue.js';
 import { fade, sleep, toast, getFader } from '../ui/dom.js';
 import { runBattle } from '../scene/battle.js';
 import { runPuzzle } from '../scene/puzzle.js';
@@ -103,10 +103,13 @@ export async function runScene(id, opts = {}) {
   finally {
     depth--;
     if (depth === 0) {
-      closeDialogue(); skipping = false; S.skipping = false; clearCg(); onBg(); resetCostumes();
+      closeDialogue(); skipping = false; S.skipping = false; clearCg(); onBg(); resetCostumes(); S.cpSave = null;
+      closePause();   // a scene that ends under the pause panel closes it
       S.sceneId = null;
     }
   }
+  // "Return to title" chosen in the pause panel on the scene's last line: honour it now, never later
+  if (depth === 0 && S.pendingJump) { const j = S.pendingJump; S.pendingJump = null; throw new Jump(j); }
   G.seen[id] = true;
   if (res.kind === 'end' && depth === 0) {
     S.mode = prev.mode === 'scene' ? 'road' : prev.mode;
@@ -174,6 +177,14 @@ async function execInner(id) {
       if (o.go) pc = jump(o.go);
       continue;
     }
+    if (c.checkpoint) {
+      // a safe mid-scene point: set the flag and autosave now (the save resumes on the road at the trigger;
+      // the scene's own guard then jumps straight back here)
+      G.flags[c.checkpoint] = true;
+      autosave();
+      try { S.cpSave = localStorage.getItem('sbn.save.v1.auto'); } catch (e) { S.cpSave = null; }
+      continue;
+    }
     if (c.goto) { pc = jump(c.goto); continue; }
     if (c.if && !c.choice) { let ok = false; try { ok = !!c.if(G); } catch (e) { console.warn(e); } if (ok && c.go) pc = jump(c.go); continue; }
     if (c.say !== undefined) {
@@ -203,7 +214,7 @@ async function execInner(id) {
       skipping = false; S.skipping = false;
       hideBox(true);
       const savedDraw = S.draw, savedMode = S.mode;
-      const r = await runBattle(c.battle, { lose: !!c.lose, boss: c.boss });
+      const r = await runBattle(c.battle, { lose: !!c.lose, boss: c.boss, noFlee: !c.flee });   // story battles: no Flee unless {flee:true}
       S.draw = savedDraw; S.mode = savedMode;
       // leave nothing of the battle on screen before the story continues: drop any stray battle DOM and
       // let two frames of the scene repaint the stage first

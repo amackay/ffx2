@@ -47,6 +47,7 @@ function resetUI() {
   clearHandlers();
   ui.querySelectorAll('.layer').forEach(l => l.remove());
   document.body.classList.remove('in-battle');
+  S.pendingJump = null; S.paused = false;
   S.update = null; S.road = null; S.puzzle = null; S.choices = null; S.chooseFn = null; S.advanceFn = null; S.gameover = false; S.menuOpen = false;
   audio.hush(0);
 }
@@ -115,7 +116,11 @@ async function main() {
 }
 
 // keep progress when a phone backgrounds the tab
-const saveOnHide = () => { if (S.mode === 'road' && S.road && !S.road.info.busy) autosave(); };
+const saveOnHide = () => {
+  if (S.mode === 'road' && S.road && !S.road.info.busy) autosave();
+  // mid-scene after a checkpoint: make sure the checkpoint save is the latest one on disk
+  else if (S.cpSave) { try { localStorage.setItem('sbn.save.v1.auto', S.cpSave); } catch (e) { /* */ } }
+};
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveOnHide(); });
 window.addEventListener('pagehide', saveOnHide);
 

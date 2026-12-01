@@ -75,6 +75,11 @@ Commands are plain objects:
 {route:'hal'}                             // set G.route
 {puzzle:'bell2', win:'label'}             // bell-phrase puzzle
 {credits:true}                            // roll credits, return to title
+{checkpoint:'cp_bell2'}                   // sets the flag and autosaves at once (the save still resumes on the road at the
+                                          //   trigger); pair it with a guard at the scene top:
+                                          //   {if:(G)=>!!G.flags.cp_bell2, go:'cp_bell2'} … {battle} {label:'cp_bell2'} {bg} {music} {checkpoint}
+                                          //   so a reload replays only the post-boss lines (used in every bell/boss scene)
+{battle:'boss_x', flee:true}              // scripted battles offer no Flee unless flee:true
 {cg:'kiss_jas'} / {cg:null}               // full-stage illustration (drawCG from js/art/cg.js, CG_IDS) with a 600 ms
                                           //   crossfade over the staged scene; {cg:null} or any {bg} returns to it; unknown ids ignored
 {pose:{orrin:'sit', jas:'sit'}}           // persistent figure poses for cast members (keys: speaker ids, npc look or 'npc:<name>');

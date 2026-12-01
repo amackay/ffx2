@@ -105,7 +105,7 @@ export function runPuzzle(id) {
     }
     const foot = el('div', 'pz-foot');
     const replay = button('Hear it again', 'ghost', () => { if (st.phase === 'input' && st.input.length === 0) play(); });
-    const skip = button('Let it be', 'ghost letbe', () => finish(false, true));
+    const skip = button('Let it be', 'ghost letbe', () => askLeave());
     foot.append(replay, skip);
     lay.append(head, hits, foot);
     function placeButtons() {
@@ -151,7 +151,7 @@ export function runPuzzle(id) {
         return;
       }
       if (st.input.length === st.phrase.length) {
-        st.phase = 'done-ok';
+        st.phase = 'done-ok'; skip.disabled = true;   // solved: nothing can turn it into a skip now
         msg.textContent = 'The phrase comes back true.';
         await sleep(FAST ? 60 : 350);
         audio.sfx('bigbell');
@@ -160,7 +160,17 @@ export function runPuzzle(id) {
         finish(true);
       }
     }
+    // "Let it be" / Esc: a small confirm, never a silent abandon; nothing at all once the phrase is solved
+    function askLeave() {
+      if (st.phase === 'done-ok' || st.phase === 'done' || document.querySelector('.pz-confirm')) return;
+      import('../ui/menu.js').then(m => {
+        if (st.phase === 'done-ok' || st.phase === 'done') return;
+        m.confirmBox('Leave the bell be? You can still ring it; you just won\'t get its gift.', 'Let it be', () => finish(false, true));
+        const box = document.querySelector('.sub-modal:last-of-type'); if (box) box.classList.add('pz-confirm');
+      });
+    }
     function finish(won, skipped = false) {
+      if (skipped && (st.phase === 'done-ok' || st.phase === 'done')) return;
       if (st.phase === 'done') return;
       st.phase = 'done'; st.result = won ? 'win' : skipped ? 'skip' : 'fail'; token++;
       pop(); lay.classList.add('out');
@@ -171,7 +181,7 @@ export function runPuzzle(id) {
     }
     const pop = pushHandler(a => {
       if (/^n[1-7]$/.test(a)) { press(+a[1] - 1); return true; }
-      if (a === 'cancel' || a === 'menu') { finish(false, true); return true; }
+      if (a === 'cancel' || a === 'menu') { askLeave(); return true; }
       return 'block';
     });
     st.press = press; st.skip = () => finish(false, true);

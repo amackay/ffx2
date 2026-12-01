@@ -16,8 +16,15 @@ const gestureCbs = [];
 let gestured = false;
 export const held = { left: false, right: false, up: false, down: false, fast: false, fastBtn: false, run: false };
 
-export function pushHandler(fn) { stack.push(fn); return () => { const i = stack.lastIndexOf(fn); if (i >= 0) stack.splice(i, 1); }; }
+export function pushHandler(fn, opts = {}) { if (opts.repeat) fn.__repeat = true; stack.push(fn); return () => { const i = stack.lastIndexOf(fn); if (i >= 0) stack.splice(i, 1); }; }
+// Key auto-repeat of confirm/cancel/menu only ever reaches a handler that opted in (plain dialogue advance);
+// choices, cards, shops, pickers, modals and the road prompt need a fresh keydown.
+const NO_REPEAT = new Set(['confirm', 'cancel', 'menu', 'log', 'fastToggle']);
 export function dispatch(action, ev) {
+  if (ev && ev.repeat && NO_REPEAT.has(action)) {
+    const top = stack[stack.length - 1];
+    if (!top || !top.__repeat || action !== 'confirm') return true;   // swallowed (and default prevented)
+  }
   for (let i = stack.length - 1; i >= 0; i--) {
     const r = stack[i](action, ev);
     if (r === true || r === 'block') return true;

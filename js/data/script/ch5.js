@@ -157,6 +157,8 @@ export default {
   ],
 
   last_bell: [
+    { if: (G) => !!G.flags.cp_ringer, go: 'cp_ringer' },   // checkpointed: skip puzzle and boss
+    { if: (G) => !!G.flags.cp_ossian, go: 'cp_ossian' },   // checkpointed: skip puzzle and boss
     { bg: 'lastbell' },
     { music: 'shrine' },
     { pose: { hal: 'idle', jas: 'idle', ilyas: 'idle', lucan: 'idle' } },
@@ -187,7 +189,11 @@ export default {
     { say: 'ossian', e: 'determined', t: 'I\'m sorry, my son. I shall have to be merciful anyway.' },
     { music: 'boss' },
     { battle: 'boss_ossian' },
+    { label: 'cp_ossian' },
+    { bg: 'lastbell' },
     { music: 'sorrow' },
+    { pose: { hal: 'idle', jas: 'idle', ilyas: 'idle', lucan: 'idle' } },
+    { checkpoint: 'cp_ossian' },   // a reload resumes here, never replaying the boss
     { costume: { ossian: 'dirty' } },
     { pose: { ossian: 'kneel' } },
     { nar: 'The grey that came out of him hangs above the bell like smoke under a ceiling. Ossian kneels on the iron, breathing hard: an old man in a white robe that has got dirty.' },
@@ -220,7 +226,13 @@ export default {
     { say: 'orrin', e: 'soft', t: 'Beside me. This once, beside.' },
     { music: 'final' },
     { battle: 'boss_firstringer' },
+    { label: 'cp_ringer' },
+    { bg: 'lastbell' },
     { music: null },
+    { pose: { hal: 'idle', jas: 'idle', ilyas: 'idle', lucan: 'idle' } },
+    { costume: { ossian: 'dirty' } },
+    { pose: { ossian: 'down' } },
+    { checkpoint: 'cp_ringer' },   // a reload resumes here, never replaying the boss
     { nar: 'You have the rope. You don\'t remember taking it. Your hands are on it, the old scars burning, and you are holding the note open the way you\'d hold a door against a gale.' },
     { music: 'sorrow' },
     { nar: 'It pulls. Not at your hands. At you. At the word you are.' },
