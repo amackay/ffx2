@@ -98,9 +98,9 @@ export const SKILLS = {
   e_smoke: { name: 'Holy Smoke', mp: 0, rank: 3, target: 'foes', kind: 'mag', power: 0.5, elem: 'flame', status: [{ id: 'rust', turns: 2, chance: 0.4 }], fx: 'flame', sfx: 'flame' },
 
   // ---- Boss skills ----
-  b_hammer: { name: 'Bell-Hammer', mp: 0, rank: 3, target: 'foe', kind: 'phys', power: 1.15, fx: 'hit', sfx: 'hit' },
+  b_hammer: { name: 'Bell-Hammer', mp: 0, rank: 3, target: 'foe', kind: 'phys', power: 1.2, fx: 'hit', sfx: 'hit' },
   b_windup: { name: 'Draws Back…', mp: 0, rank: 3.5, target: 'self', kind: 'util', windup: true, next: 'b_greattoll', fx: 'sparkle', sfx: 'debuff' },
-  b_greattoll: { name: 'Great Toll', mp: 0, rank: 3, target: 'foes', kind: 'phys', power: 2.0, fx: 'peal', sfx: 'bigbell', telegraphed: true },
+  b_greattoll: { name: 'Great Toll', mp: 0, rank: 3, target: 'foes', kind: 'phys', power: 1.75, fx: 'peal', sfx: 'bigbell', telegraphed: true },
   b_climb: { name: 'Climbs the Wind…', mp: 0, rank: 3, target: 'self', kind: 'util', windup: true, next: 'b_stoop', say: 'The Choir-Kite climbs high, banners snapping — a Stoop is coming! Guard, or pin it down with an arrow.', fx: 'sparkle', sfx: 'debuff' },
   b_stoop: { name: 'Stoop', mp: 0, rank: 3, target: 'foes', kind: 'phys', power: 1.5, fx: 'slash', sfx: 'crit', telegraphed: true },
   b_gather: { name: 'Gathers the Silence…', mp: 0, rank: 3, target: 'self', kind: 'util', windup: true, next: 'b_unmake', say: 'The Ringer draws every silence in the world into its bell — Unmake is coming! Guard, or have Hal Stand Before the line.', fx: 'hush', sfx: 'hush' },
