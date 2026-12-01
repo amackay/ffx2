@@ -4,6 +4,7 @@ START:    Mon Nov 30 09:32:15 UTC 2026
 DEADLINE: Tue Dec  1 09:32:15 UTC 2026
 
 ## Log
+- 08:13 — pt15 verified checkpoint resume after every boss on Companions and Hal routes: all pass, no double rewards, no softlocks. Shipped one small fix it suggested (Keepsakes written at each checkpoint): main at 1da5f69, 11 suites green sequentially, 0 defeats. README known issues finalised. FROZEN: no more code changes. Remaining: at 09:32:15 UTC run `date -u`, `SBN_PARALLEL=1 npm test`, `git status`, confirm origin/main == HEAD.
 - 07:53 — Heartbeat: main unchanged at the tested build, deploy green; pt15 (checkpoint-resume verification) still running, report due ~08:05.
 - 07:12 — Working copy is now on `main` (b3111c5 = origin/main = session branch; deploy green). Reviewed final-build sheets (lucan desktop): all good. Running one last focused verification: checkpoint resume after every boss (pt15, 50-minute stop). Only bug fixes from it will be shipped (by ~09:00); otherwise docs only.
 - 07:05 — Shipped LAST feature round (15) to main (900c757), 11 suites green sequentially, 0 defeats: Index telegraph + plain intro, shorter mixed fights, swap hints only for benched men, bell lines honour a missed try, inn interior + staging sweep, give-toasts on time, camp ring spacing, art polish (heart3_ilyas, eve_jas, First Ringer rim light, Ilyas's spectacles). FROM NOW: docs only + verification; no new features. At 09:32:15 UTC run the DONE sequence (plan.md).

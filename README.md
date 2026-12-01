@@ -53,3 +53,5 @@ See `docs/` for the design bible, architecture, outline, research memo; `decisio
 - Older iPads may stutter briefly when a new backdrop is first drawn.
 - If the browser blocks storage (private browsing), the game runs but cannot save, and says so on the title screen.
 - Nobody has listened to the music with human ears: it was composed and balanced by measurement.
+- After the credits, *Continue* returns to the door of the Last Bell and lets you watch the ending again; use *New Game* (with *Skip what I've already read*) to walk another route.
+- All playtesting was done by automated agents driving a headless browser, by hand-like input and by script. No person has played it yet. You are the first.
