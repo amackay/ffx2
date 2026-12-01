@@ -551,7 +551,7 @@ export default {
     { label: 'noil' },
     { say: 'hal', e: 'neutral', t: "They skipped one." },
     { label: 'rub' },
-    { nar: "You rub the plate where the number should be. The page comes away grey and smooth, like a face seen through fog." },
+    { nar: "You rub the plate where the number should be. The rubbing comes away grey and smooth, like a face seen through fog." },
     { set: { name_4: true } },
     { goto: 'end' },
     { label: 'again' },

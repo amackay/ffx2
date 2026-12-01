@@ -177,6 +177,7 @@ export function runPuzzle(id) {
       setTimeout(() => lay.remove(), 300);
       S.draw = prevDraw; S.mode = prevMode; S.puzzle = null;
       G.flags['puzzle_' + id] = won ? 'win' : (G.flags['puzzle_' + id] || st.result);
+      if (won) { G.flags['puzzle_' + id + '_tries'] = 4 - st.attempts; G.flags['puzzle_' + id + '_clean'] = st.attempts === 3; }   // flawless or after a miss
       resolve(won);
     }
     const pop = pushHandler(a => {

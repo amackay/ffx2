@@ -46,23 +46,23 @@ export const ENEMIES = {
     tags: ['armored'], weak: ['storm'], boss: true, ai: 'fenwarden', moves: [['b_hammer', 1]], steal: 'bellsalt',
     desc: 'A drowned bell-knight. It still keeps the shrine. It keeps it from everyone.' }),
   // ---- Ch2 Lanthorn ----
-  inkmoth: E('Inkmoth', 'inkmoth', 5, { hp: 0.75, spd: 1.1 }, { tags: ['airborne'], weak: ['flame'], moves: [['e_ink', 2], ['e_shush', 1]], steal: 'balm', desc: 'They eat the words off pages. Sometimes off tongues.' }),
-  pageghast: E('Pageghast', 'pageghast', 5, { hp: 0.95, res: 0.8 }, { tags: ['warded'], weak: ['flame'], moves: [['e_papercut', 1], ['e_ink', 2]], drop: { item: 'draught', chance: 0.3 }, steal: 'draught', desc: 'A ghost bound into a ledger it never finished.' }),
-  lampwraith: E('Lampwraith', 'lampwraith', 6, { hp: 0.6, spd: 1.35, def: 0.7 }, { tags: ['swift'], weak: ['frost'], resist: ['flame'], moves: [['e_flicker', 2], ['e_claw', 1]], steal: 'tonic', desc: 'The canal-lamps\' shadows, gone loose.' }),
-  index: E('The Index', 'index', 7, { hp: 6.5, mag: 1.35, res: 1.0, xp: 4, coin: 4, boss: 1 }, {
+  inkmoth: E('Inkmoth', 'inkmoth', 5, { hp: 0.637, spd: 1.1 }, { tags: ['airborne'], weak: ['flame'], moves: [['e_ink', 2], ['e_shush', 1]], steal: 'balm', desc: 'They eat the words off pages. Sometimes off tongues.' }),
+  pageghast: E('Pageghast', 'pageghast', 5, { hp: 0.807, res: 0.8 }, { tags: ['warded'], weak: ['flame'], moves: [['e_papercut', 1], ['e_ink', 2]], drop: { item: 'draught', chance: 0.3 }, steal: 'draught', desc: 'A ghost bound into a ledger it never finished.' }),
+  lampwraith: E('Lampwraith', 'lampwraith', 6, { hp: 0.51, spd: 1.35, def: 0.7 }, { tags: ['swift'], weak: ['frost'], resist: ['flame'], moves: [['e_flicker', 2], ['e_claw', 1]], steal: 'tonic', desc: 'The canal-lamps\' shadows, gone loose.' }),
+  index: E('The Index', 'index', 7, { hp: 5.5, mag: 1.55, res: 1.0, xp: 4, coin: 4, boss: 1 }, {
     tags: ['warded'], weak: ['flame'], resist: ['frost'], boss: true, ai: 'index', moves: [['e_ink', 1]], steal: 'strong_tonic',
     desc: 'The Archive\'s catalogue, grown a will. It files you away.' }),
   // ---- Ch3 Stair ----
-  snowkite: E('Snowkite', 'snowkite', 8, { hp: 0.75, spd: 1.15 }, { tags: ['airborne'], weak: ['storm'], resist: ['frost'], moves: [['e_claw', 2], ['e_frostbreath', 1]], steal: 'tonic', desc: 'Rides the updraft off the Stair. Hates bells.' }),
-  cairnback: E('Cairnback', 'cairnback', 8, { hp: 1.1, def: 1.35, spd: 0.75 }, { tags: ['armored'], weak: ['flame'], resist: ['frost'], moves: [['e_claw', 2], ['e_heavy', 1]], drop: { item: 'strong_tonic', chance: 0.25 }, steal: 'bellsalt', desc: 'A pile of saints\' cairn-stones that got up and walked.' }),
-  choirshade: E('Choirshade', 'choirshade', 9, { hp: 0.85 }, { tags: ['warded'], weak: ['storm'], moves: [['e_icicle', 2], ['e_dirge', 1], ['e_wardself', 1]], steal: 'draught', desc: 'A chorister who sang himself out of his body.' }),
-  choirkite: E('The Choir-Kite', 'choirkite', 10, { hp: 3.0, str: 0.8, spd: 1.05, xp: 4, coin: 4, boss: 1 }, {
+  snowkite: E('Snowkite', 'snowkite', 8, { hp: 0.637, spd: 1.15 }, { tags: ['airborne'], weak: ['storm'], resist: ['frost'], moves: [['e_claw', 2], ['e_frostbreath', 1]], steal: 'tonic', desc: 'Rides the updraft off the Stair. Hates bells.' }),
+  cairnback: E('Cairnback', 'cairnback', 8, { hp: 0.935, def: 1.35, spd: 0.75 }, { tags: ['armored'], weak: ['flame'], resist: ['frost'], moves: [['e_claw', 2], ['e_heavy', 1]], drop: { item: 'strong_tonic', chance: 0.25 }, steal: 'bellsalt', desc: 'A pile of saints\' cairn-stones that got up and walked.' }),
+  choirshade: E('Choirshade', 'choirshade', 9, { hp: 0.722 }, { tags: ['warded'], weak: ['storm'], moves: [['e_icicle', 2], ['e_dirge', 1], ['e_wardself', 1]], steal: 'draught', desc: 'A chorister who sang himself out of his body.' }),
+  choirkite: E('The Choir-Kite', 'choirkite', 10, { hp: 3.0, str: 0.92, spd: 1.05, xp: 4, coin: 4, boss: 1 }, {
     tags: ['airborne'], weak: ['storm'], boss: true, ai: 'choirkite', moves: [['b_dive', 1]], steal: 'quick_rope',
     desc: 'A vast bird of torn choir-banners, riding the wind off the Highchoir.' }),
   // ---- Ch4 Hushed lands ----
-  hollow: E('Hollow', 'hollow', 11, { hp: 0.45 }, { tags: ['hollow'], moves: [['e_grey', 2], ['e_claw', 2]], steal: 'balm', desc: 'A man who has forgotten what he was. Grey, faceless, patient.' }),
-  hollowhound: E('Hollowhound', 'hollowhound', 11, { hp: 0.27, spd: 1.35 }, { tags: ['swift', 'hollow'], moves: [['e_bite', 2]], steal: 'tonic', desc: 'Somebody\'s dog. Nobody\'s dog now.' }),
-  stillbell: E('Stillbell', 'stillbell', 12, { hp: 0.7, def: 1.35, spd: 0.75 }, { tags: ['armored', 'hollow'], moves: [['e_heavy', 1], ['e_shatter', 1]], drop: { item: 'bellsalt', chance: 0.3 }, steal: 'bellsalt', desc: 'A cracked bell that walks. It cannot ring. It tries.' }),
+  hollow: E('Hollow', 'hollow', 11, { hp: 0.383 }, { tags: ['hollow'], moves: [['e_grey', 2], ['e_claw', 2]], steal: 'balm', desc: 'A man who has forgotten what he was. Grey, faceless, patient.' }),
+  hollowhound: E('Hollowhound', 'hollowhound', 11, { hp: 0.23, spd: 1.35 }, { tags: ['swift', 'hollow'], moves: [['e_bite', 2]], steal: 'tonic', desc: 'Somebody\'s dog. Nobody\'s dog now.' }),
+  stillbell: E('Stillbell', 'stillbell', 12, { hp: 0.595, def: 1.35, spd: 0.75 }, { tags: ['armored', 'hollow'], moves: [['e_heavy', 1], ['e_shatter', 1]], drop: { item: 'bellsalt', chance: 0.3 }, steal: 'bellsalt', desc: 'A cracked bell that walks. It cannot ring. It tries.' }),
   nameless: E('The Nameless', 'nameless', 13, { hp: 1.65, mag: 0.85, xp: 4, coin: 4, boss: 1 }, {
     tags: ['hollow'], deepHollow: true, boss: true, ai: 'nameless', moves: [['b_greyhand', 1]], steal: 'grey_thread',
     desc: 'A tall Hollow in rotted Toll vestments. Hal can\'t stop looking at its hands.' }),

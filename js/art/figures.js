@@ -415,7 +415,16 @@ function headDraw(c, L, x, y, r, tilt, t, pose) {
   else if (pose === 'hurt' || pose === 'attack') { c.fillStyle = '#4a1c20'; ellipse(c, r * 0.42, r * 0.6, 2.4, pose === 'hurt' ? 1.8 : 1.3); c.fill(); }
   else { c.moveTo(r * 0.26, r * 0.58); c.lineTo(r * 0.56, r * 0.56); }
   c.stroke();
-  if (L.glasses) { c.strokeStyle = '#c8a050'; c.lineWidth = 1; circle(c, r * 0.62, 0, 3.2); c.stroke(); c.beginPath(); c.moveTo(r * 0.35, -0.5); c.lineTo(-r * 0.2, -1); c.stroke(); }
+  if (L.glasses) {
+    // small round spectacles over both eyes: dark rim, gold inner line, a bridge, an arm back to the ear, a glint
+    const gy = -r * 0.02;
+    for (const [ex, k] of [[r * 0.12, 1], [r * 0.68, 0.85]]) {
+      c.strokeStyle = '#2a2018'; c.lineWidth = 1.6; c.beginPath(); ellS(c, ex, gy, 3.4 * k, 3.2, 0, 0, TAU); c.stroke();
+      c.strokeStyle = '#d4a850'; c.lineWidth = 0.8; c.beginPath(); ellS(c, ex, gy, 3.4 * k, 3.2, 0, 0, TAU); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(ex - 1.6 * k, gy - 2, 1.1, 1.1);
+    }
+    c.strokeStyle = '#d4a850'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(r * 0.12 + 3.4, gy - 0.6); c.lineTo(r * 0.68 - 2.9, gy - 0.6); c.moveTo(r * 0.12 - 3.4, gy - 0.4); c.lineTo(-r * 0.42, gy + 0.6); c.stroke();
+  }
   if (L.earring) { c.strokeStyle = '#f0c050'; c.lineWidth = 1.2; circle(c, -r * 0.12, r * 0.5, 1.8); c.stroke(); }
   // hair
   hairFront(c, L, r, t);

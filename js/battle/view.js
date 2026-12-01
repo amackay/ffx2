@@ -372,7 +372,7 @@ export async function runBattle(encId, ctx = {}) {
   // Tag text that only names men who are actually with the party.
   function tagDesc(tg) {
     const T = TAG_INFO[tg]; const who = (G.party || []).includes(T.who); if (!who) return T.base;
-    const benched = b.reserves().some(r => r.id === T.who);
+    const benched = b.reserves().some(r => r.id === T.who && r.hp > 0);
     return benched ? `${T.base} ${T.answer} Swap in ${CHARS[T.who].name} (free).` : `${T.base} ${T.answer}`;
   }
   function showFoeTip(u, anchor) {
@@ -487,7 +487,8 @@ export async function runBattle(encId, ctx = {}) {
     clearTimeout(hintTimer); hintOn = hintQ.shift() || null;
     if (!hintOn) { hintsEl.hidden = true; hintsEl.innerHTML = ''; return; }
     G.seen['bhint_' + hintOn.key] = true;
-    hintsEl.innerHTML = `<div class="bt-htext">${hintOn.html}</div><button class="bt-x" aria-label="Dismiss hint">✕</button>`;
+    const htxt = typeof hintOn.html === 'function' ? hintOn.html() : hintOn.html; // built when shown, so it reflects the line as it is now
+    hintsEl.innerHTML = `<div class="bt-htext">${htxt}</div><button class="bt-x" aria-label="Dismiss hint">✕</button>`;
     hintsEl.hidden = false;
     hintsEl.querySelector('.bt-x').onclick = e => { e.stopPropagation(); nextHint(); };
     hintTimer = later(nextHint, settings.auto ? 6000 : 16000);
@@ -815,6 +816,7 @@ export async function runBattle(encId, ctx = {}) {
       if (!duetAnnounced && b.legalActions(u).duet?.usable) { duetAnnounced = true; hint('duetready', b.route === 'none' ? '<b>All Together</b> is ready — Orrin and the two beside him can ring as one. Press <b>Duet ♥</b>.' : `<b>A Duet is ready</b> — Orrin and ${esc(CHARS[b.route]?.name || '')} together. Press <b>Duet ♥</b>.`); banner(b.route === 'none' ? 'Duet ready — All Together' : `Duet ready — Orrin & ${CHARS[b.route]?.name || ''}`, 'res', 1800); }
       if (b.route && b.route !== 'none' && (u.id === 'orrin')) { const p = b.reserves().find(r => r.id === b.route && r.hp > 0); if (p && u.resonance >= 50 && p.resonance >= 50) hint('duetbench', `<b>A Duet is ready</b> — but ${esc(p.name)} is in reserve. <b>Swap</b> him onto the line, then use <b>Resonance ♥</b>.`); }
       if (b.route === 'none' && u.id === 'orrin' && b.legalActions(u).duet?.usable) hint('duetall', '<b>All Together</b> is ready — Orrin and the two beside him can ring as one. Find it under <b>Resonance ♥</b>.');
+      if (u.id === 'hal' && !b.livingFoes().some(f => b.tagsOf(f).includes('armored'))) hint('halcover', '<b>No armor to break here.</b> Hal is most useful with <b>Stand Before</b>: until his next turn he takes the single blows meant for the others, braced, and softens blows on the whole line.');
       const fullMan = b.activeHeroes().find(h => h.resonance >= 100);
       if (fullMan) hint('res', `<b>Resonance</b> — each man's ♪ gauge fills his own way. ${esc(fullMan.name)}'s is full: use <b>Resonance</b> in his command menu for ${esc(CHARS[fullMan.id].resName)}.`);
       if (b.reserves().length && b.turn > 1) hint('swap', `<b>Swapping is free.</b> Use <b>Swap</b> to bring a reserve in — if you swap out the man whose turn it is, the newcomer acts at once. Match the man to the foe.`);
@@ -847,8 +849,8 @@ export async function runBattle(encId, ctx = {}) {
   if (introOk) { banner(enc.intro, enc.boss ? 'boss' : 'info', 3200); await wait(enc.boss ? 1600 : 900); }
   hint('queue', coarse ? `<b>Turn order</b> — the strip at the top shows who acts next. While you choose a target it previews the new order: quick actions come round sooner.` : `<b>Turn order</b> — the strip at the top shows who acts next. Hover or pick an action to preview the new order: quick actions come round sooner.`);
   const tagged = b.livingFoes().find(f => f.tags.length);
-  if (tagged && b.reserves().some(r => r.id === TAG_INFO[tagged.tags[0]].who)) hint('swap', `<b>Swapping is free.</b> Use <b>Swap</b> to bring a reserve in — if you swap out the man whose turn it is, the newcomer acts at once. Match the man to the foe.`);
-  if (tagged) { const tg = tagged.tags[0]; hint('tag_' + tg, `<b>${TAG_INFO[tg].icon} ${TAG_INFO[tg].name}</b> — ${esc(tagDesc(tg))} ${coarse ? 'Tap' : 'Click'} a foe's name for details.`); }
+  if (tagged && b.reserves().some(r => r.id === TAG_INFO[tagged.tags[0]].who && r.hp > 0)) hint('swap', `<b>Swapping is free.</b> Use <b>Swap</b> to bring a reserve in — if you swap out the man whose turn it is, the newcomer acts at once. Match the man to the foe.`);
+  if (tagged) { const tg = tagged.tags[0]; hint('tag_' + tg, () => `<b>${TAG_INFO[tg].icon} ${TAG_INFO[tg].name}</b> — ${esc(tagDesc(tg))} ${coarse ? 'Tap' : 'Click'} a foe's name for details.`); }
 
   // ---------- main loop ----------
   let guard = 0;

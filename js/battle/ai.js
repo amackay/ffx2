@@ -4,11 +4,14 @@ import { ITEMS } from '../data/items.js';
 
 const pickW = (rng, list) => { const tot = list.reduce((a, x) => a + x[1], 0); let r = rng() * tot; for (const x of list) { r -= x[1]; if (r <= 0) return x[0]; } return list[list.length - 1][0]; };
 
+// Spread the pain: no man is picked twice running unless he alone stands (or has Challenge up).
 function heroTarget(b, u, prefer = 'any') {
   const hs = b.opp(u); if (!hs.length) return null;
   const taunt = hs.find(h => b.has(h, 'taunt')); if (taunt) return taunt.uid;
-  if (prefer === 'low' || b.rng() < 0.35) return hs.slice().sort((a, c) => a.hp / a.mhp - c.hp / c.mhp)[0].uid;
-  return hs[Math.floor(b.rng() * hs.length)].uid;
+  const pool = hs.length > 1 ? hs.filter(h => h.uid !== b.lastFoeTarget) : hs;
+  const pick = (prefer === 'low' || b.rng() < 0.2) ? pool.slice().sort((a, c) => a.hp / a.mhp - c.hp / c.mhp)[0] : pool[Math.floor(b.rng() * pool.length)];
+  b.lastFoeTarget = pick.uid;
+  return pick.uid;
 }
 function act(b, u, skill, extra = {}) {
   const sk = SKILLS[skill];
@@ -41,14 +44,15 @@ export function chooseEnemyAction(b, u) {
       return act(b, u, k === 3 ? 'e_rustspit' : 'b_hammer');
     }
     case 'index': {
-      const k = n % 4;
-      if (k === 2) return act(b, u, 'b_reshelve');
+      const k = (u.mem.k = (u.mem.k ?? -1) + 1) % 4; // its own cycle (wind-up resolutions don't use a slot)
+      if (k === 0 && n === 0) { u.mem.k = 0; } // opens with a Card Storm wind-up
+      if (k === 3) return act(b, u, 'b_reshelve');
       if (k === 1) {
         const last = b.unit(b.lastHeroActor);
         const t = last && b.inPlay(last) ? last.uid : heroTarget(b, u);
-        return { type: 'skill', skill: 'b_catalogue', target: t, say: last ? `The Index catalogues ${last.name}: filed, and silenced.` : null };
+        return { type: 'skill', skill: 'b_catalogue', target: t, say: last ? `The Index catalogues ${last.name} — he acted last, so it files him away: Hushed, no skills for a while.` : null };
       }
-      return act(b, u, k === 0 ? 'b_paperstorm' : 'e_ink');
+      return act(b, u, k === 0 ? 'b_riffle' : 'e_ink');
     }
     case 'choirkite': {
       if (b.has(u, 'grounded')) return act(b, u, 'e_claw');

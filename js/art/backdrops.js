@@ -6,7 +6,7 @@ export const BACKDROP_IDS = ['title', 'caldmere', 'caldmere_square', 'foundry', 
   'stair', 'highchoir', 'hushed', 'hushed_shrine', 'mouth', 'lastbell', 'camp', 'night_sky', 'epilogue_dawn',
   'camp_fens', 'camp_lanthorn', 'camp_stair', 'camp_hushed', 'camp_mouth',
   'farmhouse', 'threshold', 'reading_room', 'choir_office', 'brandt_kitchen', 'barge_deck', 'foundry_home', 'camp_dawn',
-  'eve_hollow', 'eve_rocks', 'eve_grass', 'eve_grass_laid', 'eve_ledge', 'lanthorn_dawn'];
+  'eve_hollow', 'eve_rocks', 'eve_grass', 'eve_grass_laid', 'eve_ledge', 'lanthorn_dawn', 'inn_lamp'];
 export const GROUND_Y = h => h * 0.78;
 
 const TW = 1600;          // tile width of every parallax layer (logical px)
@@ -2273,4 +2273,50 @@ SCENES.camp_dawn = {
       },
       liveParticles({ n: 16, vx: 1, vy: 4, col: '#e8e6e2', r: 1.1, p: 0.8, sway: 6, swayF: 0.3, a: 0.3 }),
     ] }),
+};
+
+// INN — the Lamp and Ledger in Lanthorn: a low-beamed, lamplit common room. Scene-framed: the floor's far edge
+// sits above the seat line; the bar with its ledgers on the left, a table with stew bowls on the right.
+SCENES.inn_lamp = {
+  sky(c, env) { c.fillStyle = '#2a1a14'; c.fillRect(0, 0, env.w, env.h); },
+  layers: env => [
+    room(env, (c, e, R, items) => {
+      const { w, h } = e, sy = seatY(e), gt = groundTop(e), k = pScale(e);
+      // plastered back wall, warm, with dark timber posts and two low beams
+      c.fillStyle = vgrad(c, 0, gt, '#6a4632', '#8a5e40'); c.fillRect(0, 0, w, gt);
+      c.fillStyle = '#3a2416'; for (const y of [gt * 0.12, gt * 0.42]) c.fillRect(0, y, w, 14 * k + 6);
+      for (let x = w * 0.06; x < w; x += w * 0.29) c.fillRect(x, 0, 12 * k + 4, gt);
+      // a shelf of ledgers running along the wall
+      const shY = gt * 0.6;
+      c.fillStyle = '#3a2416'; c.fillRect(w * 0.08, shY, w * 0.84, 6);
+      const cols = ['#5a2a24', '#2a3a52', '#6a5428', '#2e4a3a', '#4a2a44'];
+      let x = w * 0.09, i = 0; while (x < w * 0.91) { const bw = 7 + (i * 5) % 6, bh = 22 + (i * 7) % 10; c.fillStyle = cols[i % 5]; c.fillRect(x, shY - bh, bw - 1, bh); c.fillStyle = 'rgba(255,220,160,.25)'; c.fillRect(x + 1, shY - bh + 4, bw - 3, 2); x += bw + (i % 7 === 3 ? 10 : 0); i++; }
+      // the sign: a lamp over an open book
+      const sx = w * 0.5, sgy = gt * 0.27;
+      c.fillStyle = '#3a2416'; c.fillRect(sx - 60 * k, sgy - 16 * k, 120 * k, 32 * k);
+      c.fillStyle = '#e8d8b0'; c.beginPath(); c.moveTo(sx - 26 * k, sgy + 8 * k); c.quadraticCurveTo(sx - 12 * k, sgy + 2 * k, sx, sgy + 8 * k); c.quadraticCurveTo(sx + 12 * k, sgy + 2 * k, sx + 26 * k, sgy + 8 * k); c.lineTo(sx + 26 * k, sgy - 2 * k); c.quadraticCurveTo(sx + 12 * k, sgy - 8 * k, sx, sgy - 2 * k); c.quadraticCurveTo(sx - 12 * k, sgy - 8 * k, sx - 26 * k, sgy - 2 * k); c.fill();
+      c.fillStyle = '#ffd890'; c.fillRect(sx - 4 * k, sgy - 14 * k, 8 * k, 8 * k);
+      // the floor: boards from the far edge down past the box
+      floorBoards(c, e, gt, h, '#7a5234', '#2e1c10');
+      c.fillStyle = vgrad(c, gt, gt + (sy - gt), 'rgba(0,0,0,.35)', 'rgba(0,0,0,0)'); c.fillRect(0, gt, w, sy - gt);
+      // the bar at the left: counter, a tap, ledgers and a lamp on it
+      const bx = w * 0.13, bw2 = 170 * k, bh2 = 64 * k;
+      c.fillStyle = '#4a2c1a'; c.fillRect(bx - bw2 / 2, sy - bh2, bw2, bh2); c.fillStyle = '#6a4228'; c.fillRect(bx - bw2 / 2 - 6, sy - bh2 - 8 * k, bw2 + 12, 9 * k);
+      c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1; for (let j = 1; j < 5; j++) { c.beginPath(); c.moveTo(bx - bw2 / 2 + j * bw2 / 5, sy - bh2); c.lineTo(bx - bw2 / 2 + j * bw2 / 5, sy); c.stroke(); }
+      c.fillStyle = '#2a3a52'; c.fillRect(bx - 50 * k, sy - bh2 - 24 * k, 30 * k, 16 * k); c.fillStyle = '#5a2a24'; c.fillRect(bx - 46 * k, sy - bh2 - 34 * k, 24 * k, 10 * k);
+      c.fillStyle = '#c8a050'; c.fillRect(bx + 10 * k, sy - bh2 - 30 * k, 5 * k, 22 * k); c.fillRect(bx + 4 * k, sy - bh2 - 30 * k, 18 * k, 4 * k);
+      c.fillStyle = '#2a1a10'; c.fillRect(bx + 40 * k, sy - bh2 - 30 * k, 14 * k, 4 * k); c.fillStyle = '#ffe2a0'; c.fillRect(bx + 41 * k, sy - bh2 - 26 * k, 12 * k, 16 * k);
+      items.push({ type: 'lamp', x: bx + 47 * k, y: sy - bh2 - 18 * k, r: 80 * k + 20, col: '#ffb060', ph: 2 });
+      // a table at the right with stew bowls and bread, a bench
+      const tx = w * 0.86, tw = 150 * k;
+      c.fillStyle = '#3a2416'; c.fillRect(tx - tw / 2 + 10, sy - 46 * k, 8 * k, 46 * k); c.fillRect(tx + tw / 2 - 18, sy - 46 * k, 8 * k, 46 * k);
+      c.fillStyle = '#6a4228'; c.fillRect(tx - tw / 2, sy - 52 * k, tw, 8 * k);
+      c.fillStyle = '#e8dcc4'; for (const d of [-0.28, 0.05, 0.3]) { c.beginPath(); c.ellipse(tx + d * tw, sy - 54 * k, 13 * k, 4 * k, 0, 0, TAU); c.fill(); }
+      c.fillStyle = '#c8904a'; c.beginPath(); c.ellipse(tx - 0.12 * tw, sy - 56 * k, 11 * k, 5 * k, 0, 0, TAU); c.fill();
+      c.fillStyle = '#4a2c1a'; c.fillRect(tx - tw / 2, sy - 20 * k, tw, 6 * k);
+      // hanging lamps from the beams
+      for (const lx of [0.3, 0.7]) { const X = w * lx, Y = gt * 0.42 + 40 * k; c.strokeStyle = '#2a1a10'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, gt * 0.42 + 14); c.lineTo(X, Y - 8); c.stroke(); c.fillStyle = '#2a1a10'; c.fillRect(X - 8, Y - 8, 16, 4); c.fillStyle = '#ffe2a0'; c.fillRect(X - 6, Y - 4, 12, 14); items.push({ type: 'lamp', x: X, y: Y + 3, r: 110 * k + 30, col: '#ffb060', ph: lx * 10 }); }
+    }),
+    { live: liveParticles({ n: 18, vx: 3, vy: -3, col: '#ffe0a8', r: 1, p: 0, sway: 10, swayF: 0.5, a: 0.4, glow: 1, fade: 1, yMin: 0.05, yMax: 0.6 }) },
+  ]
 };

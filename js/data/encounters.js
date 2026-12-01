@@ -21,7 +21,7 @@ export const ENCOUNTERS = {
   lan_3: { chapter: 2, enemies: ['pageghast', 'inkmoth', 'lampwraith'], backdrop: 'archive', music: 'battle', teach: 'mixed' },
   lan_echo: { chapter: 2, enemies: ['wisp', 'inkmoth'], backdrop: 'lanthorn', music: 'battle', echo: true },
   boss_index: { chapter: 2, lead: 'ilyas', enemies: ['index'], backdrop: 'archive', music: 'boss', boss: true, bonusChimes: 2,
-    intro: 'The Index catalogues whoever acts last — and re-shelves its weakness. Read the tag before you cast.',
+    intro: 'Catalogue silences whoever acted last — let a man who doesn\'t need his skills go last. It also re-shelves its weakness: read the tag before you cast.',
     outro: 'Ten thousand cards drift down like snow. Somewhere beneath them, the Third Bell hums.' },
 
   stair_1: { chapter: 3, lead: 'lucan', enemies: ['snowkite', 'snowkite'], backdrop: 'stair', music: 'battle',
