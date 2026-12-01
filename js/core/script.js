@@ -2,7 +2,7 @@
 // runScene(id) -> {kind:'end'} | {kind:'area', area, x} | {kind:'credits'}
 import { SCRIPTS } from '../data/script/index.js';
 import { G, addAff, join, leave, autosave, maxStats } from './state.js';
-import { markName } from './meta.js';
+import { markName, saveMeta } from './meta.js';
 import { S, Jump } from './game.js';
 import { A, D, audio } from './deps.js';
 import { wrap, TS, ui, view } from './view.js';
@@ -208,6 +208,7 @@ async function execInner(id) {
       // the scene's own guard then jumps straight back here)
       G.flags[c.checkpoint] = true;
       autosave();
+      try { saveMeta(true); } catch (e) { /* keepsakes are best-effort */ }
       try { S.cpSave = localStorage.getItem('sbn.save.v1.auto'); } catch (e) { S.cpSave = null; }
       continue;
     }
