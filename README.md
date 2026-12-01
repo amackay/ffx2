@@ -17,11 +17,11 @@ Every thirty years the Hush comes down the Bell Road: a grey quiet that eats sou
 - **Keyboard:** ←/→ or A/D to walk, Enter/Space/↑ to talk and advance, Esc for the menu. In battle: arrows + Enter, Esc to go back.
 - **Mouse / touch:** click or tap anywhere on the road to walk there; tap prompts, buttons and enemies. Hold the on-screen arrows to walk.
 - **Scenes:** tap to advance. *Fast* fast-forwards, *Skip scene* jumps to the next choice, *Log* shows what was said.
-- **Battles:** the strip at the top is the turn order, and it previews how each action changes it. Swap men in and out freely. Match the man to the foe: Hal breaks **armored**, Jas pins **swift**, Ilyas cracks **warded**, Lucan drops **airborne**, and only Orrin's tones bite **hollow** things. *Auto* and speed toggles are top right.
+- **Battles:** the strip at the top is the turn order, and it previews how each action changes it. Swap men in and out freely. Match the man to the foe: Hal breaks **armored**, Jas pins **swift**, Ilyas cracks **warded**, Lucan drops **airborne**, and only Orrin's tones bite **hollow** things. *Auto* and speed toggles are top right. Bosses warn before their big blows (⚠) and say which of your men still act before it lands: guard, or let Hal stand before the line.
 - **Difficulty:** Gentle, Standard or Stern, asked once at the start and changeable any time in Settings. Lose the same fight twice and you are offered a retry with *the bells' favour*.
 - **The Carillon** (in the menu) is where you spend Chimes from level-ups. Spend them, or press *Let the bells choose*.
 - **Camps** are where you choose who to sit with. A choice marked with a heart builds a bond. The fourth camp decides the route, and says so.
-- The game autosaves; there are three manual slots in the menu. Saves live in your browser's localStorage.
+- The game autosaves as you travel, at save-bells (which also rest the party) and after every boss; there are three manual slots in the menu. Saves live in your browser's localStorage.
 
 ## What is in the game
 - A complete story in a prologue and five chapters, title to credits: about two to three hours.
@@ -38,9 +38,11 @@ Every thirty years the Hush comes down the Bell Road: a grey quiet that eats sou
 ## Development
 ```
 python3 -m http.server 8080     # then open http://localhost:8080/
-npm test                        # script lint, engine unit tests, and a headless-browser playthrough of all five routes
+npm test                        # 11 suites: script and compatibility lints, engine unit tests, UI and battle-view checks, and a headless-browser playthrough of all five routes
+SBN_PARALLEL=1 npm test         # the same, one browser at a time (slower, gentler on small machines)
 ```
 `npm test` needs Playwright available to Node (dev only). Deployment: `.github/workflows/deploy.yml` publishes to GitHub Pages on every push to `main`.
+Playtest helpers: `tests/make-saves.mjs` writes checkpoint saves for every route (see `tests/saves-README.md`); `tests/shots.mjs <route> <dir> [--phone]` plays a route and writes contact sheets.
 See `docs/` for the design bible, architecture, outline, research memo; `decisions.md` for the big calls; `credits.md` for credits.
 
 ## Known issues
