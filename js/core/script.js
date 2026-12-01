@@ -17,12 +17,13 @@ let depth = 0;
 
 export function itemName(id) { return (D.ITEMS && D.ITEMS[id] && D.ITEMS[id].name) || id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()); }
 
-// Gifts in one beat (a chest, or consecutive give/coin commands before the next line) share one toast.
-let gift = [];
+// Gifts in one beat (a chest, or back-to-back give/coin commands) share one toast, shown the moment the
+// last of them runs: never held over to a later line or the next scene.
+let gift = [], giftAt = -1e9;
 export function flushGifts(prefix = 'Received') {
   if (!gift.length) return;
   toast(`${prefix}: ${gift.join(' · ')}`); audio.sfx('chest');
-  gift = [];
+  gift = []; giftAt = performance.now();
 }
 export function giveItems(obj, quiet = false, batch = false) {
   const parts = [];
@@ -113,7 +114,11 @@ export async function runScene(id, opts = {}) {
   if (depth === 0 && getFader().classList.contains('on') && !(SCRIPTS[id] && SCRIPTS[id][0] && SCRIPTS[id][0].fade)) fade('in', 700);
   depth++;
   let res;
-  try { res = await exec(id); }
+  try {
+    res = await exec(id);
+    // a gift given on the scene's last beat: let its toast be seen over the scene before it closes
+    if (depth === 1 && !skipping && performance.now() - giftAt < 700) await sleep(Math.max(0, 700 - (performance.now() - giftAt)) / Math.min(TS, 4));
+  }
   finally {
     depth--;
     if (depth === 0) {
@@ -175,6 +180,7 @@ async function execInner(id) {
     if (c.music !== undefined) audio.music(c.music);
     if (c.sfx && !skipping) audio.sfx(c.sfx);
     applyState(c);
+    if (gift.length) { const nx = cmds[pc]; if (!(nx && (nx.give || nx.coin))) flushGifts(); }   // the toast fires as the give runs
 
     if (c.choice || c.say !== undefined || c.nar !== undefined || c.card || c.battle || c.puzzle || c.area || c.credits) flushGifts();
     if (c.choice) {

@@ -108,7 +108,7 @@ export default {
   ],
 
   lan_npc3: [
-    { bg: 'lanthorn' },
+    { bg: 'inn_lamp', pose: { orrin: 'sit', ilyas: 'sit', jas: 'sit', hal: 'idle' } },   // indoors; the whole table is on stage (Jas is narrated)
     { if: (G) => G.flags.lan_inn_done, go: 'again' },
     { set: { lan_inn_done: true } },
     { nar: 'The Lamp and Ledger smells of onions and warm beer. You\'ve barely sat down when the innkeep is at the table with his arms folded and a printed notice in one fist.' },
@@ -127,7 +127,7 @@ export default {
     { label: 'hal' },
     { nar: 'Bram looks at you. Then at Hal, who has not sat down and is not going to, and who fills a fair part of the room.' },
     { say: 'npc', name: 'Bram', look: 'innkeep', t: 'Well. Put that way. I didn\'t see a notice. Did you see a notice?' },
-    { nar: 'The notice goes into his apron. A bowl of onion stew comes back. Hal sits down at last, a little red, and doesn\'t look at you.' },
+    { pose: { hal: 'sit' }, nar: 'The notice goes into his apron. A bowl of onion stew comes back. Hal sits down at last, a little red, and doesn\'t look at you.' },
     { say: 'hal', e: 'shy', t: 'Thank you for that.' },
     { say: 'orrin', e: 'wry', t: 'You did the hard part. You stood there.' },
     { goto: 'end' },
@@ -217,7 +217,7 @@ export default {
     { nar: 'The cards on the floor lift an inch at the sound and settle. Every lamp in the vault burns, for a moment, white with cold.' },
     { set: { bell3: true } },
     { learn: ['orrin', 'peal_rime'] },
-    { bg: 'lanthorn' },
+    { bg: 'lanthorn', pose: { jas: 'idle', hal: 'idle' } },   // Jas and Hal are narrated in this shot
     { music: 'sorrow' },
     { nar: 'It is full night when you come up into the Lamp Walk. The canals are gold. Down at the corner by the river, the last lamp is burning low.' },
     { nar: 'The old lamplighter stands under it with his pole, looking up at the flame as if it were a word on the tip of his tongue.' },

@@ -139,6 +139,21 @@ for (const vp of LAYOUTS) for (const id of Object.keys(ENCOUNTERS)) {
   if (errs.length) { fails++; console.log(`FAIL defaults\n  ${errs.join('\n  ')}`); }
   await page.close();
 }
+// "Swap in X (free)" only when X is actually in reserve and standing
+for (const [party, wantSwap] of [['lucan,orrin,hal,jas,ilyas', false], ['orrin,hal,jas,ilyas,lucan', true]]) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); const errs = [];
+  page.on('pageerror', e => errs.push('pageerror: ' + e.message));
+  await page.goto(`${base}?enc=stair_echo&noctl&party=${party}`);
+  try {
+    await page.waitForFunction(() => window.__battle && window.__battle.battle && document.querySelector('.bt-cbtn'), null, { timeout: 20000 });
+    const seen = [];
+    for (let i = 0; i < 6; i++) { await page.waitForTimeout(300); const t = await page.evaluate(() => document.querySelector('.bt-hintbar')?.textContent || ''); if (t) seen.push(t); const x = page.locator('.bt-hintbar .bt-x'); if (await x.count() && await x.isVisible()) await x.click(); }
+    const said = seen.some(t => /Swap in Lucan/.test(t));
+    if (said !== wantSwap) errs.push(`party ${party}: hints ${JSON.stringify(seen)} — expected swap-in-Lucan ${wantSwap}`);
+  } catch (e) { errs.push('did not finish: ' + e.message.split('\n')[0]); }
+  if (errs.length) { fails++; console.log(`FAIL swap-hint\n  ${errs.join('\n  ')}`); }
+  await page.close();
+}
 // victory panel (non-fast so it stays up a moment)
 for (const vp of LAYOUTS) {
   const page = await browser.newPage({ viewport: vp }); const errs = [];

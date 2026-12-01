@@ -517,6 +517,49 @@ async function toastPlacement(browser, base, vp) {
   await ctx.close();
 }
 
+// camp ring: with 3, 4 or 5 round the fire, no two seated figures overlap by more than a quarter of the narrower
+async function ringSpacing(browser, base, vp) {
+  const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h } });
+  const page = await ctx.newPage();
+  const name = `camp ring keeps figures apart (3/4/5) @${vp.w}x${vp.h}`;
+  try {
+    await page.goto(base + '?fast=1');
+    await until(page, () => window.__t && __t.state().mode === 'title', null, 30000, 'title');
+    const r = await page.evaluate(async () => {
+      document.querySelectorAll('.title-layer').forEach(l => l.remove());
+      const st = await import('/js/core/state.js'); const { SCRIPTS } = await import('/js/data/script/index.js');
+      const { runScene } = await import('/js/core/script.js'); const { stageLayout } = await import('/js/scene/stage.js'); const { A } = await import('/js/core/deps.js');
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const span = o => {   // the figure's drawn horizontal extent
+        const cv = document.createElement('canvas'); cv.width = 800; cv.height = 400; const c = cv.getContext('2d');
+        A.drawFigure(c, o.look, 400, 380, o.s, { pose: o.pose, t: 0, facing: o.facing, lean: 0 });
+        const d = c.getImageData(0, 0, 800, 400).data; let x0 = 800, x1 = 0;
+        for (let x = 0; x < 800; x++) for (let y = 0; y < 400; y += 2) if (d[(y * 800 + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); break; }
+        return [o.x + x0 - 400, o.x + x1 - 400];
+      };
+      const out = [];
+      for (const size of [3, 4, 5]) {
+        st.newGame(); const men = ['hal', 'jas', 'ilyas', 'lucan'].slice(0, size - 1); men.forEach(m => st.join(m));
+        __t.G.party = ['orrin', ...men];
+        SCRIPTS.__ring = [{ bg: 'camp' }, { say: 'hal', t: 'The fire is good tonight.' }];
+        runScene('__ring', { noAutosave: true }); await sleep(500);
+        const L = stageLayout.map(o => ({ ...o })); const b = L.map(span);
+        let worst = 0;
+        for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) {
+          const ov = Math.min(b[i][1], b[j][1]) - Math.max(b[i][0], b[j][0]);
+          worst = Math.max(worst, ov / Math.min(b[i][1] - b[i][0], b[j][1] - b[j][0]));
+        }
+        const inside = b.every(s => s[0] >= 0 && s[1] <= (L[0] ? L[0].w : 0));
+        out.push({ size, n: L.length, worst: Math.round(worst * 100), inside });
+        __t.advance(); await sleep(300);
+      }
+      return out;
+    });
+    ok(name, r.every(x => x.n === x.size && x.worst <= 25 && x.inside), JSON.stringify(r));
+  } catch (e) { ok(name, false, e.message.split('\n')[0]); }
+  await ctx.close();
+}
+
 const { chromium } = await loadPlaywright();
 const srv = await serve();
 const base = `http://127.0.0.1:${srv.address().port}/`;
@@ -532,6 +575,8 @@ await Promise.all([
   reviewChecks(browser, base),
   toastPlacement(browser, base, { w: 1280, h: 720 }),
   toastPlacement(browser, base, { w: 390, h: 844, touch: true }),
+  ringSpacing(browser, base, { w: 1280, h: 720 }),
+  ringSpacing(browser, base, { w: 390, h: 844 }),
 ]);
 await browser.close(); srv.close();
 const failed = results.filter(r => !r.pass);

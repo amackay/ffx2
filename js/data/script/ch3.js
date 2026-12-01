@@ -103,7 +103,7 @@ export default {
   ],
 
   stair_npc2: [
-    { bg: 'stair' },
+    { bg: 'stair', pose: { jas: 'idle' } },   // Jas is narrated
     { if: (G) => G.flags.met_shem, go: 'again' },
     { set: { met_shem: true } },
     { nar: 'An old porter is sitting on his empty pack-frame in the lee of a saint, sharing a pipe with nobody. His legs look like they\'ve walked this Stair ten thousand times. They have.' },

@@ -87,7 +87,7 @@ export default {
   ],
 
   hush_edric: [
-    { bg: 'farmhouse' },
+    { bg: 'farmhouse', pose: { lucan: 'idle' } },   // Lucan is narrated (his bow)
     { music: null },
     { nar: 'Halfway across the grey country there is a farmhouse with no roof. Somebody has laid the table.' },
     { nar: 'Four bowls. Four spoons, set straight. A loaf of something grey that was bread once. Three chairs pushed in tidy. The fourth pulled out, waiting.' },

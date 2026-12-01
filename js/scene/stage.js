@@ -12,7 +12,7 @@ let cast = [];            // [{key, look, born, speaking}] most recent first (no
 let orrinOn = true;
 let speakerKey = null;
 
-const BG_FALLBACK = { eve_grass_laid: 'eve_grass', eve_hollow: 'night_sky', eve_rocks: 'night_sky', eve_grass: 'night_sky', eve_ledge: 'night_sky', lanthorn_dawn: 'lanthorn' };
+const BG_FALLBACK = { eve_grass_laid: 'eve_grass', eve_hollow: 'night_sky', eve_rocks: 'night_sky', eve_grass: 'night_sky', eve_ledge: 'night_sky', lanthorn_dawn: 'lanthorn', inn_lamp: 'reading_room' };
 export function resolveBg(id) {
   while (id && BG_FALLBACK[id] && A.BACKDROP_IDS && A.BACKDROP_IDS.length && !A.BACKDROP_IDS.includes(id)) id = BG_FALLBACK[id];
   if (id && /^camp_/.test(id) && A.BACKDROP_IDS && A.BACKDROP_IDS.length && !A.BACKDROP_IDS.includes(id)) id = 'camp';
@@ -28,11 +28,13 @@ let intimate = 0;         // >0 while inside a two-hander (campN_<man>, night_*,
 export function resetCast() { cast = []; speakerKey = null; orrinOn = true; }
 export function onBg() { resetCast(); poses = {}; closeMode = null; }
 // {pose:{who:'sit'}}: sets a pose (and brings that figure on stage if he isn't there yet); null resets to idle
+export const stageLayout = [];
 export function setPoses(obj) {
   for (const [k, v] of Object.entries(obj || {})) {
     if (v == null) { delete poses[k]; continue; }
     poses[k] = String(v);
     if (G.party.includes(k)) orrinOn = true;   // staging the company means Orrin is with them
+    if (['hal', 'jas', 'ilyas', 'lucan'].includes(k) && !G.party.includes(k)) continue;   // never stage a man who isn't with you
     if (k !== 'orrin' && !cast.some(m => m.key === k || m.look === k)) { cast.push({ key: k, look: k, born: performance.now(), spoke: ++spokeN }); trimCast(); }
   }
 }
@@ -187,7 +189,12 @@ export function drawStage(c, bg, w, h, t) {
   others = others.filter(m => !isEnemyLook(m.look));
   const n = others.length;
   const crowd = n >= 3;
-  const sc = Math.max(0.55, Math.min(portrait ? 1.35 : 1.45, avail / 180)) * (ring ? (portrait ? 0.7 : 0.82) : crowd ? (portrait ? 0.66 : 0.86) : 1);
+  let sc = Math.max(0.55, Math.min(portrait ? 1.35 : 1.45, avail / 180)) * (ring ? (portrait ? 0.7 : 0.82) : crowd ? (portrait ? 0.66 : 0.86) : 1);
+  // the camp ring: seated men a fixed step apart (a seated figure is ~80-100 units wide), a wider gap for the
+  // fire; shrink the company a little when that would not fit the width (phones with five round the fire)
+  const RING_STEP = 78, RING_GAP = 172, RING_EDGE = 120;
+  const ringN = n + 1;
+  if (ring && ringN >= 3) sc = Math.min(sc, (w * 0.96) / (RING_GAP + (ringN - 2) * RING_STEP + RING_EDGE));
   const now = performance.now();
   // positions: Orrin left, others right (speaker nearest the middle), clear of the portrait card
   const lx = portrait ? (crowd ? 0.14 : 0.24) : (n <= 1 ? 0.33 : n >= 4 ? 0.2 : 0.27);
@@ -201,15 +208,21 @@ export function drawStage(c, bg, w, h, t) {
   if (orrinOn || ring) people.push({ look: 'orrin', x: w * lx, facing: 1, speaking: speakerKey === 'orrin', born: 0, pose: poseOf('orrin', 'orrin') });
   others.forEach((m, i) => people.push({ look: m.look, x: w * rx[i], facing: -1, speaking: speakerKey === m.key, born: m.born, back: !ring && i > 0, pose: poseOf(m.key, m.look) }));
   if (ring && people.length >= 3) {
-    // a tight ring round the fire: two men in front either side of it, the rest close behind, all seated
+    // a ring round the fire: half the company either side of it, facing in, each man a full step from the
+    // next so no two figures sit on top of each other; the man nearest the fire on a side of two or more
+    // sits a little back (behind the flames), the outer men in front
     const all = people.slice();
-    const front = [all[0], all[all.length - 1]];
-    const back = all.slice(1, all.length - 1);
-    const cx = 0.5, fw = portrait ? 0.27 : 0.15, bw = portrait ? 0.5 : 0.28;
-    front[0].x = w * (cx - fw); front[0].facing = 1;
-    front[1].x = w * (cx + fw); front[1].facing = -1;
-    back.forEach((p, i) => { const f = back.length === 1 ? 0.5 : i / (back.length - 1); p.x = w * (cx - bw / 2 + bw * f); p.back = true; p.row = 1; p.facing = f < 0.5 ? 1 : -1; });
-    fireX = w * cx;
+    const nl = Math.ceil(all.length / 2), left = all.slice(0, nl), right = all.slice(nl).reverse();
+    const step = RING_STEP * sc, gap = RING_GAP * sc;
+    // centre the whole group (the sides can differ by one man)
+    const cx = w * 0.5 + (left.length - right.length) * step / 2;
+    const place = (side, dir) => side.forEach((p, k) => {
+      p.x = cx + dir * (gap / 2 + (side.length - 1 - k) * step);
+      p.facing = -dir; p.back = false; p.row = 0;
+      if (side.length >= 2 && k === side.length - 1) { p.back = true; p.row = 1; }
+    });
+    place(left, -1); place(right, 1);
+    fireX = cx;
   } else if (crowd) {
     // larger groups stand in two staggered rows so everyone fits
     people.forEach((p, i) => { if (i >= 2 && i % 2 === 0) { p.back = true; p.row = 1; } });
@@ -226,6 +239,8 @@ export function drawStage(c, bg, w, h, t) {
   for (const m of looming) people.push({ look: m.look, x: w * (portrait ? 0.55 : 0.62), facing: -1, speaking: speakerKey === m.key, born: m.born, loom: true, pose: poseOf(m.key, m.look) });
   // back-most first (looming shapes behind everyone)
   people.sort((a, b) => (b.loom ? 2 : b.back ? 1 : 0) - (a.loom ? 2 : a.back ? 1 : 0));
+  stageLayout.length = 0;   // read by the tests (figure overlap checks)
+  for (const p of people) stageLayout.push({ look: p.look, x: p.x, s: sc * (p.row ? 0.9 : p.back ? 0.92 : 1), facing: p.facing, pose: p.pose, row: p.row || 0, w, ring });
   let fireDrawn = false;
   const drawFire = () => { if (lit && !fireDrawn) { fireDrawn = true; try { A.drawProp(c, 'campfire', fireX, feet, sc * 0.9, t); } catch (e) { /* */ } } };
   // in the grey Hushed Lands the world is pale: give people a soft dark ground so they keep their contrast
