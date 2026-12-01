@@ -1838,3 +1838,66 @@ DEF.eve_jas = mouthScene(c => {
 }, 1.9, [600, 430]);
 DEF.eve_jas.minW = 600;
 DEF.eve_jas.zc = [585, 430]; DEF.eve_jas.minW = 700;
+
+// ================================================================ round 12: clarity
+// HEART / Ilyas — lamplight from a Lamp Walk lantern rims both men warm on the left; cool canal light fills the right;
+// a clear gap between them except where his forehead rests on Orrin's shoulder; the cat a readable shape on her sill
+DEF.heart3_ilyas.fig = c => {
+  // the Lamp Walk lantern on its post, left of them
+  c.fillStyle = '#0c0a14'; c.fillRect(300, 220, 6, 400); c.fillRect(300, 220, 26, 5);
+  c.fillStyle = '#1a1420'; c.fillRect(316, 225, 18, 5); c.fillStyle = '#ffe2a0'; c.fillRect(318, 230, 14, 18);
+  const pc = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter';
+  glow(c, 325, 240, 200, '#ffb060', 0.42); glow(c, 325, 240, 16, '#fff4d0', 0.95, 1);
+  c.globalCompositeOperation = pc;
+  const LO = { dark: '#1e1a2c', warm: '#ffc27a', wo: [-3, -0.6], cool: '#8ab0e8', co: [2.6, -0.6] };
+  const LI = { dark: '#0e0b16', warm: '#ffc27a', wo: [-3.2, -0.4], cool: '#8ab0e8', co: [2.4, -1] };
+  lit(c, LO, c => manP(c, 'orrin', 604, 292, -1, -0.06, { s: 54 }));
+  lit(c, LI, c => { manP(c, 'ilyas', 462, 326, 1, 0.86, { s: 54 }); limbS(c, 486, 420, 556, 468, 13, 11); handS(c, 560, 472, 0.4, 1.3); });
+  detailsP(c, 'ilyas', 462, 326, 1, 0.86, { s: 54, closed: 1 }, LI);
+};
+{
+  // a larger, clearer cat on the lit sill
+  const bg0 = DEF.heart3_ilyas.bg;
+  DEF.heart3_ilyas.bg = (c, w, h, R) => {
+    bg0(c, w, h, R);
+    const hz = h * 0.66, ax = w * 0.5, aw = Math.min(w * 0.7, 640), ah = h * 0.5, ww = aw / 9, rows = 6;
+    const cx = ax - aw / 2 + 4 * ww + ww * 0.5, cy = hz - ah + 20 + 0 * (ah - 30) / rows + 26;
+    const s = Math.max(1, ww / 34);
+    c.fillStyle = rad(c, cx, cy - 14 * s, 0, ww * 1.2, [[0, 'rgba(255,210,140,.5)'], [1, 'rgba(255,200,130,0)']]); c.fillRect(cx - ww * 1.2, cy - 14 * s - ww * 1.2, ww * 2.4, ww * 2.4);
+    c.fillStyle = '#ffe2a0'; c.fillRect(cx - ww * 0.42, cy - 30 * s, ww * 0.84, 30 * s);
+    c.fillStyle = '#100c18'; c.fillRect(cx - ww * 0.5, cy, ww, 4 * s);
+    c.save(); c.translate(cx, cy); c.scale(s, s);
+    c.beginPath(); c.ellipse(-2, -7, 10, 7, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(8, -15, 5.5, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(4.5, -19); c.lineTo(5.5, -25); c.lineTo(8.5, -19.5); c.moveTo(8.5, -19.5); c.lineTo(11.5, -25); c.lineTo(12.5, -18); c.fill();
+    c.strokeStyle = '#100c18'; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-11, -5); c.quadraticCurveTo(-20, -2, -16, 6); c.stroke();
+    c.restore();
+  };
+}
+// EVE / Jas — Orrin's face turned up and clear of Jas's arm, which now crosses lower, at his chest
+{
+  const base = DEF.eve_jas, zc = base.zc, zoom = base.zoom, front = base.front, minW = base.minW;
+  DEF.eve_jas.fig = c => {
+    const L = { dark: '#06070c', cool: '#cdeeff', co: [0, -3], warm: '#ffb878', wo: [2.6, 0.6] };
+    const LJ = Object.assign({}, L, { dark: '#161626' });
+    c.fillStyle = '#0a0e0e'; shape(c, [T(-200, 560, 1), T(-200, 380), T(120, 400), T(260, 480), T(860, 470), T(1000, 380), T(1200, 360), T(1200, 560, 1)]); c.fill();
+    c.fillStyle = '#2e2832'; shape(c, [T(200, 500, 1), T(780, 496, 1), T(796, 520, 1), T(186, 524, 1)]); c.fill();
+    lit(c, LJ, c => {
+      shape(c, [T(260, 486), T(320, 440), T(460, 424), T(540, 410), T(580, 420), T(584, 470), T(270, 492)]); c.fill();
+      limbS(c, 570, 420, 590, 486, 14, 12);
+      head(c, 596, 350, 50, 1, 0.55, { hair: 'jas' });
+      collar(c, 596 - 0.12 * 50, 350 + 1.75 * 50, 50, 1, 'scarf');
+    });
+    lit(c, L, c => {
+      shape(c, [T(240, 500), T(300, 470), T(460, 462), T(570, 458), T(620, 466), T(622, 500), T(250, 506)]); c.fill();
+      head(c, 676, 448, 48, 1, -1.25, { hair: 'orrin' });
+    });
+    c.fillStyle = '#3a2e36'; shape(c, [T(200, 506, 1), T(230, 462), T(400, 440), T(540, 436), T(600, 452), T(604, 506, 1)]); c.fill();
+    c.strokeStyle = 'rgba(255,184,120,.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(230, 462); c.quadraticCurveTo(400, 434, 600, 452); c.stroke();
+    // his arm over Orrin's chest, below the face
+    lit(c, LJ, c => { limbS(c, 560, 432, 580, 470, 12, 10); limbS(c, 580, 470, 640, 484, 10, 9); handS(c, 646, 486, 0.1, 1.1); });
+    // warm light on Orrin's upturned face from the lamp
+    { const p2 = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; glow(c, 690, 436, 34, '#ffb060', 0.25); c.globalCompositeOperation = p2; }
+    detailsP(c, 'orrin', 676, 448, 1, -1.25, { closed: 1, s: 48 }, L);
+  };
+  Object.assign(DEF.eve_jas, { zc, zoom, front, minW });
+}

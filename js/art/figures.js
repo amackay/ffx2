@@ -1131,8 +1131,14 @@ const EN = {
     c.fillStyle = '#6e7078'; shape(c, [T(-50, -230 + b), T(10, -230 + b), T(-10, -100), T(-60, -12), T(-110, 0, 1), T(-150, -6, 1), T(-110, -110)]); c.fill();
     // arms like falling cloth
     for (const s of [-1, 1]) { c.fillStyle = '#4e5058'; shape(c, [T(s * 44, -220 + b), T(s * 110, -170 + b + S(t + s) * 6), T(s * 140, -90 + S(t * 1.3 + s) * 8, 1), T(s * 96, -120), T(s * 50, -160)]); c.fill(); }
-    // the bell head
+    // a pale rim of cold light along the shoulders, so the shape holds against a dark bell behind it
+    c.strokeStyle = 'rgba(200,214,255,.55)'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(-150, -6); c.lineTo(-110, -110); c.lineTo(-50, -230 + b); c.lineTo(50, -230 + b); c.lineTo(110, -110); c.lineTo(150, 0); c.stroke();
+    // the bell head, with a faint inner glow and a pale rim
+    { const pc0 = c.globalCompositeOperation; c.globalCompositeOperation = 'lighter'; glow(c, 0, -290 + b, 120, '#7a8ab8', 0.22 + 0.06 * S(t * 1.3)); c.globalCompositeOperation = pc0; }
     c.fillStyle = '#3a3c44'; bellPath(c, 0, -330 + b, 110); c.fill();
+    c.strokeStyle = 'rgba(214,224,255,.7)'; c.lineWidth = 2.2; bellPath(c, 0, -330 + b, 110); c.stroke();
+    c.strokeStyle = 'rgba(214,224,255,.35)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(14, -320 + b); c.lineTo(4, -290 + b); c.lineTo(16, -262 + b); c.lineTo(6, -236 + b); c.stroke();
     c.fillStyle = 'rgba(200,210,255,.15)'; c.beginPath(); ellS(c, -26, -280 + b, 10, 44, 0.1, 0, TAU); c.fill();
     c.fillStyle = '#05050a'; c.beginPath(); ellS(c, 0, -230 + b, 58, 12, 0, 0, TAU); c.fill();
     // silence: concentric dark rings
