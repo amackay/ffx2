@@ -105,7 +105,7 @@ export default {
   ],
 
   eve_lucan: [
-    { bg: 'night_sky' },
+    { bg: 'eve_ledge' },
     { music: 'theme_lucan' },
     { nar: "The wind has dropped. From the ledge you can see the gate, and the Vergers' fires, and nothing at all beyond them." },
     { nar: "Lucan has found a flat place out of sight of the camp, laid out two blankets with the corners squared, and is standing beside them very straight, in case they're graded." },

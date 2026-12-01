@@ -115,7 +115,7 @@ export default {
   ],
 
   eve_hal: [
-    { bg: 'night_sky' },
+    { bg: 'eve_grass' },
     { music: 'theme_hal' },
     { nar: 'The others have made a great show of going to bed early, at opposite ends of the camp. Jas yawned so hard he pulled something.' },
     { nar: 'Above the Mouth the stars are very clear and very close. Tomorrow there is a bell at the end of the world. Tonight there is a blanket, and Hal sitting on the very edge of it.' },

@@ -60,7 +60,9 @@ export function openKeepsakes() {
       cue();
     }
     function renderArt() {
-      const ids = Array.isArray(cg.CG_IDS) ? cg.CG_IDS : [];
+      const all = Array.isArray(cg.CG_IDS) ? cg.CG_IDS : [];
+      // unlocked first (story order kept within each group), the count on top
+      const ids = [...all.filter(i => meta.cgs.includes(i)), ...all.filter(i => !meta.cgs.includes(i))];
       const seen = ids.filter(i => meta.cgs.includes(i)).length;
       body.append(html('p', 'keep-count', `${seen} of ${ids.length} illustrations`));
       const grid = el('div', 'cg-grid');
@@ -93,16 +95,19 @@ export function openKeepsakes() {
       viewer.append(c, cap, prev, next);
       const x = c.getContext('2d');
       let t0 = performance.now(), size = '';
+      // the illustration is 16:9: fit it whole inside the stage (letterboxed), never crop it
+      let cw = view.W, ch = view.H;
       const fit = () => {
         const k = view.k || 1, key = `${view.W}x${view.H}x${k}`;
         if (key === size) return; size = key;
-        c.width = Math.round(view.W * k); c.height = Math.round(view.H * k); c.style.width = view.W + 'px'; c.style.height = view.H + 'px';
+        cw = Math.min(view.W, view.H * 16 / 9); ch = cw * 9 / 16;
+        c.width = Math.round(cw * k); c.height = Math.round(ch * k); c.style.width = cw + 'px'; c.style.height = ch + 'px';
       };
       const show1 = () => { cap.textContent = CG_TITLES[ids[idx]] || pretty(ids[idx]); t0 = performance.now(); };
       const step = d => { if (ids.length < 2) return; idx = (idx + d + ids.length) % ids.length; show1(); };
       vStep = step;
       show1();
-      const loop = now => { fit(); const k = view.k || 1; x.setTransform(k, 0, 0, k, 0, 0); try { cg.drawCG(x, ids[idx], view.W, view.H, (now - t0) / 1000); } catch (e) { /* */ } raf = requestAnimationFrame(loop); };
+      const loop = now => { fit(); const k = view.k || 1; x.setTransform(k, 0, 0, k, 0, 0); try { cg.drawCG(x, ids[idx], cw, ch, (now - t0) / 1000); } catch (e) { /* */ } raf = requestAnimationFrame(loop); };
       raf = requestAnimationFrame(loop);
       const ready2 = guardLayer(viewer, 250);
       let sx = null, sy = 0;
